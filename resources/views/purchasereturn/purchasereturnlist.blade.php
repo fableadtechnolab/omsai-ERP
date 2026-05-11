@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Purchase Return List')
+@section('title', 'Material In Return List')
 
 @section('content')
     <style>
@@ -378,13 +378,13 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Purchase Return List</h4>
+                <h4>Material In Return List</h4>
             </div>
             <div class="page-btn">
                 @if (app('hasPermission')(3, 'add'))
                 <a href="{{ route('purchasereturn.add') }}" class="btn btn-added">
                     <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img" class="me-2">Add
-                    Purchase Return
+                    Material In Return
                 </a>
                 @endif
             </div>
@@ -564,7 +564,7 @@
                 if (!returnData || !returnData.items || returnData.items.length === 0) {
                     Swal.fire({
                         title: 'No Items',
-                        text: 'No items found for this purchase return.',
+                        text: 'No items found for this Material In return.',
                         icon: 'info',
                         confirmButtonColor: '#ff9f43'
                     });
@@ -663,7 +663,7 @@
                 container.html('');
 
                 if (!data || data.length === 0) {
-                    container.html('<div class="text-center p-4">No purchase return records found.</div>');
+                    container.html('<div class="text-center p-4">No material in return records found.</div>');
                     return;
                 }
 
@@ -776,7 +776,7 @@
                     },
                     success: function(response) {
                         if (!response.status) {
-                            renderEmpty(response.message || "No purchase return records found.");
+                            renderEmpty(response.message || "No Material In return records found.");
                             $('.pagination-controls').hide();
                             return;
                         }
@@ -824,7 +824,7 @@
                             $('.pagination-controls').show();
                         } else {
                             table.draw();
-                            renderEmpty("No purchase return records found.");
+                            renderEmpty("No material in return records found.");
                             $('.pagination-controls').hide();
                         }
 
@@ -832,8 +832,8 @@
                         renderMobileReturnCards(allReturnData);
                     },
                     error: function(xhr) {
-                        console.error("Purchase return list API error:", xhr);
-                        renderEmpty("Unable to load purchase return records.");
+                        console.error("Material In return list API error:", xhr);
+                        renderEmpty("Unable to load material in return records.");
                         $('.pagination-controls').hide();
                     }
                 });

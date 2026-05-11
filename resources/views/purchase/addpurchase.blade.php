@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Add Purchase')
+@section('title', 'Add Material In')
 
 @section('content')
 
@@ -317,7 +317,7 @@
     <div class="content">
         <div class="page-header purchase-header">
             <div class="page-title">
-                <h4>Add Purchase</h4>
+                <h4>Add Material In</h4>
             </div>
             <div class="gst-header">
 
@@ -370,7 +370,7 @@
 
                         <div class="col-lg-4 col-sm-6 col-12">
                             <div class="form-group">
-                                <label>Purchase Date</label>
+                                <label>Material In Date</label>
                                 <input type="text" name="purchase_date" id="purchase_date" class="form-control"
                                     value="{{ now()->format('d/m/Y') }}" placeholder="dd/mm/yyyy" autocomplete="off">
                                 <span class="error text-danger" id="purchase_date_error"></span>
@@ -412,10 +412,10 @@
                     </div>
                     <div class="col-lg-2 col-sm-12 col-6">
                         <div class="form-group">
-                            <label>Product Name</label>
+                            <label>Material Name</label>
                             <select id="product_name" name="product_name[]" class="form-control select2 product-select"
                                 disabled>
-                                <option value="">Product Name</option>
+                                <option value="">Material Name</option>
                                 @foreach ($products as $product)
                                     <option value="{{ $product->id }}" data-price="{{ $product->price }}"
                                         data-category="{{ $product->category_id }}"
@@ -431,7 +431,7 @@
                     </div>
                     <div class="col-lg-2 col-sm-12 col-6">
                         <div class="form-group">
-                            <label>Product Price</label>
+                            <label>Material Price</label>
                             <input type="text" name="price[]" class="form-control price-input" placeholder="Enter Price"
                                 min="0" oninput="this.value = this.value < 0 ? 0 : this.value" inputmode="decimal"
                                 step="0.01">
@@ -491,7 +491,7 @@
                     </div>
                     {{-- <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
-                            <label>Purchase Status</label>
+                            <label>Material In Status</label>
                             <select name="status" class="form-control purchase-status-select">
                                 <option value="">Choose Status</option>
                                 <option value="pending">Pending</option>
@@ -594,7 +594,7 @@
                         <div class="total-order">
                             <ul>
                                 <li>
-                                    <h4>Total Product Amount</h4>
+                                    <h4>Total Material Amount</h4>
                                     <h5 style="color: green;">
                                         @if ($currencyPosition === 'right')
                                             <span id="total-product-amount">0.00</span>{{ $currencySymbol }}
@@ -779,9 +779,9 @@
                     <form id="addProductForm">
                         <div class="product-modal-grid">
                             <div class="form-group">
-                                <label>Product Name <span class="text-danger">*</span></label>
+                                <label>Material Name <span class="text-danger">*</span></label>
                                 <input type="text" id="product_modal_name" class="form-control"
-                                    placeholder="Enter Product Name">
+                                    placeholder="Enter Material Name">
                                 <span class="text-danger" id="product_modal_name_error"></span>
                             </div>
                             <div class="form-group">
@@ -1253,7 +1253,7 @@
                 }
 
                 if (!productName) {
-                    $('#product_modal_name_error').text('Product name is required');
+                    $('#product_modal_name_error').text('Material name is required');
                     hasError = true;
                 }
 
@@ -1969,9 +1969,9 @@
                                                 </div>
                                                 <div class="col-lg-2 col-sm-12 col-6">
                                                     <div class="form-group">
-                                                        <label>Product Name</label>
+                                                        <label>Material Name</label>
                                                         <select name="product_name[]" class="form-control select2 product-select" disabled>
-                                                            <option value="">Product Name</option>
+                                                            <option value="">Material Name</option>
                                                         </select>
                                                         <div class="product-gst-info mt-1"></div>
                                                         <span class="error text-danger product-error"></span>
@@ -1979,7 +1979,7 @@
                                                 </div>
                                                 <div class="col-lg-2 col-sm-12 col-6">
                                                     <div class="form-group">
-                                                        <label>Product Price</label>
+                                                        <label>Material Price</label>
                                                         <input type="text"  inputmode="decimal" name="price[]" class="form-control price-input" placeholder="Enter Price" min="0" oninput="this.value = this.value < 0 ? 0 : this.value">
                                                         <span class="error text-danger"></span>
                                                     </div>
@@ -2071,7 +2071,7 @@
                         $productDropdown.prop('disabled', false);
 
                         // Add default placeholder
-                        $productDropdown.append('<option value="">Product Name</option>');
+                        $productDropdown.append('<option value="">Material Name</option>');
 
                         // Filter products by category
                         var filteredProducts = products.filter(p => p.category_id ==
@@ -2088,7 +2088,7 @@
                     } else {
                         // No category selected, disable product dropdown and add placeholder
                         $productDropdown.prop('disabled', true);
-                        $productDropdown.append('<option value="">Product Name</option>');
+                        $productDropdown.append('<option value="">Material Name</option>');
                     }
 
                     // Refresh Select2
@@ -2158,7 +2158,7 @@
                     if (selectedCategory && isNaN(selectedCategory)) {
                         $productDropdown.prop('disabled', false);
 
-                        $productDropdown.append('<option value="">Product Name</option>');
+                        $productDropdown.append('<option value="">Material Name</option>');
                         $productDropdown.select2({
                             tags: true
                         });
@@ -2169,7 +2169,7 @@
                     // 👉 NO CATEGORY
                     if (!selectedCategory) {
                         $productDropdown.prop('disabled', true);
-                        $productDropdown.append('<option value="">Product Name</option>');
+                        $productDropdown.append('<option value="">Material Name</option>');
                         return;
                     }
 
@@ -2177,11 +2177,11 @@
                     let filteredProducts = products.filter(p => p.category_id == selectedCategory);
 
                     $productDropdown.prop('disabled', false);
-                    $productDropdown.append('<option value="">Product Name</option>');
+                    $productDropdown.append('<option value="">Material Name</option>');
 
                     if (filteredProducts.length === 0) {
                         // ❌ Category has NO products
-                        $error.text('No products available for this category');
+                        $error.text('No materials available for this category');
                         return;
                     }
 
@@ -2677,7 +2677,7 @@
                 }
 
                 if ($("#purchase_date").val().trim() === "") {
-                    $("#purchase_date_error").text("Purchase date is required.");
+                    $("#purchase_date_error").text("Material In date is required.");
                     isValid = false;
                 }
 

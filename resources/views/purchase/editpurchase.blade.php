@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Edit Purchase')
+@section('title', 'Edit Material In')
 
 @section('content')
     <style>
@@ -251,7 +251,7 @@
     <div class="content">
         <div class="page-header purchase-header">
             <div class="page-title">
-                <h4>Edit Purchase</h4>
+                <h4>Edit Material In</h4>
             </div>
             <div class="gst-header">
 
@@ -328,10 +328,10 @@
                     </div>
                     <div class="col-lg-2 col-sm-12 col-6">
                         <div class="form-group">
-                            <label>Product Name</label>
+                            <label>Material Name</label>
                             <select id="product_name" name="product_name[]" class="form-control select2 product-select"
                                 disabled>
-                                <option value="">Product Name</option>
+                                <option value="">Material Name</option>
                                 @foreach ($products as $product)
                                     <option value="{{ $product->id }}" data-price="{{ $product->price }}"
                                         data-category="{{ $product->category_id }}"
@@ -347,7 +347,7 @@
                     </div>
                     <div class="col-lg-2 col-sm-12 col-6">
                         <div class="form-group">
-                            <label>Product Price</label>
+                            <label>Material Price</label>
                             <input type="text" name="price[]" class="form-control price-input" placeholder="Enter Price">
                             <span class="error text-danger"></span>
                         </div>
@@ -524,7 +524,7 @@
                         <div class="total-order">
                             <ul>
                                 <li>
-                                    <h4>Total Product Amount</h4>
+                                    <h4>Total Material Amount</h4>
                                     <h5 style="color: green;">
                                         @if ($currencyPosition === 'right')
                                             <span id="total-product-amount">0.00</span>{{ $currencySymbol }}
@@ -949,9 +949,9 @@
                         </div>
                         <div class="col-lg-2 col-sm-12 col-6">
                             <div class="form-group">
-                                <label>Product Name</label>
+                                <label>Material Name</label>
                                 <select name="product_name[]" class="form-control select2 product-select" disabled>
-                                    <option value="">Product Name</option>
+                                    <option value="">Material Name</option>
                                     @foreach ($products as $product)
                                         <option value="{{ $product->id }}"
                                             data-price="{{ $product->price }}"
@@ -968,7 +968,7 @@
                         </div>
                         <div class="col-lg-2 col-sm-12 col-6">
                             <div class="form-group">
-                                <label>Product Price</label>
+                                <label>Material Price</label>
                                 <input type="text" name="price[]" class="form-control price-input" placeholder="Enter Price">
                                 <span class="error text-danger"></span>
                             </div>
@@ -1026,7 +1026,7 @@
 
                 if (selectedCategory) {
                     $productDropdown.prop('disabled', false);
-                    $productDropdown.append('<option value="">Product Name</option>');
+                    $productDropdown.append('<option value="">Material Name</option>');
                     var filteredProducts = products.filter(p => p.category_id == selectedCategory);
                     filteredProducts.forEach(function(product) {
                         $productDropdown.append(
@@ -1040,7 +1040,7 @@
                     });
                 } else {
                     $productDropdown.prop('disabled', true);
-                    $productDropdown.append('<option value="">Product Name</option>');
+                    $productDropdown.append('<option value="">Material Name</option>');
                 }
                 $productDropdown.select2('destroy').select2();
             });
@@ -1606,7 +1606,7 @@ if (paymentDetails) {
                                 }
 
                                 let categoryProducts = products.filter(p => p.category_id == categoryIds[i]);
-                                let productOptions = `<option value="">Product Name</option>`;
+                                let productOptions = `<option value="">Material Name</option>`;
 
                                 if (!categoryProducts.find(p => p.id == productIds[i])) {
                                     productOptions += `<option value="${productIds[i]}" selected data-price="${productPrices[i]}" data-gst-option="${gstOption}" data-gst='${gstData}'>${productNames[i]}</option>`;
@@ -1645,7 +1645,7 @@ if (paymentDetails) {
                                         </div>
                                         <div class="col-lg-2 col-sm-12 col-6">
                                             <div class="form-group">
-                                                <label>Product Name</label>
+                                                <label>Material Name</label>
                                                 <select name="product_name[]" class="form-control select2 product-select">
                                                     ${productOptions}
                                                 </select>
@@ -1655,7 +1655,7 @@ if (paymentDetails) {
                                         </div>
                                         <div class="col-lg-2 col-sm-12 col-6">
                                             <div class="form-group">
-                                                <label>Product Price</label>
+                                                <label>Material Price</label>
                                                 <input type="text" name="price[]" class="form-control price-input"
                                                     value="${formatIndianNumber(productPrices[i])}">
                                                 <span class="error text-danger"></span>
@@ -1881,7 +1881,7 @@ if (paymentDetails) {
                         if (response.success) {
                             Swal.fire({
                                 title: "Success!",
-                                text: "Purchase updated successfully!",
+                                text: "Material In updated successfully!",
                                 icon: "success",
                                 confirmButtonText: "OK",
                                 confirmButtonColor: "#ff9f43",

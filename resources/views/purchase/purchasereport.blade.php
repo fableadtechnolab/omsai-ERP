@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Purchase Report')
+@section('title', 'Material In Report')
 
 @section('content')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" />
@@ -545,7 +545,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Purchase Report</h4>
+                <h4>Material In Report</h4>
             </div>
             <div class="total-expense-summary">
                 <h5 id="total-expense-amount" class="mb-0 px-3 py-1 mx-3 rounded bg-light total_expense">
@@ -561,7 +561,7 @@
                 class="card-header bg-white border-bottom d-flex align-items-center justify-content-between flex-wrap py-3 px-4">
                 <div class="d-flex align-items-center">
                     <i class="fa-solid fa-chart-column me-2 text-primary fs-5"></i>
-                    <h6 class="fw-bold text-secondary mb-0">Top Purchased Products</h6>
+                    <h6 class="fw-bold text-secondary mb-0">Top Material In Products</h6>
                 </div>
 
                 <!-- 🔹 Filter Summary (appears dynamically) -->
@@ -687,7 +687,7 @@
                                 <th><input type="checkbox" id="select-all"></th>
                                 <th>Product Name</th>
                                 <th>Vendor</th>
-                                <th>Purchased Amount</th>
+                                <th>Material In Amount</th>
                                 <th>Quantity</th>
                                 <th class="text-center">Details</th>
                             </tr>
@@ -1605,11 +1605,11 @@
                         updatePurchaseSummary();
                     },
                     error: function(xhr) {
-                        console.error('Failed to load purchase report:', xhr);
+                        console.error('Failed to load Material In report:', xhr);
                         Swal.fire({
                             icon: 'error',
                             title: 'Error',
-                            text: 'Failed to fetch purchase data. Please try again.'
+                            text: 'Failed to fetch Material In data. Please try again.'
                         });
                     }
                 });

@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Purchase Invoice')
+@section('title', 'Material In Invoice')
 
 @section('content')
     @php
@@ -218,13 +218,13 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Purchase Invoice</h4>
+                <h4>Material In Invoice</h4>
             </div>
 
             <div class="page-btn d-flex gap-2">
                             @if (app('hasPermission')(3, 'add'))
                 <a href="{{ route('purchase.add') }}" class="btn btn-added">
-                    <i class="fa fa-plus me-1"></i> Add Purchase
+                    <i class="fa fa-plus me-1"></i> Add Material In
                 </a>
                                 @endif
                           @if (app('hasPermission')(3, 'edit') && (!isset($invoice->purchase_returns) || count($invoice->purchase_returns) == 0))
@@ -303,15 +303,15 @@
                                     @endif
                                  </td>
                                 <td class="info-column" style="padding:5px;">
-                                    <div style="font-size:14px; color:#7367F0; font-weight:600; line-height:35px;">Purchase
+                                    <div style="font-size:14px; color:#7367F0; font-weight:600; line-height:35px;">Material In
                                         Details</div>
                                     <table style="width:100%; font-size: 14px;">
                                         <tr>
-                                            <td>Purchase Bill Number</td>
+                                            <td>Material In Bill Number</td>
                                             <td style="text-align:right;">{{ $invoice->bill_no }}</td>
                                         </tr>
                                         <tr>
-                                            <td>Purchase Date</td>
+                                            <td>Material In Date</td>
                                             <td style="text-align:right;">
                                                 {{ \Carbon\Carbon::parse($invoice->purchase_date)->format('d-m-Y') }}
                                             </td>
@@ -321,7 +321,7 @@
                                             <td style="text-align:right;">{{ $invoice->paid ? 'Paid' : 'Unpaid' }}</td>
                                         </tr> --}}
                                         {{-- <tr>
-                                            <td>Purchase Status</td>
+                                            <td>Material In Status</td>
                                             <td style="text-align:right;">{{ ucfirst($invoice->status) }}</td>
                                         </tr> --}}
                                         {{-- <tr>
@@ -357,7 +357,7 @@
                         <table class="product-table mb-4" style="width:100%; border-collapse:collapse; margin-bottom:20px;">
                             <thead>
                                 <tr class="heading" style="background: #F3F2F7;">
-                                    <th style="padding:10px; text-align:left; font-weight:600;">Product Name</th>
+                                    <th style="padding:10px; text-align:left; font-weight:600;">Material Name</th>
                                     <th class="qty-col" style="padding:10px; font-weight:600;">Qty</th>
                                     <th class="price-col" style="padding:10px; font-weight:600;">Price</th>
                                     @if ($hasDiscount)
@@ -513,7 +513,7 @@
                             <div class="total-order w-100 max-widthauto m-auto mb-4">
                                 <ul>
                                     <li>
-                                        <h4>Total Product Amount</h4>
+                                        <h4>Total Material In Amount</h4>
                                         <h5>{{ $currencySymbol }}{{ number_format($subtotal, 2) }}</h5>
                                     </li>
                                      @if ($hasGST)

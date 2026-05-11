@@ -205,7 +205,7 @@
                         <th style="width: 6%;">Sr No</th>
                         <th style="width: 14%;">Date</th>
                         <th style="width: 30%;">Product Name</th>
-                        <th style="width: 16%;" class="text-end">Purchase Amount</th>
+                        <th style="width: 16%;" class="text-end">Material In Amount</th>
                         <th style="width: 16%;" class="text-end">Sales Amount</th>
                         <th style="width: 18%;" class="text-end">Profit / Loss</th>
                     </tr>

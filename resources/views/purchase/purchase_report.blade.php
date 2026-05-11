@@ -1,5 +1,5 @@
 @extends('layout.app')
-@section('title', 'Purchase Report')
+@section('title', 'Material In Report')
 
 @section('content')
     <style>
@@ -55,7 +55,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Purchase Report</h4>
+                <h4>Material In Report</h4>
 
             </div>
             <div class="page-btn d-flex gap-2">
@@ -80,7 +80,7 @@
 
                             </div>
                             <div class="col-6 mt-4" style="text-align: end;">
-                                <h2>Purchase Report</h2>
+                                <h2>Material In Report</h2>
                             </div>
                         </div>
                         <hr>
