@@ -20,6 +20,8 @@ class OrderItem extends Model
         'discount_percentage',
         'discount_amount',
         'quantity',
+        'start_date',
+        'end_date',
         'total_amount',
         'branch_id',
         'created_by',

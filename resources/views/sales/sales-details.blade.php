@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Sale Details')
+@section('title', 'Material Out Details')
 
 @section('content')
     <style>
@@ -111,7 +111,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Sale Details</h4>
+                <h4>Material Out Details</h4>
             </div>
 
             <div class="page-btn d-flex gap-2">
@@ -232,7 +232,7 @@
                                         @endphp
 
                                         <li>
-                                            <h4>Total (Product)</h4>
+                                            <h4>Total (Material)</h4>
                                             <h5>{{ formatCurrency($subtotal, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}</h5>
                                         </li>
                                           @foreach ($taxDetails as $tax)
@@ -610,7 +610,7 @@
                                 </td>
                             </tr>
                             <tr class="heading" style="background: #F3F2F7;">
-                                <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Product Name</td>
+                                <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Material Name</td>
                                 <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Unit</td>
                                 <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Qty</td>
                                 <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Price</td>
@@ -689,7 +689,7 @@
                                 <tr class="heading" style="background: #F8F9FA;">
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return ID</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return Date</td>
-                                    <td style="padding: 10px; font-weight: 600; font-size: 14px;">Product Name</td>
+                                    <td style="padding: 10px; font-weight: 600; font-size: 14px;">Material Name</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return Qty</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Price</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Discount Amt</td>

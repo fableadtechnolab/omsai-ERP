@@ -394,19 +394,44 @@ class SalesController extends Controller
     }
 
     // In your controller
-    public function getProductsByCategory($categoryId)
+    public function getProductsByCategory(Request $request, $categoryId)
     {
-        $settings = DB::table('settings')->first();
+        $user = Auth::guard('api')->user();
+        $selectedSubAdminID = $request->query('selectedSubAdminId');
+        $settingsBranchId = $this->resolveSalesSettingsBranchId($user, $selectedSubAdminID);
+
+        $settings = DB::table('settings')->where('branch_id', $settingsBranchId)->first();
         $currencySymbol = $settings->currency_symbol ?? '₹';
         $currencyPosition = $settings->currency_position ?? 'left';
 
-        $products = Product::with('category', 'unit')
-            ->where('category_id', $categoryId)
+        $productsQuery = Product::with('category', 'unit')
+            ->where('branch_id', $settingsBranchId)
             ->where('isDeleted', 0)
-            ->where('status', 'active') // ✅ Only active products
-            ->get();
+            ->where('status', 'active');
 
-        // dd($products);
+        if ((int) $categoryId > 0) {
+            $productsQuery->where('category_id', $categoryId);
+        }
+
+        $isPlan = $request->query('is_plan');
+        if ($isPlan !== null && $isPlan !== '') {
+            $productsQuery->where('is_plan', (int) $isPlan);
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        if ($search !== '') {
+            $productsQuery->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('SKU', 'like', "%{$search}%")
+                    ->orWhere('barcode', 'like', "%{$search}%")
+                    ->orWhereHas('category', function ($categoryQuery) use ($search) {
+                        $categoryQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $products = $productsQuery->get();
+
         return response()->json([
             'status' => true,
             'currency_symbol' => $currencySymbol,
@@ -419,12 +444,14 @@ class SalesController extends Controller
                     'quantity' => $product->quantity,
                     'image' => $product->images,
                     'image_url' => $product->image_url,
-                    'category_name' => $product->category->name,
                     'categoryId' => $product->category_id,
                     'category_name' => $product->category ? $product->category->name : null,
                     'gst_option' => $product->gst_option,
                     'product_gst' => $product->product_gst,
                     'unit' => $product->unit ? $product->unit->unit_name : null,
+                    'is_plan' => (int) ($product->is_plan ?? 0),
+                    'start_date' => $product->start_date,
+                    'end_date' => $product->end_date,
                 ];
             }),
         ]);
@@ -455,6 +482,9 @@ class SalesController extends Controller
                 'category_id' => $product->category_id,
                 'gst_option' => $product->gst_option,
                 'product_gst' => $product->product_gst,
+                'is_plan' => (int) ($product->is_plan ?? 0),
+                'start_date' => $product->start_date,
+                'end_date' => $product->end_date,
                 // add any other fields your frontend uses
             ]
         ]);
@@ -759,8 +789,17 @@ class SalesController extends Controller
         $request->validate([
             'customer_id' => 'nullable|string|max:255',
             'customer_phone' => 'nullable|string|max:255',
+            'customer_username' => 'nullable|string|max:255',
+            'customer_address' => 'nullable|string|max:500',
             'order_date' => 'nullable|date',
             'customer_email' => 'nullable|email|max:255',
+            'staff_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->where('role', 'staff')->where('isDeleted', 0);
+                }),
+            ],
             'payment_method' => $isQuotation ? 'nullable|string' : 'required|string',
             'bank_id'        => 'nullable|integer',
             'paid_type' => 'nullable|in:cash_partially,cash_fully',
@@ -783,6 +822,8 @@ class SalesController extends Controller
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.price' => 'required|numeric|min:0',
             'items.*.total' => 'required|numeric|min:0',
+            'items.*.start_date' => 'nullable|date',
+            'items.*.end_date' => 'nullable|date',
             'total' => 'required|numeric|min:0',
             'tds_percentage' => 'nullable|numeric|min:0|max:100',
             'tds_amount' => 'nullable|numeric|min:0',
@@ -865,6 +906,7 @@ class SalesController extends Controller
                 $vendor = User::create([
                     'name' => $request->customer_id,
                     'phone' => $request->customer_phone,
+                    'username' => $request->customer_username,
                     'email' => $request->customer_email,
                     'role' => 'customer',
                     'status' => 1,
@@ -872,12 +914,31 @@ class SalesController extends Controller
                     'created_by' => $userData->id,
                 ]);
 
-                UserDetail::create(['user_id' => $vendor->id]);
+                UserDetail::updateOrCreate(
+                    ['user_id' => $vendor->id],
+                    ['address' => $request->customer_address]
+                );
 
                 $customer_id = $vendor->id;
             } elseif (is_numeric($request->customer_id)) {
 
-                $customer_id = $request->customer_id;
+                $customer_id = (int) $request->customer_id;
+
+                $existingCustomer = User::where('id', $customer_id)
+                    ->where('role', 'customer')
+                    ->first();
+
+                if ($existingCustomer) {
+                    $existingCustomer->update([
+                        'phone' => $request->customer_phone,
+                        'username' => $request->customer_username,
+                    ]);
+
+                    UserDetail::updateOrCreate(
+                        ['user_id' => $existingCustomer->id],
+                        ['address' => $request->customer_address]
+                    );
+                }
             } else {
 
                 $customer_id = User::where('role', 'customer')
@@ -978,6 +1039,9 @@ class SalesController extends Controller
             $order = Order::create([
                 'order_number' => $orderNumber,
                 'user_id' => $customer_id,
+                'staff_id' => $request->filled('staff_id')
+                    ? (int) $request->staff_id
+                    : ($userRole === 'staff' ? (int) $userData->id : null),
                 'payment_method' => $paymentMethod,
                 'discount' => $request->discount ?? 0,
                 'tax_id' => !empty($request->tax) ? json_encode($request->tax) : null,
@@ -1023,6 +1087,12 @@ class SalesController extends Controller
                 $discountAmount = $item['discount_amount'] ?? 0;
                 $itemGstAmount = (float) ($item['product_gst_total'] ?? 0);
                 $finalAmount = (($price * $quantity) + $itemGstAmount) - $discountAmount;
+                $resolvedStartDate = !empty($item['start_date'])
+                    ? $item['start_date']
+                    : ((int) ($product->is_plan ?? 0) === 1 ? $product->start_date : null);
+                $resolvedEndDate = !empty($item['end_date'])
+                    ? $item['end_date']
+                    : ((int) ($product->is_plan ?? 0) === 1 ? $product->end_date : null);
 
                 $newQuantity = $product->quantity - $quantity;
 
@@ -1038,6 +1108,8 @@ class SalesController extends Controller
                     'product_id' => $item['product_id'],
                     'quantity'   => $quantity,
                     'price'      => $price,
+                    'start_date' => $resolvedStartDate,
+                    'end_date'   => $resolvedEndDate,
                     'discount_percentage' => $item['discount_percentage'] ?? 0,
                     'discount_amount' => $discountAmount,
                     'product_gst_details' => isset($item['product_gst_details']) ? json_encode($item['product_gst_details']) : null,
@@ -1519,6 +1591,8 @@ class SalesController extends Controller
                 'product' => $item->product,
                 'quantity' => $item->quantity,
                 'price' => $item->price,
+                'start_date' => $item->start_date,
+                'end_date' => $item->end_date,
                 'discount_percentage' => $item->discount_percentage,
                 'discount_amount' => $item->discount_amount,
                 'product_tax' => $this->normalizeGstDetails($item->product_gst_details),
@@ -1974,6 +2048,16 @@ public function update_sale(Request $request)
     $validator = Validator::make($request->all(), [
         'update_id' => 'required|exists:orders,id',
         'customer_id' => 'nullable',
+        'customer_phone' => 'nullable|string|max:255',
+        'customer_username' => 'nullable|string|max:255',
+        'customer_address' => 'nullable|string|max:500',
+        'staff_id' => [
+            'nullable',
+            'integer',
+            Rule::exists('users', 'id')->where(function ($query) {
+                $query->where('role', 'staff')->where('isDeleted', 0);
+            }),
+        ],
         'order_number' => [
             'nullable',
             'string',
@@ -1989,7 +2073,6 @@ public function update_sale(Request $request)
                     return $query;
                 }),
         ],
-        'customer_phone' => 'nullable|string',
         'order_date'     => 'nullable|date',
         'product_ids'    => 'required|array',
         'product_ids.*'  => 'exists:products,id',
@@ -1997,6 +2080,10 @@ public function update_sale(Request $request)
         'quantities.*'   => 'numeric|min:0',
         'prices'         => 'nullable|array',
         'prices.*'       => 'numeric|min:0',
+        'start_dates'    => 'nullable|array',
+        'start_dates.*'  => 'nullable|date',
+        'end_dates'      => 'nullable|array',
+        'end_dates.*'    => 'nullable|date',
         'discount'       => 'numeric|min:0|max:100',
         'grand_total'    => 'required|numeric|min:0',
         'shipping'       => 'nullable|numeric|min:0',
@@ -2041,6 +2128,44 @@ public function update_sale(Request $request)
                     optional($order->created_at)->timezone('Asia/Kolkata')->second ?? $orderUpdatedAt->second
                 )
             : $order->created_at;
+
+        $resolvedCustomerId = $order->user_id;
+        if (!is_numeric($request->customer_id) && !empty($request->customer_id)) {
+            $newCustomer = User::create([
+                'name' => $request->customer_id,
+                'phone' => $request->customer_phone,
+                'username' => $request->customer_username,
+                'role' => 'customer',
+                'status' => 1,
+                'branch_id' => $branchIdToUse,
+                'created_by' => $userData->id,
+            ]);
+
+            UserDetail::updateOrCreate(
+                ['user_id' => $newCustomer->id],
+                ['address' => $request->customer_address]
+            );
+
+            $resolvedCustomerId = $newCustomer->id;
+        } elseif (is_numeric($request->customer_id)) {
+            $resolvedCustomerId = (int) $request->customer_id;
+
+            $existingCustomer = User::where('id', $resolvedCustomerId)
+                ->where('role', 'customer')
+                ->first();
+
+            if ($existingCustomer) {
+                $existingCustomer->update([
+                    'phone' => $request->customer_phone,
+                    'username' => $request->customer_username,
+                ]);
+
+                UserDetail::updateOrCreate(
+                    ['user_id' => $existingCustomer->id],
+                    ['address' => $request->customer_address]
+                );
+            }
+        }
 
         // Fetch old order items
         $oldItems = OrderItem::where('order_id', $order->id)->get();
@@ -2260,7 +2385,10 @@ public function update_sale(Request $request)
             : ($additionalPaidAmount > 0 ? $paymentMethodForOrder : ($remainingAmount > 0 ? 'pending' : $order->payment_method));
 
         $order->update([
-            'user_id' => $request->customer_id,
+            'user_id' => $resolvedCustomerId,
+            'staff_id' => $request->filled('staff_id')
+                ? (int) $request->staff_id
+                : ($userRole === 'staff' ? (int) $userData->id : $order->staff_id),
             'user_phone' => $request->customer_phone,
             'payment_method' => $storedPaymentMethod,
             'discount' => $request->discount,
@@ -2383,6 +2511,8 @@ public function update_sale(Request $request)
 
                 $discountAmount = ($baseProductTotal + $productGstTotal) * ($discountPercentage / 100);
                 $productTotal = ($baseProductTotal + $productGstTotal) - $discountAmount;
+                $resolvedStartDate = $request->start_dates[$productId] ?? ((int) ($product->is_plan ?? 0) === 1 ? $product->start_date : null);
+                $resolvedEndDate = $request->end_dates[$productId] ?? ((int) ($product->is_plan ?? 0) === 1 ? $product->end_date : null);
 
                 OrderItem::create([
                     'order_id'            => $order->id,
@@ -2391,6 +2521,8 @@ public function update_sale(Request $request)
                     'product_id'          => $productId,
                     'quantity'            => $quantity,
                     'price'               => $price,
+                    'start_date'          => $resolvedStartDate,
+                    'end_date'            => $resolvedEndDate,
                     'discount_percentage' => $discountPercentage,
                     'discount_amount'     => $discountAmount,
                     'total_amount'        => $productTotal,
@@ -3942,3 +4074,5 @@ if ($setting && $setting->invoice_size === 'small') {
         ];
     }
 }
+
+
