@@ -478,8 +478,13 @@ class SalesController extends Controller
                 'name' => $product->name,
                 'price' => $product->price,
                 'quantity' => $product->quantity,      // stock
+                'hsn_code' => $product->hsn_code,
+                'description' => $product->description,
+                'barcode' => $product->barcode,
                 'image' => $product->images,
                 'category_id' => $product->category_id,
+                'brand_id' => $product->brand_id,
+                'unit_id' => $product->unit_id,
                 'gst_option' => $product->gst_option,
                 'product_gst' => $product->product_gst,
                 'is_plan' => (int) ($product->is_plan ?? 0),

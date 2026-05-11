@@ -243,7 +243,7 @@
                     <span class="h4 text-success fw-semibold me-3">${formattedPrice}</span>
                     <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>${formatAvailability(product.availablility ?? 'N/A')}</span>
                     <span class="badge bg-primary ms-2"><i class="bi bi-lightning-fill me-1"></i>${capitalizeWords(product.status)}</span>
-                    
+
                 </div>
                 <div class="row g-3 mt-2">
                     <div class="col-6">
@@ -254,10 +254,7 @@
                         <p class="mb-1"><i class="bi bi-hash me-2"></i><strong>HSN Code:</strong> ${product.hsn_code ?? 'N/A'}</p>
                         <hr class="my-1">
                     </div>
-                    <div class="col-6">
-                        <p class="mb-1"><i class="bi bi-building me-2"></i><strong>Brand:</strong> ${capitalizeWords(product.brand?.name)}</p>
-                        <hr class="my-1">
-                    </div>
+                  
                     <div class="col-6">
                         <p class="mb-1"><i class="bi bi-percent me-2"></i><strong>GST Option:</strong> ${formatAvailability(product.gst_option ?? 'N/A')}</p>
                         <hr class="my-1">

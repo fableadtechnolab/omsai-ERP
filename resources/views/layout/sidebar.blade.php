@@ -33,8 +33,8 @@
                             @if (app('hasPermission')(6, 'view'))
                                 <li><a href="{{ route('category.list') }}">All Categories</a></li>
                                 <li><a href="{{ route('category.add') }}">New Category</a></li>
-                                <li><a href="{{ route('brand.list') }}">All Brands</a></li>
-                                <li><a href="{{ route('brand.add') }}">New Brand</a></li>
+                                {{-- <li><a href="{{ route('brand.list') }}">All Brands</a></li>
+                                <li><a href="{{ route('brand.add') }}">New Brand</a></li> --}}
                                 <li><a href="{{ route('unit.list') }}">All Units</a></li>
                                 {{-- <li><a href="{{ route('labour_item.all_labour_item') }}">All Labour Items</a></li> --}}
                                 <li><a href="{{ route('product.import') }}">Import Materials</a></li>

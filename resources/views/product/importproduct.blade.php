@@ -100,10 +100,10 @@
                                         <h4>Description</h4>
                                         <h6 class="manitoryblue">Field optional</h6>
                                     </li>
-                                    <li>
+                                    {{-- <li>
                                         <h4>Brand</h4>
                                         <h6 class="manitoryblue">Field optional</h6>
-                                    </li>
+                                    </li> --}}
                                 </ul>
                             </div>
                         </div>
