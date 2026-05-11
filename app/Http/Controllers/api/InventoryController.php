@@ -122,17 +122,6 @@ class InventoryController extends Controller
             ->where('isDeleted', 0)
             ->orderBy('id', 'desc');
 
-        // Branch filter
-        if ($userRole === 'admin') {
-            if (!empty($subBranchId)) {
-                $query->where('branch_id', $subBranchId);
-            }
-        } elseif ($userRole === 'sub-admin') {
-            $query->where('branch_id', $userId);
-        } elseif ($userRole === 'staff') {
-            $query->where('branch_id', $userBranchId);
-        }
-
         // Category filter
         if (!empty($categoryId)) {
             $query->where('category_id', $categoryId);
@@ -223,17 +212,6 @@ class InventoryController extends Controller
             ])
             ->where('isDeleted', 0)
             ->orderBy('id', 'desc');
-
-        // ✅ Branch filter
-        if ($userRole === 'admin') {
-            if (!empty($subBranchId)) {
-                $query->where('branch_id', $subBranchId);
-            }
-        } elseif ($userRole === 'sub-admin') {
-            $query->where('branch_id', $userId);
-        } elseif ($userRole === 'staff') {
-            $query->where('branch_id', $userBranchId);
-        }
 
         // ✅ Category filter
         if (!empty($categoryId)) {

@@ -91,7 +91,7 @@ class PurchaseController extends Controller
         // }
 
         $vendors    = $vendorsQuery->get();
-        $categories = Category::where('branch_id', $branch_id)->where('isDeleted', 0)->get();
+        $categories = Category::where('isDeleted', 0)->get();
         $brands     = Brand::where('branch_id', $branch_id)->where('isDeleted', 0)->get();
         $units      = Unit::where('is_delete', 0)->where('created_by', $branch_id)->get();
         $taxes      = TaxRate::where('branch_id', $branch_id)->where('isDeleted', 0)->where('status', 'active')->get();
@@ -216,21 +216,21 @@ class PurchaseController extends Controller
 
     if ($userRole === 'sub-admin' && $branchId) {
         $vendorsQuery->where('branch_id', $branchId);
-        $products   = Product::where('isDeleted', 0)->where('branch_id', $branchId)->get();
-        $categories = Category::where('isDeleted', 0)->where('branch_id', $branchId)->get();
+        $products   = Product::where('isDeleted', 0)->where('status', 'active')->get();
+        $categories = Category::where('isDeleted', 0)->get();
         $settings   = DB::table('settings')->where('branch_id', $branchId)->first();
         // Add banks for sub-admin
         $banks      = \App\Models\BankMaster::where('branch_id', $branchId)->where('isDeleted', 0)->where('status', 1)->get();
     } elseif ($userRole === 'admin' && $selectedSubAdminId) {
         $vendorsQuery->where('branch_id', $selectedSubAdminId);
-        $products   = Product::where('isDeleted', 0)->where('branch_id', $selectedSubAdminId)->get();
-        $categories = Category::where('isDeleted', 0)->where('branch_id', $selectedSubAdminId)->get();
+        $products   = Product::where('isDeleted', 0)->where('status', 'active')->get();
+        $categories = Category::where('isDeleted', 0)->get();
         $settings   = DB::table('settings')->where('branch_id', $selectedSubAdminId)->first();
         // Add banks for selected sub-admin
         $banks      = \App\Models\BankMaster::where('branch_id', $selectedSubAdminId)->where('isDeleted', 0)->where('status', 1)->get();
     } else {
-        $products   = Product::where('isDeleted', 0)->where('branch_id', $branchId)->get();
-        $categories = Category::where('isDeleted', 0)->where('branch_id', $branchId)->get();
+        $products   = Product::where('isDeleted', 0)->where('status', 'active')->get();
+        $categories = Category::where('isDeleted', 0)->get();
         $settings   = DB::table('settings')->where('branch_id', $branchId)->first();
         // Add banks for current branch
         $banks      = \App\Models\BankMaster::where('branch_id', $branchId)->where('isDeleted', 0)->where('status', 1)->get();
