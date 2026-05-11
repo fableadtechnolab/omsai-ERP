@@ -173,7 +173,7 @@
                                         <td colspan="2"><strong>Cost of Goods Sold</strong></td>
                                     </tr>
                                     <tr>
-                                        <td>Purchases in Cash</td>
+                                        <td>Material In in Cash</td>
                                         <td class="text-right">
                                             @if ($data['currency']['position'] === 'left')
                                                 {{ $data['currency']['symbol'] }}{{ number_format($data['cost_of_goods_sold']['purchase_cash'], 2) }}
@@ -183,7 +183,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td>Purchases in Online</td>
+                                        <td>Material In in Online</td>
                                         <td class="text-right">
                                             @if ($data['currency']['position'] === 'left')
                                                 {{ $data['currency']['symbol'] }}{{ number_format($data['cost_of_goods_sold']['purchase_online'], 2) }}
@@ -193,7 +193,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td>Purchases</td>
+                                        <td>Material In</td>
                                         <td class="text-right">
                                             @if ($data['currency']['position'] === 'left')
                                                 {{ $data['currency']['symbol'] }}{{ number_format($data['cost_of_goods_sold']['purchases'], 2) }}

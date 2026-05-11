@@ -218,7 +218,7 @@
                         <div class="card shadow-sm border-0 dash-count das3 p-0 mb-0">
                             <div class="card-body summary-card-body">
                                 <div>
-                                    <h6 class="text-uppercase mb-2" style="font-size: 14px; opacity: 0.9;">Total Purchase</h6>
+                                    <h6 class="text-uppercase mb-2" style="font-size: 14px; opacity: 0.9;">Total Material In</h6>
                                     <h3 class="summary-value">&#8377;<span id="total_purchase">0.00</span></h3>
                                 </div>
                                 <span class="summary-icon" aria-hidden="true">

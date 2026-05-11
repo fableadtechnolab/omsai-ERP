@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Purchase List')
+@section('title', 'Material In List')
 
 @section('content')
     <style>
@@ -879,14 +879,14 @@
     <div class="content">
         <div class="page-header d-flex justify-content-between align-items-center">
             <div class="page-title">
-                <h4>Purchases List</h4>
+                <h4>Material In List</h4>
             </div>
 
             <div class="header-actions d-flex align-items-center gap-2">
                 @if (app('hasPermission')(3, 'add'))
                     <a href="{{ route('purchase.add') }}" class="btn btn-sm btn-added">
                         <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img">
-                        New Purchases
+                        New Material In
                     </a>
                 @endif
                 {{-- <button id="exportAllChallan" class="btn btn-sm btn-success desk-res">
@@ -2936,7 +2936,7 @@
                                         searching: false,
                                         info: false,
                                         language: {
-                                            searchPlaceholder: "Search purchases...",
+                                            searchPlaceholder: "Search Material In...",
                                             search: ""
                                         }
                                     });
@@ -3302,7 +3302,7 @@
                         // 🔹 Summary section (same as sales)
                         html += `
         <li class="list-group-item mt-2 bg-light">
-            <strong>Purchase Total:</strong>
+            <strong>Material In Total:</strong>
             ₹${formatCurrency(summary.order_total)}
         </li>
 
@@ -3702,7 +3702,7 @@
                                 icon: "warning",
                                 title: "No Data Found",
                                 text: response.message ||
-                                    "No purchase data available for selected filters."
+                                    "No Material In data available for selected filters."
                             });
                         }
                     },
@@ -3757,7 +3757,7 @@
                                 icon: "warning",
                                 title: "No Data Found",
                                 text: response.message ||
-                                    "No purchase data available for selected filters."
+                                    "No Material In data available for selected filters."
                             });
                         }
                     },

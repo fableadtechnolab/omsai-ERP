@@ -418,7 +418,7 @@ class PurchaseController extends Controller
                     'current_stock' => $currentStock,
                     'branch_id'     => $userBranchId ?? $userId,
                     'create_by'     => $userId,
-                    'type'          => 'Purchase',
+                    'type'          => 'Material In',
                     'date'          => $purchaseDate,
                     'created_at'    => $purchaseDate,
                     'updated_at'    => $now,
@@ -622,7 +622,7 @@ class PurchaseController extends Controller
 
             return response()->json([
                 'success'        => true,
-                'message'        => 'Purchase records created successfully!',
+                'message'        => 'Material In created successfully!',
                 'invoice_number' => $invoice_number,
                 'purchase_id'    => $purchaseInvoice->id, // ✅ Add this line
                 'payment'        => $payment,             // <-- add payment info for frontend
@@ -1820,7 +1820,7 @@ class PurchaseController extends Controller
                         'current_stock' => $product->quantity,
                         'branch_id'     => $purchaseInvoice->branch_id,
                         'create_by'     => $userId,
-                        'type'          => 'Purchase Item Removed',
+                        'type'          => 'Material In Item Removed',
                         'date'          => now(),
                     ]);
                 }
@@ -2025,7 +2025,7 @@ class PurchaseController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Purchase updated successfully',
+                'message' => 'Material In updated successfully',
                 'remaining_amount' => $remainingAfterUpdate,
                 'total_paid' => $totalPaidAfterUpdate,
             ]);

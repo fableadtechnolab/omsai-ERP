@@ -532,6 +532,8 @@ class InventoryController extends Controller
                 default => ($current > $initial) ? "+" . $qty : "-" . $qty
             };
 
+            // dd($inventory);
+
             return [
                 'type'          => $inventory->type,
                 'initial_stock' => $initial,

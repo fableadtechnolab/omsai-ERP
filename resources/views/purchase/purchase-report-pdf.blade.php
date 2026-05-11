@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Purchase Report PDF</title>
+    <title>Material In Report PDF</title>
     <style>
         @page {
             size: A4;
@@ -252,7 +252,7 @@
                         Details:</strong>
                     <table style="width:100%; border-collapse: collapse; font-size: 12px; color: inherit;">
                         <tr>
-                            <td style="padding: 0 0 8px 0;">Total Purchases :</td>
+                            <td style="padding: 0 0 8px 0;">Total Material In :</td>
                             <td style="text-align: right; padding: 0;">{{ isset($purchases) ? $purchases->count() : '-' }}</td>
                         </tr>
                         <tr>

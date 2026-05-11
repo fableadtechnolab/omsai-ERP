@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Purchase PDF</title>
+    <title>Material In PDF</title>
     <style>
         @page {
             size: A4;
@@ -405,7 +405,7 @@
 
         <td
             style="width:34%; border: 0px solid #dee2e6; padding: 5px 8px; vertical-align: top; background-color: #eaedf0;">
-            <strong style="text-transform: uppercase; display: block; margin-bottom: 0.5rem;">Purchase
+            <strong style="text-transform: uppercase; display: block; margin-bottom: 0.5rem;">Material In
                 Details:</strong>
             <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
                 <tr>
@@ -425,7 +425,7 @@
         </table>
 
         <div class="text-center">
-            <h4 style="text-transform: uppercase;">Purchase</h4>
+            <h4 style="text-transform: uppercase;">Material In</h4>
         </div>
 
         <!-- Updated table structure to match sales invoice -->
@@ -455,7 +455,7 @@
             <thead>
                 <tr style="background-color:#ff9f43; color:#fff;font-size:10px;">
                     <th style="width:10%; padding: 3px; text-align:center;">Sr No</th>
-                    <th style="padding: 3px;width:30%; text-align:left;">Product Name</th>
+                    <th style="padding: 3px;width:30%; text-align:left;">Material Name</th>
                     <th style="width:8%; padding: 3px; text-align:center;">QTY</th>
                     @if($showDiscountColumn)
                     <th style="width:15%; padding: 3px; text-align:center;">Discount Amount</th>
@@ -814,7 +814,7 @@
                                 <strong class="footer-box-title">Totals:</strong>
                                 <table class="totals-details-table">
                                     <tr>
-                                        <td>Total Product Amount :</td>
+                                        <td>Total Material In Amount :</td>
                                         <td>
                                             {{ $subtotalFormatted }}
                                         </td>

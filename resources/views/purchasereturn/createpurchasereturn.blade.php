@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Purchase Return')
+@section('title', 'Material In Return')
 
 @section('content')
     <style>
@@ -148,7 +148,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Create Purchase Return</h4>
+                <h4>Create Material In Return</h4>
             </div>
             <div class="page-btn">
                 <a href="{{ route('purchasereturn.list') }}" class="btn btn-added">
@@ -188,7 +188,7 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Product Name</th>
-                                    <th>Purchased Qty</th>
+                                    <th>Material In Qty</th>
                                     <th>Already Returned</th>
                                     <th>Return Qty</th>
                                     <th>Price</th>
