@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Sales Report')
+@section('title', 'Material Out Report')
 
 @section('content')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" />
@@ -437,7 +437,7 @@
             <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between flex-wrap">
                 <h6 class="fw-bold mb-0 text-secondary d-flex align-items-center">
                     <i class="fa-solid fa-chart-column me-2 text-primary"></i>
-                    Top Sold Products
+                    Top Sold Materials
                 </h6>
 
                 <!-- 🔹 Summary inline with title -->
@@ -552,7 +552,7 @@
                                         <span class="checkmarks"></span>
                                     </label>
                                 </th>
-                                <th>Product Name</th>
+                                <th>Material Name</th>
                                 <th class="text-center">Details</th>
                                 <th>SKU</th>
                                 <th>Category</th>

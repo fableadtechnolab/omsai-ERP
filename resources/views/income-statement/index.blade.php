@@ -128,7 +128,7 @@
                                         <td colspan="2"><strong style="color:white;">Revenue</strong></td>
                                     </tr>
                                     <tr>
-                                        <td>Sales in Cash</td>
+                                        <td>Material Out in Cash</td>
                                         <td class="text-right">
                                             @if ($data['currency']['position'] === 'left')
                                                 {{ $data['currency']['symbol'] }}{{ number_format($data['revenue']['sales_cash'], 2) }}
@@ -138,7 +138,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td>Sales in Online</td>
+                                        <td>Material Out in Online</td>
                                         <td class="text-right">
                                             @if ($data['currency']['position'] === 'left')
                                                 {{ $data['currency']['symbol'] }}{{ number_format($data['revenue']['sales_online'], 2) }}
@@ -148,7 +148,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td>Sales Revenue</td>
+                                        <td>Material Out Revenue</td>
                                         <td class="text-right">
                                             @if ($data['currency']['position'] === 'left')
                                                 {{ $data['currency']['symbol'] }}{{ number_format($data['revenue']['sales'], 2) }}

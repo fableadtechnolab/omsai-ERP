@@ -907,7 +907,7 @@
                                 </svg>
                             </span>
                             <input type="text" id="search-input" class="form-control"
-                                placeholder="Search order no, customer, status...">
+                                placeholder="Search Material Out no, customer, status...">
                         </div>
                     </div>
 
@@ -955,9 +955,9 @@
                     <table class="table tds-table" id="tds-report-table">
                         <thead>
                             <tr>
-                                <th>Order No.</th>
+                                <th>Material Out No.</th>
                                 <th class="details-column">Details</th>
-                                <th>Order Date</th>
+                                <th>Material Out Date</th>
                                 <th>Customer</th>
                                 <th>Total Amount</th>
                                 <th>TDS %</th>

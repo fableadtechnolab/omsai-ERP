@@ -203,18 +203,18 @@ class IncomeSheetController extends Controller
         $sheet->getStyle("A$row")->getFont()->setBold(true);
         $row++;
 
-        // 🔹 Sales in Cash
-        $sheet->setCellValue("A$row", 'Sales in Cash');
+        // 🔹 Material Out in Cash
+        $sheet->setCellValue("A$row", 'Material Out in Cash');
         $sheet->setCellValue("B$row", $currency . number_format($data['revenue']['sales_cash'], 2));
         $row++;
 
-        // 🔹 Sales in Online
-        $sheet->setCellValue("A$row", 'Sales in Online');
+        // 🔹 Material Out in Online
+        $sheet->setCellValue("A$row", 'Material Out in Online');
         $sheet->setCellValue("B$row", $currency . number_format($data['revenue']['sales_online'], 2));
         $row++;
 
-        // 🔹 Sales Revenue (Total)
-        $sheet->setCellValue("A$row", 'Sales Revenue');
+        // 🔹 Material Out Revenue (Total)
+        $sheet->setCellValue("A$row", 'Material Out Revenue');
         $sheet->setCellValue("B$row", $currency . number_format($data['revenue']['sales'], 2));
         $row++;
 
@@ -232,17 +232,17 @@ class IncomeSheetController extends Controller
         $row++;
 
         // 🔹 Purchases in Cash
-        $sheet->setCellValue("A$row", 'Purchases in Cash');
+        $sheet->setCellValue("A$row", 'Material In in Cash');
         $sheet->setCellValue("B$row", $currency . number_format($data['cost_of_goods_sold']['purchase_cash'], 2));
         $row++;
 
         // 🔹 Purchases in Online
-        $sheet->setCellValue("A$row", 'Purchases in Online');
+        $sheet->setCellValue("A$row", 'Material In in Online');
         $sheet->setCellValue("B$row", $currency . number_format($data['cost_of_goods_sold']['purchase_online'], 2));
         $row++;
 
         // 🔹 Purchases Total
-        $sheet->setCellValue("A$row", 'Purchases');
+        $sheet->setCellValue("A$row", 'Material In');
         $sheet->setCellValue("B$row", $currency . number_format($data['cost_of_goods_sold']['purchases'], 2));
         $row++;
 

@@ -175,19 +175,19 @@
                 <td colspan="2">Revenue</td>
             </tr>
             <tr>
-                <td>Sales in Cash</td>
+                <td>Material Out in Cash</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['revenue']['sales_cash'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>
             </tr>
             <tr>
-                <td>Sales in Online</td>
+                <td>Material Out in Online</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['revenue']['sales_online'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>
             </tr>
             <tr>
-                <td>Sales Revenue</td>
+                <td>Material Out Revenue</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['revenue']['sales'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>
@@ -204,19 +204,19 @@
                 <td colspan="2">Cost of Goods Sold</td>
             </tr>
             <tr>
-                <td>Purchases in Cash</td>
+                <td>Material In in Cash</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['cost_of_goods_sold']['purchase_cash'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>
             </tr>
             <tr>
-                <td>Purchases in Online</td>
+                <td>Material In in Online</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['cost_of_goods_sold']['purchase_online'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>
             </tr>
             <tr>
-                <td>Purchases</td>
+                <td>Material In</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['cost_of_goods_sold']['purchases'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>

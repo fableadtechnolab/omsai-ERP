@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Sale Report')
+@section('title', 'Material Out Report')
 
 @section('content')
     <style>
@@ -56,7 +56,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Sales Report</h4>
+                <h4>Material Out Report</h4>
 
             </div>
             <div class="page-btn d-flex gap-2">
@@ -82,7 +82,7 @@
 
                             </div>
                             <div class="col-6 mt-4" style=" text-align: end;">
-                                <h2>Sales Report</h2>
+                                <h2>Material Out Report</h2>
                             </div>
                         </div>
 
@@ -155,7 +155,7 @@
                             </tr>
 
                             <tr class="heading" style="background: #F3F2F7;">
-                                <td style="padding: 10px;"><strong>Product</strong></td>
+                                <td style="padding: 10px;"><strong>Material</strong></td>
                                 <td style="padding: 10px;"><strong>Category</strong></td>
                                 <td style="padding: 10px;"><strong>Original Price</strong></td>
                                 <td style="padding: 10px;"><strong>Discount</strong></td>
@@ -261,7 +261,7 @@
             loadImageAsBase64(logoUrl, function(logoBase64, logoWidth, logoHeight) {
                 const opt = {
                     margin: [40, 10, 30, 10],
-                    filename: 'Sales Report.pdf',
+                    filename: 'Material Out Report.pdf',
                     image: {
                         type: 'jpeg',
                         quality: 0.98
@@ -299,7 +299,7 @@
                         pdf.setFontSize(14);
                         pdf.setFont('helvetica', 'bold');
                         pdf.setTextColor(100);
-                        pdf.text("Sales Report", pageWidth - 10, logoTop + (logoHeight / 2), {
+                        pdf.text("Material Out Report", pageWidth - 10, logoTop + (logoHeight / 2), {
                             align: 'right'
                         });
 

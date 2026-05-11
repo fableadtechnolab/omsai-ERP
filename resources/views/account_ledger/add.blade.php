@@ -488,7 +488,7 @@
                 <td colspan="7" class="ledger-details-content">
                     <div class="ledger-details-list">
                         <div class="ledger-detail-row-simple">
-                            <span class="ledger-detail-label-simple">Product(s):</span>
+                            <span class="ledger-detail-label-simple">Material(s):</span>
                             <span class="ledger-detail-value-simple">${productNames}</span>
                         </div>
                         <div class="ledger-detail-row-simple">
@@ -521,7 +521,7 @@
                 <td colspan="5" class="ledger-details-content">
                     <div class="ledger-details-list">
                         <div class="ledger-detail-row-simple">
-                            <span class="ledger-detail-label-simple">Product(s):</span>
+                            <span class="ledger-detail-label-simple">Material(s):</span>
                             <span class="ledger-detail-value-simple">${productNames}</span>
                         </div>
                         <div class="ledger-detail-row-simple">
@@ -799,7 +799,7 @@
                         <tr>
                             <th>${billNoLabel}</th>
                             <th class="text-center">Details</th>
-                            <th>Product(s)</th>
+                            <th>Material(s)</th>
                             <th>Total Amount</th>
                             <th>Paid Amount</th>
                             <th>Payment Date</th>
@@ -876,7 +876,7 @@
                         <tr>
                             <th>${billNoLabel}</th>
                             <th class="text-center">Details</th>
-                            <th>Product(s)</th>
+                            <th>Material(s)</th>
                             <th>Total Amount</th>
                             <th>Remaining Amount</th>
                         </tr>

@@ -142,8 +142,8 @@
                 <thead>
                     <tr>
                         <th style="width: 6%;">Sr No</th>
-                        <th style="width: 17%;">Order No.</th>
-                        <th style="width: 12%;">Order Date</th>
+                        <th style="width: 17%;">Material Out No.</th>
+                        <th style="width: 12%;">Material Out Date</th>
                         <th style="width: 23%;">Customer</th>
                         <th style="width: 13%;" class="text-end">Total Amount</th>
                         <th style="width: 8%;" class="text-center">TDS %</th>
