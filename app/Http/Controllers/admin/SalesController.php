@@ -80,6 +80,8 @@ class SalesController extends Controller
                 'product_gst_total',
                 'quantity',
                 'price',
+                'start_date',
+                'end_date',
                 'discount_percentage',
                 'discount_amount',
                 'total_amount'
@@ -93,9 +95,16 @@ class SalesController extends Controller
         $update_id = $id;
 
         // 🔹 Load related data
-        $usernames = User::where('role', 'customer')
+        $usernames = User::with('userDetail')
+            ->where('role', 'customer')
             ->where('branch_id', $branchIdToUse)
             ->where('isDeleted', 0)
+            ->get();
+
+        $staffs = User::where('role', 'staff')
+            ->where('branch_id', $branchIdToUse)
+            ->where('isDeleted', 0)
+            ->orderBy('name')
             ->get();
 
         $category = Category::where('isDeleted', 0)
@@ -120,7 +129,7 @@ class SalesController extends Controller
             ->where('isDeleted', 0)
             ->get();
 
-        return view('sales/edit-sales', compact('sales', 'TaxRate', 'category', 'usernames', 'products', 'update_id', 'setting', 'labourItems', 'banks'));
+        return view('sales/edit-sales', compact('sales', 'TaxRate', 'category', 'usernames', 'products', 'update_id', 'setting', 'labourItems', 'banks', 'staffs'));
     }
 
     public function sales_details($id)
@@ -868,7 +877,8 @@ class SalesController extends Controller
         //     ->where('isDeleted', 0)
         //     ->get();
         // 🔹 Customers: filter by created_by if staff
-        $customersQuery = User::where('role', 'customer')
+        $customersQuery = User::with('userDetail')
+            ->where('role', 'customer')
             ->where('branch_id', $branchIdToUse)
             ->where('isDeleted', 0);
 
@@ -877,6 +887,12 @@ class SalesController extends Controller
         }
 
         $customers = $customersQuery->get();
+
+        $staffs = User::where('role', 'staff')
+            ->where('branch_id', $branchIdToUse)
+            ->where('isDeleted', 0)
+            ->orderBy('name')
+            ->get();
         // dd($customers);
         // 🔹 Vendors only for Staff or default case
         $vendors = collect(); // empty collection if not needed
@@ -891,6 +907,7 @@ class SalesController extends Controller
             'categories',
             'taxRates',
             'customers',
+            'staffs',
             'vendors',
             'currency_symbol',
             'currency_position',

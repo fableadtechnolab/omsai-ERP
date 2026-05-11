@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Sales Orders Report</title>
+    <title>Material Out Report</title>
     <style>
         @page {
             size: A4;
@@ -186,7 +186,7 @@
             <table style="width:100%; margin-bottom:5px;">
                 <tr>
                     <td style="text-align:left;">
-                        <h3 class="section-title">Sales Orders</h3>
+                        <h3 class="section-title">Material Out Orders</h3>
                     </td>
                     <td style="text-align:right; font-weight:bold;">
                         Report Date: {{ \Carbon\Carbon::now()->format('d M Y') }}
@@ -223,7 +223,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" style="text-align:center;">No sales orders found.</td>
+                            <td colspan="7" style="text-align:center;">No Material Out orders found.</td>
                         </tr>
                     @endforelse
                 </tbody>

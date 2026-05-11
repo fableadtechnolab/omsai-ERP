@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Add Sale')
+@section('title', 'Add Material Out')
 
 @section('content')
     <style>
@@ -93,6 +93,45 @@
 
         .tabs_wrapper ul.tabs li.active .product-details h6 {
             color: #ff9f43;
+        }
+
+        .product-catalog-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .product-catalog-toolbar .product-type-select {
+            min-width: 165px;
+            max-width: 220px;
+            border: 1px solid #ff9f43;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .product-catalog-search {
+            position: relative;
+            flex: 1 1 320px;
+        }
+
+        .product-catalog-search img {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            opacity: 0.65;
+            pointer-events: none;
+        }
+
+        .product-catalog-search input {
+            padding-left: 36px;
+            height: 38px;
+            border-radius: 6px;
         }
 
         .payment_panel {
@@ -1255,7 +1294,7 @@
 
         <div class="page-header">
             <div class="page-title">
-                <h4 id="posPageTitle">{{ $isQuotationMode ? 'Add Quotation' : 'Add Sale' }}</h4>
+                <h4 id="posPageTitle">{{ $isQuotationMode ? 'Add Quotation' : 'Add Material Out' }}</h4>
             </div>
             <div class="page-btn">
                  <a href="{{ route('sales.list') }}" class="pos-back-btn">
@@ -1384,40 +1423,19 @@
             <div class="col-lg-6 col-sm-12 tabs_wrapper">
 
 
-                @php
-                    $hasProducts = false; // start as false
-                @endphp
-
-                <ul class="tabs border-0 mb-4">
-                    @foreach ($categories as $cat)
-                        @php
-                            $availableProducts = $cat->products;
-                        @endphp
-
-                        @if ($availableProducts->count() > 0)
-                            @php
-                                $hasProducts = true; // at least one product exists
-                            @endphp
-                            <li id="{{ $cat->id }}">
-                                <div class="product-details">
-                                    <h6 style="text-transform: capitalize;">{{ $cat->name }}</h6>
-                                </div>
-                            </li>
-                        @endif
-                    @endforeach
-                </ul>
-
-                @if (!$hasProducts)
-                    <div class="product-details text-center">
-                        <h6>No data available</h6>
-                        <a href="{{ url('add-product') }}" class="btn btn-primary mt-2">
-                            + Add Product
-                        </a>
+                <div class="product-catalog-toolbar">
+                    <select id="productTypeFilter" class="form-select product-type-select">
+                        <option value="0" selected>Material</option>
+                        <option value="1">Package</option>
+                    </select>
+                    <div class="product-catalog-search">
+                        <img src="{{ env('ImagePath') . '/admin/assets/img/icons/search.svg' }}" alt="Search">
+                        <input type="text" id="productCatalogSearch" class="form-control form-control-sm"
+                            placeholder="Search products by name, category, SKU or barcode..." autocomplete="off">
                     </div>
-                @endif
-                <div class="tabs_container">
-
                 </div>
+
+                <div class="tabs_container" id="productCatalogContainer"></div>
             </div>
             <div class="col-lg-6 col-sm-12 ">
 
@@ -1460,7 +1478,7 @@
                         <div class="row">
 
                             <div class="col-lg-12">
-                                <div class="scanner-search-wrap me-3 mb-3 search_custom_product">
+                                {{-- <div class="scanner-search-wrap me-3 mb-3 search_custom_product">
                                     <div class="header-search d-flex align-items-center position-relative">
                                         <!-- Scanner Button (New) -->
                                         <button type="button" id="scanBarcodeBtn" class="btn btn-sm"
@@ -1494,10 +1512,10 @@
                                     <div id="mobileScannerStatus" class="mobile-scanner-status is-checking">
                                         Mobile scanner: checking...
                                     </div>
-                                </div>
+                                </div> --}}
 
                                 <!-- Barcode Scanner Modal -->
-                                <div class="modal fade" id="barcodeScannerModal" tabindex="-1"
+                                {{-- <div class="modal fade" id="barcodeScannerModal" tabindex="-1"
                                     aria-labelledby="barcodeScannerModalLabel" aria-hidden="true">
                                     <div class="modal-dialog modal-dialog-centered">
                                         <div class="modal-content">
@@ -1517,7 +1535,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </div> --}}
                                 <div class="row w-105">
                                     <!-- Customer Name -->
                                     <div class="col-md-4 col-6">
@@ -1529,7 +1547,9 @@
                                                     <option value="">Select Customer</option>
                                                     @foreach ($customers as $username)
                                                         <option value="{{ $username->id }}"
-                                                            data-phone="{{ $username->phone }}">
+                                                            data-phone="{{ $username->phone }}"
+                                                            data-username="{{ $username->username }}"
+                                                            data-address="{{ optional($username->userDetail)->address }}">
                                                             {{ $username->name }}
                                                         </option>
                                                     @endforeach
@@ -1550,7 +1570,41 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-md-4 col-12">
+                                    <div class="col-md-4 col-6">
+                                        <div class="select-split">
+                                            <div class="select-group w-100">
+                                                <label>Customer Username</label>
+                                                <input type="text" id="customer_username" class="form-control"
+                                                    placeholder="Customer username" name="customer_username">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 col-6 mt-2">
+                                        <div class="select-split">
+                                            <div class="select-group w-100">
+                                                <label>Customer Address</label>
+                                                <input type="text" id="customer_address" class="form-control"
+                                                    placeholder="Customer address" name="customer_address">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 col-6 mt-2">
+                                        <div class="select-split">
+                                            <div class="select-group w-100">
+                                                <label>Staff</label>
+                                                <select id="staff_id" name="staff_id" class="form-control">
+                                                    <option value="">Select Staff</option>
+                                                    @foreach ($staffs as $staff)
+                                                        <option value="{{ $staff->id }}"
+                                                            {{ auth()->id() == $staff->id ? 'selected' : '' }}>
+                                                            {{ $staff->name }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 col-12 mt-2">
                                         <div class="select-split pos-order-date-group">
                                             <div class="select-group w-100">
                                                 <label>Order Date</label>
@@ -1574,7 +1628,11 @@
                         <script>
                             document.getElementById('customer_name').addEventListener('change', function() {
                                 var phone = this.options[this.selectedIndex].getAttribute('data-phone');
+                                var username = this.options[this.selectedIndex].getAttribute('data-username');
+                                var address = this.options[this.selectedIndex].getAttribute('data-address');
                                 document.getElementById('customer_phone').value = phone || '';
+                                document.getElementById('customer_username').value = username || '';
+                                document.getElementById('customer_address').value = address || '';
                             });
                         </script>
                         <div class="split-card">
@@ -1592,7 +1650,7 @@
                         <div class="split-card">
                         </div>
                         <div class="pt-0 pb-2 body_space_two select-group w-100">
-                            @if ($role == 'admin' || $role == 'staff' || $role == 'sub-admin')
+                            {{-- @if ($role == 'admin' || $role == 'staff' || $role == 'sub-admin')
                                 <!-- Labour Items Section -->
                                 <div class="col-lg-12 mb-3">
                                     <div class="select-split">
@@ -1610,7 +1668,7 @@
                                     </div>
                                 </div>
                                 <!-- End Labour Items Section -->
-                            @endif
+                            @endif --}}
                             <div class="row">
 
                             </div>
@@ -2371,8 +2429,12 @@
             // ----------------------------------------------------------------------
             const stock = parseQuantityValue(product.quantity); // adjust field name if needed
             const categoryId = product.category_id || 0;
+            const isPlan = String(product.is_plan ?? getCurrentProductTypeFilter());
+            const isPackageProduct = isPackagePlan(isPlan);
+            const packageStartDate = normalizeDateInputValue(product.start_date);
+            const packageEndDate = normalizeDateInputValue(product.end_date);
 
-            if (!isQuotationModeEnabled() && stock <= 0) {
+            if (!isPackageProduct && !isQuotationModeEnabled() && stock <= 0) {
                 Swal.fire({
                     icon: 'warning',
                     title: 'Out of Stock',
@@ -2381,11 +2443,23 @@
                 return;
             }
 
+            if (isPackageProduct && !canAddPackageProduct(numericId, productName)) {
+                return;
+            }
+
             // ----------------------------------------------------------------------
             // 8. Check if product already exists in cart (use string ID as key)
             // ----------------------------------------------------------------------
             if (selectedItems.has(stringId)) {
                 let item = selectedItems.get(stringId);
+                if (isPackagePlan(item.is_plan)) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Package Already Added',
+                        text: 'Package quantity is limited to 1.'
+                    });
+                    return;
+                }
                 const nextQuantity = parseQuantityValue(item.quantity) + 1;
 
                 if (isQuotationModeEnabled() || nextQuantity <= parseQuantityValue(item.stock)) {
@@ -2424,8 +2498,11 @@
                 code: "PT001", // placeholder, adjust if you have real code
                 quantity: 1,
                 stock: stock,
+                is_plan: isPlan,
                 gst_option: gstOption,
                 product_gst: productGst,
+                start_date: packageStartDate,
+                end_date: packageEndDate,
                 discount_percentage: 0,
                 discount_amount: 0
             });
@@ -2481,51 +2558,51 @@
             }
         }
 
-        function pullConnectedDeviceScans() {
-            if (deviceScanRequestInFlight) {
-                return;
-            }
+        // function pullConnectedDeviceScans() {
+        //     if (deviceScanRequestInFlight) {
+        //         return;
+        //     }
 
-            deviceScanRequestInFlight = true;
+        //     deviceScanRequestInFlight = true;
 
-            $.ajax({
-                url: '/pull-device-scans',
-                type: 'GET',
-                data: {
-                    limit: 15
-                },
-                success: async function(response) {
-                    if (!response || response.connected !== true) {
-                        setMobileScannerStatus(false);
-                        return;
-                    }
+        //     $.ajax({
+        //         url: '/pull-device-scans',
+        //         type: 'GET',
+        //         data: {
+        //             limit: 15
+        //         },
+        //         success: async function(response) {
+        //             if (!response || response.connected !== true) {
+        //                 setMobileScannerStatus(false);
+        //                 return;
+        //             }
 
-                    setMobileScannerStatus(true, response.device_name || '');
-                    await processConnectedDeviceScans(response.scans || []);
-                },
-                error: function() {
-                    // Keep previous status; next polling cycle will refresh.
-                },
-                complete: function() {
-                    deviceScanRequestInFlight = false;
-                }
-            });
-        }
+        //             setMobileScannerStatus(true, response.device_name || '');
+        //             await processConnectedDeviceScans(response.scans || []);
+        //         },
+        //         error: function() {
+        //             // Keep previous status; next polling cycle will refresh.
+        //         },
+        //         complete: function() {
+        //             deviceScanRequestInFlight = false;
+        //         }
+        //     });
+        // }
 
-        function startConnectedDeviceScannerSync() {
-            if (deviceScanPollTimer) {
-                return;
-            }
+        // function startConnectedDeviceScannerSync() {
+        //     if (deviceScanPollTimer) {
+        //         return;
+        //     }
 
-            $.get('/get-session-device', function(res) {
-                setMobileScannerStatus(!!res.connected, res.device_name || '');
-            }).fail(function() {
-                // Keep initial "checking" state if this check fails once.
-            });
+        //     $.get('/get-session-device', function(res) {
+        //         setMobileScannerStatus(!!res.connected, res.device_name || '');
+        //     }).fail(function() {
+        //         // Keep initial "checking" state if this check fails once.
+        //     });
 
-            pullConnectedDeviceScans();
-            deviceScanPollTimer = setInterval(pullConnectedDeviceScans, 1200);
-        }
+        //     pullConnectedDeviceScans();
+        //     deviceScanPollTimer = setInterval(pullConnectedDeviceScans, 1200);
+        // }
 
         // ==================== MODAL EVENT LISTENERS ====================
         $('#scanBarcodeBtn').on('click', function() {
@@ -2703,9 +2780,53 @@
     <script>
         let selectedItems = new Map();
         const isTdsEnabled = @json((bool) ($setting->tds_apply ?? false));
+        const PACKAGE_PLAN_TYPE = '1';
+
+        function isPackagePlan(planValue) {
+            return String(planValue ?? '0') === PACKAGE_PLAN_TYPE;
+        }
+
+        function getCurrentProductTypeFilter() {
+            return String($('#productTypeFilter').val() || '0');
+        }
+
+        function findExistingPackageItem(excludeProductId = null) {
+            let existingPackageItem = null;
+            selectedItems.forEach(function(item) {
+                if (existingPackageItem) {
+                    return;
+                }
+
+                if (!item || !isPackagePlan(item.is_plan)) {
+                    return;
+                }
+
+                if (excludeProductId !== null && String(item.productId) === String(excludeProductId)) {
+                    return;
+                }
+
+                existingPackageItem = item;
+            });
+
+            return existingPackageItem;
+        }
+
+        function canAddPackageProduct(productId, productName) {
+            const existingPackageItem = findExistingPackageItem(productId);
+            if (!existingPackageItem) {
+                return true;
+            }
+
+            Swal.fire({
+                icon: 'warning',
+                title: 'Only One Package Allowed',
+                text: `Only one package can be selected. Remove '${existingPackageItem.name}' first.`
+            });
+            return false;
+        }
 
         function updatePosPageTitle(isQuotationMode) {
-            const titleText = isQuotationMode ? 'Add Quotation' : 'Add Sale';
+            const titleText = isQuotationMode ? 'Add Quotation' : 'Add Material Out';
             $('#posPageTitle').text(titleText);
             document.title = titleText;
         }
@@ -2779,6 +2900,58 @@
             const apiValue = formatPosOrderDateForApi(value);
             $('#order_date').val(apiValue);
             $('#order_date_display').val(formatPosOrderDateForDisplay(apiValue));
+        }
+
+        function normalizeDateInputValue(value) {
+            if (!value) {
+                return '';
+            }
+
+            const rawValue = String(value).trim();
+            if (!rawValue) {
+                return '';
+            }
+
+            if (/^\d{4}-\d{2}-\d{2}$/.test(rawValue)) {
+                return rawValue;
+            }
+
+            const parsed = moment(rawValue, ['YYYY-MM-DD', 'DD/MM/YYYY', moment.ISO_8601], true);
+            return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '';
+        }
+
+        function initPackageDatePickersPos() {
+            if (typeof $.fn.datetimepicker !== 'function') {
+                return;
+            }
+
+            $('.package-start-date, .package-end-date').each(function() {
+                const $input = $(this);
+                if ($input.data('DateTimePicker')) {
+                    return;
+                }
+
+                $input.datetimepicker({
+                    format: 'DD/MM/YYYY',
+                    useCurrent: false,
+                    showTodayButton: true,
+                    icons: {
+                        date: 'fa fa-calendar',
+                        previous: 'fa fa-chevron-left',
+                        next: 'fa fa-chevron-right',
+                        today: 'fa fa-crosshairs',
+                        clear: 'fa fa-trash',
+                        close: 'fa fa-times'
+                    }
+                });
+
+                $input.on('dp.change', function(e) {
+                    if (e.date) {
+                        $(this).val(e.date.format('DD/MM/YYYY'));
+                    }
+                    $(this).trigger('change');
+                });
+            });
         }
 
         function initPosOrderDatePicker() {
@@ -3112,7 +3285,16 @@
                 $('.productset').each(function() {
                     const $product = $(this);
                     const stock = window.parseQuantityValue($product.data('stock'));
+                    const isPackageProduct = isPackagePlan($product.data('is-plan'));
                     const $button = $product.find('.productsetbtn button');
+
+                    if (isPackageProduct) {
+                        $product.removeClass('disabled-product');
+                        if ($button.length) {
+                            $button.prop('disabled', false);
+                        }
+                        return;
+                    }
 
                     if (stock <= 0) {
                         $product.toggleClass('disabled-product', !allowOutOfStockForQuotation);
@@ -3333,6 +3515,9 @@
                         const hasProductGST = item.gst_option === "with_gst";
                         const gstRate = item.product_gst || null;
                         const showNoGstMessage = globalGstOption === "with" && !hasProductGST;
+                        const isPackageItem = isPackagePlan(item.is_plan);
+                        const startDateValue = formatPosOrderDateForDisplay(normalizeDateInputValue(item.start_date));
+                        const endDateValue = formatPosOrderDateForDisplay(normalizeDateInputValue(item.end_date));
 
                         // Parse GST data if available AND global option is "with"
                         let gstDisplay = '';
@@ -3441,6 +3626,20 @@
                                                                 step="0.01">
                                                         </div>
                                                     </div>
+                                                    ${isPackageItem ? `
+                                                        <div class="package-date-fields" style="margin-top: 8px;">
+                                                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                                                <div style="flex: 1; min-width: 135px;">
+                                                                    <label style="font-size: 12px; margin-bottom: 3px;">Start Date</label>
+                                                                    <input type="text" class="form-control form-control-sm package-start-date" data-id="${item.id}" value="${startDateValue}" placeholder="DD/MM/YYYY">
+                                                                </div>
+                                                                <div style="flex: 1; min-width: 135px;">
+                                                                    <label style="font-size: 12px; margin-bottom: 3px;">End Date</label>
+                                                                    <input type="text" class="form-control form-control-sm package-end-date" data-id="${item.id}" value="${endDateValue}" placeholder="DD/MM/YYYY">
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ` : ''}
                                                 </div>
                                             </div>
                                         </li>
@@ -3497,6 +3696,7 @@
                     });
 
                     $productTable.html(productHtml);
+                    initPackageDatePickersPos();
                 } catch (e) {
                     console.error("Error in renderSelectedItems:", e);
                 }
@@ -3527,6 +3727,25 @@
                     .val(discountAmount.toFixed(2));
 
                 updateTotalItems();
+            });
+
+            $(document).on("change", ".package-start-date, .package-end-date", function() {
+                const itemId = String($(this).attr('data-id'));
+                if (!selectedItems.has(itemId)) return;
+
+                const item = selectedItems.get(itemId);
+                item.start_date = normalizeDateInputValue($(`.package-start-date[data-id="${itemId}"]`).val());
+                item.end_date = normalizeDateInputValue($(`.package-end-date[data-id="${itemId}"]`).val());
+
+                selectedItems.set(itemId, item);
+
+                $(`.package-start-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.start_date));
+                $(`.package-end-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.end_date));
+            });
+
+            $(document).on("blur", ".package-start-date, .package-end-date", function() {
+                const normalizedDate = normalizeDateInputValue($(this).val());
+                $(this).val(formatPosOrderDateForDisplay(normalizedDate));
             });
 
             $(document).on("change", ".product-price-field", function() {
@@ -3612,14 +3831,22 @@
                 var productImage = $product.find("img").attr("src");
                 var $checkIcon = $product.find(".check-product i");
                 var productStock = parseQuantityValue($product.data("stock"));
+                var isPlan = String($product.data("is-plan") ?? '0');
+                var isPackageProduct = isPackagePlan(isPlan);
                 var gstOption = $product.data("gst-option") || "without_gst";
+                var packageStartDate = normalizeDateInputValue($product.data("start-date"));
+                var packageEndDate = normalizeDateInputValue($product.data("end-date"));
 
-                if (!isQuotationModeEnabled() && productStock <= 0) {
+                if (!isPackageProduct && !isQuotationModeEnabled() && productStock <= 0) {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Out of Stock',
                         text: 'This product is currently out of stock.'
                     });
+                    return;
+                }
+
+                if (isPackageProduct && !canAddPackageProduct(productIdNum, productName)) {
                     return;
                 }
 
@@ -3638,6 +3865,14 @@
                 // Check if product already exists in cart
                 if (selectedItems.has(productIdStr)) {
                     let item = selectedItems.get(productIdStr);
+                    if (isPackagePlan(item.is_plan)) {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Package Already Added',
+                            text: 'Package quantity is limited to 1.'
+                        });
+                        return;
+                    }
                     const nextQuantity = parseQuantityValue(item.quantity) + 1;
 
                     if (isQuotationModeEnabled() || nextQuantity <= parseQuantityValue(item.stock)) {
@@ -3672,8 +3907,11 @@
                     code: "PT001",
                     quantity: 1,
                     stock: productStock,
+                    is_plan: isPlan,
                     gst_option: gstOption,
                     product_gst: productGst,
+                    start_date: packageStartDate,
+                    end_date: packageEndDate,
                     discount_percentage: 0,
                     discount_amount: 0
                 });
@@ -3731,6 +3969,14 @@
                 if (!selectedItems.has(itemId)) return;
 
                 let item = selectedItems.get(itemId);
+                if (isPackagePlan(item.is_plan)) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Package Quantity Fixed',
+                        text: 'Package quantity is limited to 1.'
+                    });
+                    return;
+                }
 
                 const nextQuantity = parseQuantityValue(item.quantity) + 1;
 
@@ -3776,7 +4022,9 @@
                     newQty = 1;
                 }
 
-                if (!isQuotationModeEnabled() && newQty > item.stock) {
+                if (isPackagePlan(item.is_plan)) {
+                    newQty = 1;
+                } else if (!isQuotationModeEnabled() && newQty > item.stock) {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Stock Quantity Exceeded',
@@ -3948,6 +4196,9 @@
                 // let name = $("input[name='customer_name']").val().trim();
                 let name = $("#customer_name option:selected").val();
                 let phone = $("input[name='customer_phone']").val().trim();
+                let customerUsername = $("input[name='customer_username']").val().trim();
+                let customerAddress = $("input[name='customer_address']").val().trim();
+                let staffId = $("#staff_id").val();
                 let orderDate = $("#order_date").val();
                 let selectedPayment = $("input[name='payment_method']:checked").val();
                 let bank_id = $("#bank_id").val();
@@ -4094,6 +4345,8 @@
                         quantity: item.quantity,
                         categoryId: item.categoryId,
                         price: price,
+                        start_date: normalizeDateInputValue(item.start_date),
+                        end_date: normalizeDateInputValue(item.end_date),
                         discount_percentage: item.discount_percentage || 0,
                         discount_amount: item.discount_amount || 0,
                         total: itemTotal,
@@ -4143,6 +4396,9 @@
                     selectedSubAdminId: selectedSubAdminId,
                     customer_id: name,
                     customer_phone: phone,
+                    customer_username: customerUsername,
+                    customer_address: customerAddress,
+                    staff_id: staffId ? parseInt(staffId, 10) : null,
                     order_date: orderDate,
                     subtotal: subtotal,
                     discount: 0,
@@ -4224,7 +4480,10 @@
                             // Reset form
                             selectedItems.clear();
                             $(".check-product i").removeClass("selected");
-                            $("input[name='customer_name'], input[name='customer_phone']").val("");
+                            $("#customer_name").val('').trigger('change');
+                            $("input[name='customer_phone']").val("");
+                            $("#customer_username, #customer_address").val("");
+                            $("#staff_id").val("{{ auth()->user()->role === 'staff' ? auth()->id() : '' }}");
                             setPosOrderDate("{{ now()->format('Y-m-d') }}");
                             $("input[name='payment_method']").prop("checked", false);
                             $(".paymentmethod").removeClass("active");
@@ -4275,91 +4534,60 @@
                 margin: 10
             });
 
-            // Handle category click
-            $(".tabs li").click(function() {
-                var categoryId = $(this).attr('id');
+            const $productTypeFilter = $('#productTypeFilter');
+            const $productCatalogSearch = $('#productCatalogSearch');
+            const $productCatalogContainer = $('#productCatalogContainer');
+            let catalogSearchDebounceTimer = null;
 
-
-                // Remove active class from all tabs and tab contents
-                $(".tabs li").removeClass('active');
-                $(".tab_content").removeClass('active');
-
-                // Add active class to clicked tab
-                $(this).addClass('active');
-
-                // Find the corresponding tab content
-                var tabContentSelector = '.tab_content[data-tab="' + categoryId + '"]';
-                var $tabContent = $(tabContentSelector);
-
-                if ($tabContent.length) {
-                    $tabContent.addClass('active');
-
-
-                    // Check if content already loaded
-                    if ($tabContent.find('.productset').length === 0) {
-                        loadProductsByCategory(categoryId);
-                    }
-                } else {
-
-                    // Create new tab content if not found
-                    $('.tabs_container').append('<div class="tab_content active" data-tab="' + categoryId +
-                        '"></div>');
-                    loadProductsByCategory(categoryId);
-                }
-            });
-
-            // Function to load products by category
-            function loadProductsByCategory(categoryId) {
+            function loadCatalogProducts() {
+                const selectedType = String($productTypeFilter.val() || '0');
+                const searchTerm = ($productCatalogSearch.val() || '').trim();
 
                 $.ajax({
-                    url: "/api/getProductsByCategory/" + categoryId,
+                    url: "/api/getProductsByCategory/0",
                     type: "GET",
                     dataType: "json",
+                    data: {
+                        is_plan: selectedType,
+                        search: searchTerm,
+                        selectedSubAdminId: selectedSubAdminId
+                    },
                     headers: {
                         "Authorization": "Bearer " + authToken,
                         "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr('content')
                     },
                     success: function(response) {
-                        // console.log('respone:', response)
-                        const currencySymbol = response.currency_symbol || 'Ã¢â€šÂ¹';
+                        const currencySymbol = response.currency_symbol || 'Rs.';
                         const currencyPosition = response.currency_position || 'left';
 
-
                         if (response.status) {
-                            renderProducts(response.data, categoryId, currencySymbol, currencyPosition);
+                            renderCatalogProducts(response.data, currencySymbol, currencyPosition);
                         } else {
-                            renderProducts([], categoryId, currencySymbol, currencyPosition);
+                            renderCatalogProducts([], currencySymbol, currencyPosition);
                         }
                     },
-                    error: function(xhr, status, error) {
-
-                        renderProducts([], categoryId);
+                    error: function() {
+                        renderCatalogProducts([], 'Rs.', 'left');
                     }
                 });
             }
 
-            // Function to render products
-            function renderProducts(products, categoryId, currencySymbol, currencyPosition) {
-
+            function renderCatalogProducts(products, currencySymbol, currencyPosition) {
                 var productsHtml = '';
 
                 if (products.length === 0) {
-                    productsHtml = '<div class="col-12"><p>No products found in this category</p></div>';
+                    productsHtml =
+                        '<div class="col-12"><p>No products found for the selected type. <a href="{{ url('add-product') }}">Add Product</a></p></div>';
                 } else {
                     products.forEach(function(product) {
-                        // Default image
                         let productImage =
                             '{{ env('ImagePath') . '/admin/assets/img/product/noimage.png' }}';
 
-                        // Handle different image formats
                         if (product.image) {
                             try {
-                                // Clean the image string
                                 let cleanImageString = product.image.replace(/\\/g, '');
                                 cleanImageString = cleanImageString.replace(/^"(.*)"$/, '$1');
-
-                                let imageBasePath =
-                                    '{{ env('ImagePath') }}'; // or config('app.url') if you prefer
+                                const imageBasePath = '{{ env('ImagePath') }}';
 
                                 if (cleanImageString.startsWith('[')) {
                                     let imagesArray = JSON.parse(cleanImageString);
@@ -4369,11 +4597,9 @@
                                 } else {
                                     productImage = `${imageBasePath}/storage/${cleanImageString}`;
                                 }
-                            } catch (e) {
-
-                            }
+                            } catch (e) {}
                         }
-                        // Parse GST data
+
                         let gstBadge = '';
                         let gstOption = product.gst_option || "without_gst";
                         let productGst = product.product_gst || null;
@@ -4381,32 +4607,22 @@
                         if (gstOption === "with_gst" && productGst) {
                             try {
                                 const gstData = JSON.parse(productGst);
-                                const totalRate = gstData.reduce((sum, tax) => sum + parseFloat(tax
-                                    .tax_rate), 0);
-                                gstBadge = `<span class="gst-hover-badge with-gst">
-                        GST: ${totalRate}%
-                    </span>`;
+                                const totalRate = gstData.reduce((sum, tax) => sum + parseFloat(tax.tax_rate), 0);
+                                gstBadge = `<span class="gst-hover-badge with-gst">GST: ${totalRate}%</span>`;
                             } catch (e) {
-                                gstBadge = `<span class="gst-hover-badge with-gst">
-                        With GST
-                    </span>`;
+                                gstBadge = `<span class="gst-hover-badge with-gst">With GST</span>`;
                             }
                         } else {
-                            gstBadge = `<span class="gst-hover-badge no-gst">
-                    No GST
-                </span>`;
+                            gstBadge = `<span class="gst-hover-badge no-gst">No GST</span>`;
                         }
 
-                        // Format price
-                        let displayPrice = formatCurrency(product.price || 0, currencySymbol,
-                            currencyPosition);
-
-                        // Check if product is out of stock
+                        let displayPrice = formatCurrency(product.price || 0, currencySymbol, currencyPosition);
+                        const isPackageProduct = isPackagePlan(product.is_plan);
                         let outOfStockBadge = '';
                         let disabledClass = '';
                         let addButtonDisabled = '';
 
-                        if (Number(product.quantity) === 0) {
+                        if (!isPackageProduct && Number(product.quantity) === 0) {
                             outOfStockBadge = `<div style="
                 position: absolute;
                 top: 10px;
@@ -4426,12 +4642,14 @@
                             }
                         }
 
-                        // ✅ ADD data-gst-option and data-product-gst ATTRIBUTES HERE
                         productsHtml += `
                 <div class="col-lg-3 col-sm-6 d-flex position-relative">
                     <div class="productset flex-fill text-center ${disabledClass}"
                          data-id="${product.id}"
                          data-stock="${product.quantity}"
+                         data-is-plan="${product.is_plan ?? getCurrentProductTypeFilter()}"
+                         data-start-date="${normalizeDateInputValue(product.start_date)}"
+                         data-end-date="${normalizeDateInputValue(product.end_date)}"
                          data-gst-option="${gstOption}"
                          data-product-gst='${JSON.stringify(productGst).replace(/'/g, "&#39;")}'
                          style="position: relative;">
@@ -4447,7 +4665,6 @@
                             </h4>
                              <h5 class="text-dark" style="text-transform: capitalize; ">${product.unit || ''}</h5>
                             <h1 class="d-none">${product.categoryId || 'Uncategorized'}</h1>
-
                             <h6>${displayPrice}</h6>
                         </div>
                         <div class="productsetbtn">
@@ -4459,50 +4676,40 @@
                     });
                 }
 
-                // Update the tab content
-                var $tabContent = $('.tab_content[data-tab="' + categoryId + '"]');
-                if ($tabContent.length) {
-                    $tabContent.html('<div class="row">' + productsHtml + '</div>');
-                    window.refreshProductAvailabilityUI();
-
-                } else {
-
-                }
+                $productCatalogContainer.html('<div class="row">' + productsHtml + '</div>');
+                window.refreshProductAvailabilityUI();
             }
 
+            $productTypeFilter.on('change', function() {
+                loadCatalogProducts();
+            });
 
+            $productCatalogSearch.on('input', function() {
+                clearTimeout(catalogSearchDebounceTimer);
+                catalogSearchDebounceTimer = setTimeout(function() {
+                    loadCatalogProducts();
+                }, 250);
+            });
 
-            // Load products for the first category by default
-            var firstCategory = $(".tabs li:first");
-            if (firstCategory.length) {
-                var firstCategoryId = firstCategory.attr('id');
-                firstCategory.addClass('active');
-                var firstTabContent = $('.tab_content[data-tab="' + firstCategoryId + '"]');
-
-                if (firstTabContent.length) {
-                    firstTabContent.addClass('active');
-                } else {
-                    // Create tab content if it doesn't exist
-                    $('.tabs_container').append('<div class="tab_content active" data-tab="' + firstCategoryId +
-                        '"></div>');
-                }
-
-                // Load data for first category
-                loadProductsByCategory(firstCategoryId);
-            }
-
+            loadCatalogProducts();
 
             // Initialize with empty state
-            startConnectedDeviceScannerSync();
+            // startConnectedDeviceScannerSync();
             updateTotalItems();
         });
-        $(".select2").select2({
-            tags: true,
+        $(".select2").each(function() {
+            $(this).select2({
+                tags: this.id === "customer_name"
+            });
         });
         // $(document).ready(function() {
         $('#customer_name').on('change', function() {
             var phone = $(this).find(':selected').data('phone');
+            var username = $(this).find(':selected').data('username');
+            var address = $(this).find(':selected').data('address');
             $('#customer_phone').val(phone || '');
+            $('#customer_username').val(username || '');
+            $('#customer_address').val(address || '');
         });
         // });
         $(document).ready(function() {
@@ -4651,6 +4858,9 @@
                                         data-price="${product.price}"
                                         data-image="${product.image}"
                                         data-stock="${product.quantity ?? product.stock ?? product.current_stock ?? product.available_qty ?? 0}"
+                                        data-is-plan="${product.is_plan ?? getCurrentProductTypeFilter()}"
+                                        data-start-date="${normalizeDateInputValue(product.start_date)}"
+                                        data-end-date="${normalizeDateInputValue(product.end_date)}"
                                         data-category="${product.category_id ?? 0}"
                                         data-gst-option="${product.gst_option || 'without_gst'}"
                                         data-product-gst='${product.product_gst || ''}'>+ Add</button>
@@ -4688,16 +4898,24 @@
                 const productPrice = $btn.data("price");
                 const productImage = $btn.data("image");
                 const productStock = parseQuantityValue($btn.data("stock"));
+                const isPlan = String($btn.data("is-plan") ?? getCurrentProductTypeFilter());
+                const isPackageProduct = isPackagePlan(isPlan);
+                const packageStartDate = normalizeDateInputValue($btn.data("start-date"));
+                const packageEndDate = normalizeDateInputValue($btn.data("end-date"));
                 const categoryId = $btn.data("category");
                 const gstOptionItem = $btn.data("gst-option") || "without_gst";
                 let productGst = $btn.data("product-gst") || null;
 
-                if (!isQuotationModeEnabled() && productStock <= 0) {
+                if (!isPackageProduct && !isQuotationModeEnabled() && productStock <= 0) {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Out of Stock',
                         text: 'This product is currently out of stock.'
                     });
+                    return;
+                }
+
+                if (isPackageProduct && !canAddPackageProduct(productIdNum, productName)) {
                     return;
                 }
 
@@ -4721,8 +4939,11 @@
                         code: "PT001",
                         quantity: 1,
                         stock: productStock,
+                        is_plan: isPlan,
                         gst_option: gstOptionItem,
                         product_gst: productGst,
+                        start_date: packageStartDate,
+                        end_date: packageEndDate,
                         discount_percentage: 0,
                         discount_amount: 0
                     });
@@ -4730,6 +4951,14 @@
                     updateTotalItems();
                 } else {
                     let item = selectedItems.get(productIdStr);
+                    if (isPackagePlan(item.is_plan)) {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Package Already Added',
+                            text: 'Package quantity is limited to 1.'
+                        });
+                        return;
+                    }
 
                     const nextQuantity = parseQuantityValue(item.quantity) + 1;
 

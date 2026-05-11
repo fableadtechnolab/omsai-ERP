@@ -17,6 +17,7 @@ class Order extends Model
         'tds_percentage',
         'tds_amount',
         'user_id',
+        'staff_id',
         'discount',
         'tax_id',
         'gst_option',

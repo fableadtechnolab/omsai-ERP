@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Sales List')
+@section('title', 'Material Out List')
 
 @section('content')
     <style>
@@ -1048,14 +1048,14 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>All Sales & Bills</h4>
+                <h4>All Material Out</h4>
                 <!-- <h6>Manage your sales</h6> -->
             </div>
             <div class="page-btn">
                  @if (app('hasPermission')(2, 'add'))
                     <a href="{{ route('sales.add', ['new_bill' => 1]) }}" class="btn btn-sm btn-added"><img
                             src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img" class="me-1">New
-                        Bill</a>
+                        Material Out</a>
                 @endif
             </div>
         </div>
