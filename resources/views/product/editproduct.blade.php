@@ -83,7 +83,7 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-3 col-sm-6 col-6">
+                        {{-- <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label class="form-label-icon"><i class="fa-solid fa-tag"></i> Brand</label>
                                 <select class="select" name="brand_id" id="brand_id">
@@ -92,7 +92,7 @@
                                 </select>
                                 <span class="error_brand_id text-danger"></span>
                             </div>
-                        </div>
+                        </div> --}}
 
                         {{-- <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
@@ -218,7 +218,7 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-6 col-sm-6 col-12">
+                        <div class="col-lg-3 col-sm-6 col-12">
                             <div class="form-group">
                                 <label class="form-label-icon"><i class="fa-solid fa-image"></i> Materials Image</label>
                                 <div class="image-upload">

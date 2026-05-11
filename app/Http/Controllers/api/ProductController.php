@@ -60,7 +60,7 @@ class ProductController extends Controller
                 'unit:id,unit_name',
             ])
             ->where('isDeleted', 0)
-            ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            // ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
             ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
             ->when($request->unit_id, fn($q) => $q->where('unit_id', $request->unit_id))
             ->when($request->brand_id, fn($q) => $q->where('brand_id', $request->brand_id))
@@ -223,30 +223,30 @@ class ProductController extends Controller
             // 'B1' => 'SKU',
             // 'C1' => 'Barcode',
             'B1' => 'Category',
-            'C1' => 'Brand',
-            'D1' => 'Quantity',
-            'E1' => 'Unit',
-            'F1' => 'Price',
-            'G1' => 'Description',
-            'H1' => 'Created At',
+            // 'C1' => 'Brand',
+            'C1' => 'Quantity',
+            'D1' => 'Unit',
+            'E1' => 'Price',
+            'F1' => 'Description',
+            'G1' => 'Created At',
         ];
 
         foreach ($headers as $cell => $text) {
             $sheet->setCellValue($cell, $text);
         }
-        $sheet->getStyle('A1:H1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:G1')->getFont()->setBold(true);
 
           // Set column widths for better readability
     $sheet->getColumnDimension('A')->setWidth(30); // Product Name
     // $sheet->getColumnDimension('B')->setWidth(15); // SKU
     // $sheet->getColumnDimension('C')->setWidth(15); // Barcode
     $sheet->getColumnDimension('B')->setWidth(15); // Category
-    $sheet->getColumnDimension('C')->setWidth(15); // Brand
-    $sheet->getColumnDimension('D')->setWidth(12); // Quantity
-    $sheet->getColumnDimension('E')->setWidth(12); // Unit
-    $sheet->getColumnDimension('F')->setWidth(18); // Price
-    $sheet->getColumnDimension('G')->setWidth(30); // Description
-    $sheet->getColumnDimension('H')->setWidth(15); // Created At
+    // $sheet->getColumnDimension('C')->setWidth(15); // Brand
+    $sheet->getColumnDimension('C')->setWidth(12); // Quantity
+    $sheet->getColumnDimension('D')->setWidth(12); // Unit
+    $sheet->getColumnDimension('E')->setWidth(18); // Price
+    $sheet->getColumnDimension('F')->setWidth(30); // Description
+    $sheet->getColumnDimension('G')->setWidth(15); // Created At
 
         // Data
         $row = 2;
@@ -263,7 +263,7 @@ class ProductController extends Controller
                 // $product->SKU,
                 // $product->barcode,
                 $product->category_name ?? '-',
-                $product->brand_name ?? '-',
+                // $product->brand_name ?? '-',
                 $product->quantity ?? '-',
                 $product->unit_name ?? '-',
                 $price,
@@ -815,7 +815,7 @@ class ProductController extends Controller
         $product = Product::create([
             'vendor_id'     => $validated['vendor_id'] ?? 1,
             'category_id'   => $validated['category_id'],
-            'brand_id'      => $validated['brand_id'],
+            'brand_id'      => $validated['brand_id'] ?? null,
             'branch_id'     => $branchId,
             'name'          => $validated['name'],
             'description'   => $validated['description'] ?? null,
@@ -997,7 +997,7 @@ class ProductController extends Controller
         $product->update([
             'vendor_id'     => $validated['vendor_id'] ?? 1,
             'category_id'   => $validated['category_id'],
-            'brand_id'      => $validated['brand_id'],
+            'brand_id'      => $validated['brand_id'] ?? null,
             'branch_id'     => $branchId,
             'name'          => $validated['name'],
             'description'   => $validated['description'] ?? null,
@@ -1122,7 +1122,7 @@ class ProductController extends Controller
             foreach ($data as $row) {
                 $name         = strtolower(trim($row[0] ?? ''));
                 $categoryName = strtolower(trim($row[1] ?? ''));
-                $brandName    = isset($row[2]) ? strtolower(trim($row[2])) : null;
+                // $brandName    = isset($row[2]) ? strtolower(trim($row[2])) : null;
                 // $sku          = trim($row[3] ?? '');
                 $quantity     = (int) ($row[4] ?? 0);
                 $unit        = isset($row[5]) ? strtolower(trim($row[5])) : null; // Assuming unit is at index 5
@@ -1158,10 +1158,10 @@ class ProductController extends Controller
                 );
 
                 // ✅ Create or fetch brand for the same branch
-                $brand = $brandName ? Brand::firstOrCreate(
-                    ['name' => $brandName, 'branch_id' => $branchId],
-                    ['isDeleted' => 0]
-                ) : null;
+                // $brand = $brandName ? Brand::firstOrCreate(
+                //     ['name' => $brandName, 'branch_id' => $branchId],
+                //     ['isDeleted' => 0]
+                // ) : null;
 
                 $unit = $unit ? Unit::firstOrCreate(
                     ['unit_name' => $unit, 'created_by' => $branchId],
@@ -1186,7 +1186,7 @@ class ProductController extends Controller
                     Product::create([
                         'name'         => $name,
                         'category_id'  => $category->id,
-                        'brand_id'     => $brand?->id,
+                        // 'brand_id'     => $brand?->id,
                         // 'SKU'          => $sku,
                         'quantity'     => $quantity,
                         'unit_id'      => $unit?->id,

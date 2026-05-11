@@ -56,6 +56,12 @@
             display: none !important;
         }
 
+        /* Hide Brand column */
+        table.datanew thead th:nth-child(6),
+        table.datanew tbody td:nth-child(6) {
+            display: none !important;
+        }
+
         /* Keep short-value columns compact so extra blank gaps are reduced */
         table.datanew thead th:nth-child(3),
         table.datanew tbody td:nth-child(3),
@@ -640,7 +646,7 @@
                             </select>
                         </div>
 
-                        <div class="form-group mb-0 category-width">
+                        {{-- <div class="form-group mb-0 category-width">
                             <label for="filterBrand" class="form-label mb-1">Brand</label>
                             <select id="filterBrand" class="form-control form-control-sm select-filter">
                                 <option value="">All Brands</option>
@@ -648,7 +654,7 @@
                                     <option value="{{ $brand->id }}">{{ $brand->name }}</option>
                                 @endforeach
                             </select>
-                        </div>
+                        </div> --}}
                     </div>
 
 
@@ -744,7 +750,7 @@
             // Define the function FIRST
             function fetchProducts(page = 1) {
                 var categoryId = $('#filterCategory').val();
-                var brandId = $('#filterBrand').val();
+                var brandId = $('#filterBrand').length ? $('#filterBrand').val() : '';
 
                 $.ajax({
                     url: "/api/getAllProduct",
@@ -1185,7 +1191,7 @@ $(document).on('click', '#pagination-numbers .page-link', function(e) {
 
         $('#exportAllChallan').click(function() {
             let selectedCategory = $('#filterCategory').val() || '';
-            let selectedBrand = $('#filterBrand').val() || '';
+            let selectedBrand = $('#filterBrand').length ? ($('#filterBrand').val() || '') : '';
             const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
             let authToken = localStorage.getItem("authToken");
 
@@ -1252,7 +1258,7 @@ $(document).on('click', '#pagination-numbers .page-link', function(e) {
 
         $('#exportPdf').click(function() {
             let selectedCategory = $('#filterCategory').val() || '';
-            let selectedBrand = $('#filterBrand').val() || '';
+            let selectedBrand = $('#filterBrand').length ? ($('#filterBrand').val() || '') : '';
             const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
             let authToken = localStorage.getItem("authToken");
 

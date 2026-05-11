@@ -202,7 +202,7 @@
                         {{-- <th style="width:15%; background-color:#ff9f43; color:#fff;">SKU</th> --}}
                         {{-- <th style="width:10%; background-color:#ff9f43; color:#fff;">Barcode</th> --}}
                         <th style="width:20%; background-color:#ff9f43; color:#fff;">Category</th>
-                        <th style="width:10%; background-color:#ff9f43; color:#fff;">Brand</th>
+                        {{-- <th style="width:10%; background-color:#ff9f43; color:#fff;">Brand</th> --}}
                         <th style="width:10%; background-color:#ff9f43; color:#fff;">Quantity</th>
                         <th style="width:10%; background-color:#ff9f43; color:#fff;">Unit</th>
                         <th style="width:10%; background-color:#ff9f43; color:#fff;">Price</th>
@@ -217,8 +217,8 @@
                             {{-- <td class="text-center">{{ $product->SKU }}</td> --}}
                             {{-- <td class="text-center">{{ $product->barcode }}</td> --}}
                             <td class="text-center">{{ !empty($product->category_name) ? ucfirst(strtolower($product->category_name)) : 'N/A' }}</td>
-                            <td class="text-center">{{ !empty($product->brand_name) ? ucfirst(strtolower($product->brand_name)) : 'N/A' }}
-                            </td>
+                            {{-- <td class="text-center">{{ !empty($product->brand_name) ? ucfirst(strtolower($product->brand_name)) : 'N/A' }}
+                            </td> --}}
                             <td class="text-center">{{ number_format($product->quantity, 2) }}</td>
                             <td class="text-center">
                                 {{ !empty($product->unit_name) ? ucfirst(strtolower($product->unit_name)) : 'N/A' }}

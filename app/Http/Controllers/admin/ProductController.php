@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Unit;
@@ -31,13 +30,9 @@ class ProductController extends Controller
         };
     }
 
-    private function getBrandsAndCategories($branchId)
+    private function getCategoriesData($branchId)
     {
         return [
-            'brands' => Brand::where('isDeleted', 0)
-                ->where('branch_id', $branchId)
-                ->get(),
-
             'categories' => Category::where('isDeleted', 0)
                 ->where('branch_id', $branchId)
                 ->get(),
@@ -50,7 +45,7 @@ class ProductController extends Controller
     public function product_list()
     {
         $branchId = $this->resolveBranchId();
-        $data     = $this->getBrandsAndCategories($branchId);
+        $data     = $this->getCategoriesData($branchId);
 
         return view('product/productlist', $data);
     }
@@ -61,7 +56,7 @@ class ProductController extends Controller
     public function add_product()
     {
         $branchId = $this->resolveBranchId();
-        $data     = $this->getBrandsAndCategories($branchId);
+        $data     = $this->getCategoriesData($branchId);
         $units    = Unit::where('is_delete', 0)
             ->where('created_by', $branchId)
             ->get();
@@ -94,7 +89,7 @@ class ProductController extends Controller
         $product = Product::with(['category', 'brand'])->findOrFail($id);
 
         $branchId = $this->resolveBranchId();
-        $data     = $this->getBrandsAndCategories($branchId);
+        $data     = $this->getCategoriesData($branchId);
         $units = Unit::where('is_delete', 0)
             ->where('created_by', $branchId)
             ->get();
