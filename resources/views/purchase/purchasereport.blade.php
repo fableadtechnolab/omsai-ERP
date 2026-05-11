@@ -561,7 +561,7 @@
                 class="card-header bg-white border-bottom d-flex align-items-center justify-content-between flex-wrap py-3 px-4">
                 <div class="d-flex align-items-center">
                     <i class="fa-solid fa-chart-column me-2 text-primary fs-5"></i>
-                    <h6 class="fw-bold text-secondary mb-0">Top Material In Products</h6>
+                    <h6 class="fw-bold text-secondary mb-0">Top Material In Materials</h6>
                 </div>
 
                 <!-- 🔹 Filter Summary (appears dynamically) -->
@@ -685,7 +685,7 @@
                         <thead>
                             <tr>
                                 <th><input type="checkbox" id="select-all"></th>
-                                <th>Product Name</th>
+                                <th>Material Name</th>
                                 <th>Vendor</th>
                                 <th>Material In Amount</th>
                                 <th>Quantity</th>

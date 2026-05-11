@@ -3820,7 +3820,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 $this->getTdsYearLabel($request->query('year'))
         );
 
-        $headers = ['Sr No', 'Order No.', 'Order Date', 'Customer', 'Total Amount', 'TDS %', 'TDS Amount', 'Payment Status'];
+        $headers = ['Sr No', 'Material Out No.', 'Material Out Date', 'Customer', 'Total Amount', 'TDS %', 'TDS Amount', 'Payment Status'];
         $sheet->fromArray($headers, null, 'A5');
 
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);

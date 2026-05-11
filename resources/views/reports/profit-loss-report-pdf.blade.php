@@ -204,9 +204,9 @@
                     <tr>
                         <th style="width: 6%;">Sr No</th>
                         <th style="width: 14%;">Date</th>
-                        <th style="width: 30%;">Product Name</th>
+                        <th style="width: 30%;">Material Name</th>
                         <th style="width: 16%;" class="text-end">Material In Amount</th>
-                        <th style="width: 16%;" class="text-end">Sales Amount</th>
+                        <th style="width: 16%;" class="text-end">Material Out Amount</th>
                         <th style="width: 18%;" class="text-end">Profit / Loss</th>
                     </tr>
                 </thead>
@@ -254,11 +254,11 @@
                     <h4>Final Summary</h4>
                     <table style="margin: 0;">
                         <tr>
-                            <td style="border: none; width: 50%;"><strong>Total Sales</strong></td>
+                            <td style="border: none; width: 50%;"><strong>Total Material Out</strong></td>
                             <td style="border: none;" class="text-end"><span class="inr">&#8377;</span>{{ $formatIndianCurrency($totalSales, 2) }}</td>
                         </tr>
                         <tr>
-                            <td style="border: none;"><strong>Total Purchase Cost</strong></td>
+                            <td style="border: none;"><strong>Total Material In Cost</strong></td>
                             <td style="border: none;" class="text-end"><span class="inr">&#8377;</span>{{ $formatIndianCurrency($totalPurchase, 2) }}</td>
                         </tr>
                         <tr>

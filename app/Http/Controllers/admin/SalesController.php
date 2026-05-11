@@ -155,7 +155,7 @@ class SalesController extends Controller
         $sales = Order::with(['order_items.product'])->find($id);
 
         if (! $sales) {
-            return redirect()->route('sales.list')->with('error', 'Order not found.');
+            return redirect()->route('sales.list')->with('error', 'Material Out not found.');
         }
         $totalPaid = PaymentStore::where('order_id', $id)
             ->where('isDeleted', 0)
@@ -269,7 +269,7 @@ class SalesController extends Controller
         $setting = Setting::where('branch_id', $branchIdToUse)->first(); // Get currency info
         // dd($setting);
         if (! $sales) {
-            return redirect()->route('sales.list')->with('error', 'Order not found.');
+            return redirect()->route('sales.list')->with('error', 'Material Out not found.');
         }
         $totalPaid = PaymentStore::where('order_id', $view_id)
             ->where('isDeleted', 0)
@@ -538,7 +538,7 @@ class SalesController extends Controller
         }
 
         if (! $sales) {
-            return redirect()->route('sales.list')->with('error', 'Order not found.');
+            return redirect()->route('sales.list')->with('error', 'Material Out not found.');
         }
 
         $labourItems = Sales_Labour_Items::where('order_id', $id)

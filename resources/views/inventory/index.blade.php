@@ -580,7 +580,7 @@
                     <table class="table" id="inventory-table">
                         <thead>
                             <tr>
-                                <th>Product Name</th>
+                                <th>Material Name</th>
                                 <th class="text-center">Details</th>
                                 <th>Price</th>
                                 <th>Initial Stock</th>
