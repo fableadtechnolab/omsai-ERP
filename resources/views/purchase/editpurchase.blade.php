@@ -231,7 +231,7 @@
             ->where('isDeleted', 0)
             ->where('branch_id', $branchId)
             ->get();
-        $products = App\Models\Product::where('isDeleted', 0)->where('branch_id', $branchId)->get();
+        $products = App\Models\Product::where('isDeleted', 0)->where('status', 'active')->get();
 
         $settings = \DB::table('settings')->where('branch_id', $branchId)->first();
         $currencySymbol = $settings->currency_symbol ?? '₹';
