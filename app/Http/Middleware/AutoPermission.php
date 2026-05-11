@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
+
+class AutoPermission
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        // Keep full access for admin/sub-admin roles.
+        if (
+            $user->role === 'admin' ||
+            $user->role === 'sub-admin' ||
+            (int) $user->role_id === 1
+        ) {
+            return $next($request);
+        }
+
+        $route = $request->route();
+        $routeName = $route ? $route->getName() : null;
+        $normalizedRouteName = $routeName ? strtolower($routeName) : null;
+
+        if (!$normalizedRouteName) {
+            return $next($request);
+        }
+
+        $getPermission = static function (int $moduleId) use ($user) {
+            return DB::table('user_permissions')
+                ->where('user_id', $user->id)
+                ->where('module_id', $moduleId)
+                ->first();
+        };
+
+        // Profit & Loss report should be accessible with either Sales (2) OR Purchase (3) view permission.
+        if (in_array($normalizedRouteName, [
+            'profit-loss-report.index',
+            'profit-loss-report.data',
+            'profit-loss-report.pdf',
+        ], true)) {
+            $salesPermission = $getPermission(2);
+            $purchasePermission = $getPermission(3);
+
+            $canViewSales = (int) ($salesPermission->view ?? 0) === 1;
+            $canViewPurchase = (int) ($purchasePermission->view ?? 0) === 1;
+
+            if (!$canViewSales && !$canViewPurchase) {
+                return redirect()->route('auth.profile')
+                    ->with('error', 'You do not have permission to access this page');
+            }
+
+            return $next($request);
+        }
+
+        // Receipt & Payment listing/ajax pages should be accessible with view OR add on Accounting (16).
+        if (in_array($normalizedRouteName, [
+            'sales.receipt.index',
+            'sales.receipt.orders',
+            'sales.receipt.vendor-invoices',
+        ], true)) {
+            $receiptPermission = $getPermission(16);
+            $canView = (int) ($receiptPermission->view ?? 0) === 1;
+            $canAdd = (int) ($receiptPermission->add ?? 0) === 1;
+
+            if (!$canView && !$canAdd) {
+                return redirect()->route('auth.profile')
+                    ->with('error', 'You do not have permission to access this page');
+            }
+
+            return $next($request);
+        }
+
+        $parts = explode('.', $normalizedRouteName);
+
+        if (count($parts) < 2) {
+            return $next($request);
+        }
+
+        $module = $parts[0];
+        $action = end($parts);
+
+        // Always allow staff dashboard/profile.
+        if ($module === 'auth' && in_array($action, ['dashboard', 'profile'], true)) {
+            return $next($request);
+        }
+
+        // Notifications list/detail should be available to authenticated staff users.
+        if ($module === 'notifications') {
+            return $next($request);
+        }
+
+        // Global header search should be available for authenticated users.
+        if ($normalizedRouteName === 'users.ajaxsearch') {
+            return $next($request);
+        }
+
+        // Explicit route-name mapping for cases where module prefix is not enough.
+        $routeNameModuleMap = [
+            'auth.taxrates' => 15,
+            'auth.currency' => 15,
+            'tds.report' => 2,
+            'sales.receipt.index' => 16,
+            'sales.receipt.orders' => 16,
+            'sales.receipt.vendor-invoices' => 16,
+            'sales.receipt.store' => 16,
+        ];
+
+        $moduleIdMap = [
+            'product' => 1,
+            'category' => 6,
+            'brand' => 6,
+            'unit' => 6,
+            'labour_item' => 6,
+            'sale' => 2,
+            'sales' => 2,
+            'salesreturn' => 2,
+            'quotation' => 2,
+            'purchase' => 3,
+            'purchasereturn' => 3,
+            'invoice' => 4,
+            'custom_invoice' => 4,
+            'custom-invoice' => 4,
+            'expense' => 5,
+            'expensetype' => 5,
+            'staff' => 8,
+            'salary' => 8,
+            'subbranch' => 8,
+            'customer' => 9,
+            'vendor' => 10,
+            'setting' => 14,
+            'account_ledger' => 16,
+            'accounting' => 16,
+            'income-statement' => 16,
+            'banks' => 16,
+            'inventory' => 17,
+            'appointments' => 17,
+            'gst' => 20,
+            'exports' => 20,
+            'advance_pay' => 23,
+            'attendance' => 26,
+            'transaction' => 27,
+            'credit-notes' => 27,
+            'credit-notes-items' => 27,
+            'debit-notes-items' => 27,
+        ];
+
+        $moduleId = $routeNameModuleMap[$normalizedRouteName] ?? ($moduleIdMap[$module] ?? null);
+
+        if (!$moduleId) {
+            return redirect()->route('auth.profile')
+                ->with('error', 'You do not have permission to access this page');
+        }
+
+        // Returns are restricted more tightly: require both add + edit on parent module.
+        if (in_array($module, ['salesreturn', 'purchasereturn'], true)) {
+            $returnsPermission = $getPermission($moduleId);
+
+            if (
+                !$returnsPermission ||
+                (int) ($returnsPermission->add ?? 0) !== 1 ||
+                (int) ($returnsPermission->edit ?? 0) !== 1
+            ) {
+                return redirect()->route('auth.profile')
+                    ->with('error', 'You do not have permission to access this page');
+            }
+
+            return $next($request);
+        }
+
+        $actionMap = [
+            'list' => 'view',
+            'index' => 'view',
+            'show' => 'view',
+            'view' => 'view',
+
+            'add' => 'add',
+            'create' => 'add',
+            'store' => 'add',
+
+            'edit' => 'edit',
+            'update' => 'edit',
+
+            'delete' => 'delete',
+            'destroy' => 'delete',
+        ];
+
+        // Non-CRUD actions (report/pdf/export/etc.) should still require view permission.
+        $action = $actionMap[$action] ?? 'view';
+
+        $permission = $getPermission($moduleId);
+
+        if (!$permission || (int) ($permission->$action ?? 0) !== 1) {
+            return redirect()->route('auth.profile')
+                ->with('error', 'You do not have permission to access this page');
+        }
+
+        return $next($request);
+    }
+}
