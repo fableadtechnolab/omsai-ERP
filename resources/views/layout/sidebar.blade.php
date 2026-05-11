@@ -22,13 +22,13 @@
                         <a href="javascript:void(0);"><img
                                 src="{{ env('ImagePath') . '/admin/assets/img/icons/product.svg' }}"
                                 alt="img"><span>
-                                Products</span> <span class="menu-arrow"></span></a>
+                                Materials</span> <span class="menu-arrow"></span></a>
                         <ul>
                             @if (app('hasPermission')(1, 'view'))
-                                <li><a href="{{ route('product.list') }}">All Products</a></li>
+                                <li><a href="{{ route('product.list') }}">All Materials</a></li>
                             @endif
                             @if (app('hasPermission')(1, 'add'))
-                                <li><a href="{{ route('product.add') }}">New Product</a></li>
+                                <li><a href="{{ route('product.add') }}">New Material</a></li>
                             @endif
                             @if (app('hasPermission')(6, 'view'))
                                 <li><a href="{{ route('category.list') }}">All Categories</a></li>
@@ -36,12 +36,28 @@
                                 <li><a href="{{ route('brand.list') }}">All Brands</a></li>
                                 <li><a href="{{ route('brand.add') }}">New Brand</a></li>
                                 <li><a href="{{ route('unit.list') }}">All Units</a></li>
-                                <li><a href="{{ route('labour_item.all_labour_item') }}">All Labour Items</a></li>
-                                <li><a href="{{ route('product.import') }}">Import Products</a></li>
+                                {{-- <li><a href="{{ route('labour_item.all_labour_item') }}">All Labour Items</a></li> --}}
+                                <li><a href="{{ route('product.import') }}">Import Materials</a></li>
                             @endif
                         </ul>
                     </li>
                 @endif
+
+                @if (app('hasPermission')(1, 'view') || app('hasPermission')(1, 'add'))
+                    <li class="submenu">
+                        <a href="javascript:void(0);"><i class="fa fa-cube"></i><span>
+                                Packeges</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                            @if (app('hasPermission')(1, 'view'))
+                                <li><a href="{{ route('plans.list') }}">All Packeges</a></li>
+                            @endif
+                            @if (app('hasPermission')(1, 'add'))
+                                <li><a href="{{ route('plans.add') }}">New Packeges</a></li>
+                            @endif
+                        </ul>
+                    </li>
+                @endif
+
                 {{-- Sales and Orders --}}
                 @if (app('hasPermission')(2, 'view') || app('hasPermission')(2, 'add'))
                     <li class="submenu">
@@ -328,8 +344,8 @@
                         </ul>
                     </li>
                 @endif
-               
-              
+
+
                 {{-- GST Reports --}}
                 @if (app('hasPermission')(20, 'view'))
                     <li class="submenu">

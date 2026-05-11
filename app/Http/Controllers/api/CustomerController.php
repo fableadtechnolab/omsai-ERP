@@ -77,7 +77,7 @@ class CustomerController extends Controller
         $perPage = $request->input('per_page', 10); // default 10
         $search  = $request->input('search', '');
 
-        $query = User::select('id', 'name', 'email', 'phone', 'profile_image', 'gst_number', 'pan_number')
+        $query = User::select('id', 'name', 'username', 'email', 'phone', 'profile_image', 'gst_number', 'pan_number')
             ->where('role', 'customer')
             ->where('isDeleted', 0)
             ->where('branch_id', $branchId)
@@ -87,6 +87,7 @@ class CustomerController extends Controller
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'LIKE', "%{$search}%")
+                    ->orWhere('username', 'LIKE', "%{$search}%")
                     ->orWhere('email', 'LIKE', "%{$search}%")
                     ->orWhere('phone', 'LIKE', "%{$search}%")
                     ->orWhere('gst_number', 'LIKE', "%{$search}%")
@@ -105,6 +106,7 @@ class CustomerController extends Controller
             return [
                 'id'                => $customer->id,
                 'name'              => $customer->name,
+                'username'          => $customer->username,
                 'email'             => $customer->email,
                 'phone'             => $customer->phone,
                 'gst_number'        => $customer->gst_number,
@@ -160,6 +162,16 @@ class CustomerController extends Controller
                 'required',
                 'string',
                 'max:80',
+            ],
+
+            'username'      => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('users', 'username')->where(function ($query) use ($branchId) {
+                    return $query->where('branch_id', $branchId)
+                        ->where('isDeleted', 0);
+                }),
             ],
 
             'company_name' => [
@@ -225,6 +237,7 @@ class CustomerController extends Controller
             $customer = new User();
             $customer->fill([
                 'name'          => $request->customer_name,
+                'username'      => $request->username,
                 'company_name'  => $request->company_name,
                 'email'         => $request->email,
                 'phone'         => $request->phone,
@@ -339,6 +352,15 @@ class CustomerController extends Controller
                 'string',
                 'max:80',
             ],
+            'username'      => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('users', 'username')->ignore($id)->where(function ($query) use ($branchId) {
+                    return $query->where('branch_id', $branchId)
+                        ->where('isDeleted', 0);
+                }),
+            ],
             'company_name' => [
                 'nullable',
                 'string',
@@ -392,6 +414,7 @@ class CustomerController extends Controller
 
         $customer->update([
             'name'       => $request->customer_name,
+            'username'   => $request->username,
             'company_name' => $request->company_name,
             'email'      => $request->email,
             'phone'      => $request->phone,

@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Product View')
+@section('title', 'Materials View')
 
 @section('content')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
@@ -99,7 +99,7 @@
 <div class="content">
     <div class="page-header">
         <div class="page-title">
-            <h4>Product Details</h4>
+            <h4>Materials Details</h4>
             <!-- <h6>Full details of a product</h6> -->
         </div>
         <div class="page-btn d-flex gap-2">
@@ -251,10 +251,6 @@
                         <hr class="my-1">
                     </div>
                     <div class="col-6">
-                        <p class="mb-1"><i class="bi bi-upc-scan me-2"></i><strong>SKU:</strong> ${product.SKU ?? 'N/A'}</p>
-                        <hr class="my-1">
-                    </div>
-                    <div class="col-6">
                         <p class="mb-1"><i class="bi bi-hash me-2"></i><strong>HSN Code:</strong> ${product.hsn_code ?? 'N/A'}</p>
                         <hr class="my-1">
                     </div>
@@ -305,7 +301,7 @@
             },
 
             error: function() {
-                $('#product-details').html('<p class="text-danger">Product not found.</p>');
+                $('#product-details').html('<p class="text-danger">Material not found.</p>');
             }
         });
     });

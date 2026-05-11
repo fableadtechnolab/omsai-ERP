@@ -46,6 +46,14 @@
                     </div>
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
+                            <label>Username <span class="text-danger">*</span></label>
+                            <input type="text" id="username" maxlength="50" class="form-control">
+                            <div class="text-danger error-username"></div>
+
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-sm-6 col-6">
+                        <div class="form-group">
                             <label>Company Name <span class="text-danger">*</span></label>
                             <input type="text" id="company_name" maxlength="80" class="form-control">
                             <div class="text-danger error-company_name"></div>
@@ -109,7 +117,7 @@
                         </div>
                     </div>
 
-                    <div class="col-lg-4 col-sm-12 col-12">
+                    <div class="col-lg-3 col-sm-12 col-12">
                         <div class="form-group">
                             <label>Address</label>
                             <textarea id="address" name="address" class="form-control"></textarea>
@@ -117,7 +125,7 @@
 
                         </div>
                     </div>
-                    <div class="col-lg-5 col-sm-12 col-12">
+                    <div class="col-lg-3 col-sm-12 col-12">
                         <div class="form-group">
                             <label>Photo</label>
                             <div class="image-upload">
@@ -168,6 +176,7 @@
 
                         // Populate form fields
                         $("#customer_name").val(customer.name);
+                        $("#username").val(customer.username || "");
                         $("#email").val(customer.email || ""); // Use empty string if email is null
                         $("#phone").val(customer.phone);
                         $("#pan_number").val(customer.pan_number ||
@@ -180,15 +189,15 @@
                     let $gstInput = $(this);
                     let $errorDiv = $('.error-gst_number');
                     let normalizedGst = $gstInput.val().toUpperCase().replace(/[^0-9A-Z]/g, '').substring(0, 15);
-                    
+
                     if (normalizedGst.includes(' - ')) return;
-                    
+
                     $gstInput.val(normalizedGst);
-                    
+
                     // Show loading state
                     $gstInput.addClass('loading');
                     $errorDiv.html('<span style="color: #1B2850;"><i class="fas fa-spinner fa-spin"></i> Fetching details...</span>');
-                    
+
                     $.ajax({
                         url: '/api/fetch-gst-details',
                         method: 'POST',
@@ -209,7 +218,7 @@
                                 $errorDiv.html('<span class="text-danger">GST details not found.</span>');
                                 return;
                             }
-                            
+
                             // Populate state code, PAN number, country, city, company name from GST details
                             if (res.state_code) $('#state_code').val(res.state_code || '');
                             if (res.pan_number) $('#pan_number').val(res.pan_number || '');
@@ -310,6 +319,14 @@
                 }
             });
 
+            $("#username").on("input", function() {
+                let value = $(this).val().replace(/\s+/g, '');
+                if (value.length > 50) {
+                    value = value.substring(0, 50);
+                }
+                $(this).val(value);
+            });
+
             $("#phone").on("input", function() {
                 let value = $(this).val();
 
@@ -338,6 +355,7 @@
 
                 let formData = new FormData();
                 formData.append("customer_name", $("#customer_name").val());
+                formData.append("username", $("#username").val());
                 formData.append("company_name", $("#company_name").val());
                 formData.append("email", $("#email").val());
                 formData.append("phone", $("#phone").val());

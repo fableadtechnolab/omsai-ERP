@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Product Add')
+@section('title', 'Material Add')
 
 @section('content')
 
@@ -16,9 +16,9 @@
             font-size: 12px !important;
         }
         a.btn.back-button {
-    background: #ff9f43;
-    color: #fff;
-}
+            background: #ff9f43;
+            color: #fff;
+                }
 
         .form-label-icon {
             display: flex;
@@ -45,7 +45,7 @@
     <div class="content">
         <div class="page-header ">
             <div class="page-title">
-                <h4>Add Product</h4>
+                <h4>Add Materials</h4>
             </div>
              <div class="back-button">
                 <a href="{{ route('product.list') }}" class="btn back-button"> <i class="fa-solid fa-arrow-left"></i> Back</a></br>
@@ -59,7 +59,7 @@
                     <div class="row">
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
-                                <label class="form-label-icon"><i class="fa-solid fa-box"></i> Product Name <span class="required">*</span></label>
+                                <label class="form-label-icon"><i class="fa-solid fa-box"></i> Material Name <span class="required">*</span></label>
                                 <input type="text" name="name" id="name">
                                 <span class="error_name text-danger"></span>
                             </div>
@@ -86,17 +86,17 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-3 col-sm-6 col-6">
+                        {{-- <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label class="form-label-icon"><i class="fa-solid fa-barcode"></i> SKU</label>
                                 <input type="number" class="form-control" name="SKU" id="SKU">
                                 <span class="error_SKU text-danger"></span>
                             </div>
-                        </div>
+                        </div> --}}
 
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
-                                <label class="form-label-icon"><i class="fa-solid fa-hashtag"></i> HSN Code</label>
+                                <label class="form-label-icon"><i class="fa-solid fa-hashtag"></i> HSN Code<span class="required">*</span></label>
                                 <input type="text" class="form-control" name="hsn_code" id="hsn_code">
                                 <span class="error_hsn_code text-danger"></span>
                             </div>
@@ -211,7 +211,7 @@
 
                         <div class="col-lg-6 col-sm-6 col-12">
                             <div class="form-group">
-                                <label class="form-label-icon"><i class="fa-solid fa-image"></i> Product Image</label>
+                                <label class="form-label-icon"><i class="fa-solid fa-image"></i> Material Image</label>
                                 <div class="image-upload">
                                     <input type="file" name="images[]" id="images" accept="image/*" multiple>
                                     <div class="image-uploads">
@@ -361,7 +361,7 @@
                     formData.append("sub_admin_id", selectedSubAdminId);
                 }
                 // Clear error texts
-                $('.error_name, .error_category_id, .error_brand_id, .error_SKU, .error_hsn_code, .error_gst_option, .error_product_gst, .error_quantity, .error_unit_id, .error_price, .error_status, .error_barcode, .error_description, .error_availablility, .error_images')
+                $('.error_name, .error_category_id, .error_brand_id, .error_hsn_code, .error_gst_option, .error_product_gst, .error_quantity, .error_unit_id, .error_price, .error_status, .error_barcode, .error_description, .error_availablility, .error_images')
                     .text('');
 
                 $.ajax({
@@ -380,7 +380,7 @@
                         if (response.status) {
                             Swal.fire({
                                 title: "Success",
-                                text: "Product added successfully",
+                                text: "Material added successfully",
                                 icon: "success",
                                 confirmButtonText: "OK",
                                 confirmButtonColor: "#ff9f43"
@@ -398,7 +398,7 @@
 
                         if (xhr.status === 422) {
                             let errors = xhr.responseJSON.errors;
-                            $('.error_name, .error_category_id, .error_brand_id, .error_SKU, .error_hsn_code, .error_gst_option, .error_product_gst, .error_quantity, .error_unit_id, .error_price, .error_status, .error_barcode, .error_description, .error_availablility, .error_images')
+                            $('.error_name, .error_category_id, .error_brand_id, .error_hsn_code, .error_gst_option, .error_product_gst, .error_quantity, .error_unit_id, .error_price, .error_status, .error_barcode, .error_description, .error_availablility, .error_images')
                                 .text('');
 
                             $.each(errors, function(key, value) {
@@ -538,7 +538,7 @@
             });
 
             $('#product_type_id').select2({
-                placeholder: "Select or Add Product Type",
+                placeholder: "Select or Add Materials Type",
                 tags: true,
                 width: '100%',
                 allowClear: true,
@@ -607,7 +607,7 @@
                     modalOpen = true;
                     currentCustomValue = value;
                     currentType = "product_type";
-                    $('#customModalLabel').text("Add New Product Type");
+                    $('#customModalLabel').text("Add New Material Type");
                     $('#custom_name').val(name);
                     $('#customModal').modal('show');
                 }
@@ -962,7 +962,7 @@
             });
 
             $('#product_type_id').select2({
-                placeholder: "Select or Add Product Type",
+                placeholder: "Select or Add Material Type",
                 tags: true,
                 width: '100%',
                 allowClear: true,
@@ -1064,7 +1064,7 @@
                     modalOpen = true;
                     currentCustomValue = value;
                     currentType = "product_type";
-                    $('#customModalLabel').text("Add New Product Type");
+                    $('#customModalLabel').text("Add New Material Type");
                     $('#custom_name').val(name);
                     $('#customModal').modal('show');
                 }

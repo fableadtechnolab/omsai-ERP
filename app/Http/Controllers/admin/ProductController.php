@@ -72,6 +72,23 @@ class ProductController extends Controller
     /* -------------------------------------------------
      | 🔹 Edit Product
      -------------------------------------------------*/
+    public function plan_list()
+    {
+        return view('plans.planlist');
+    }
+
+    public function add_plan()
+    {
+        return view('plans.addplan');
+    }
+
+    public function edit_plan($id)
+    {
+        return view('plans.editplan', [
+            'view_id' => $id,
+        ]);
+    }
+
     public function edit_product($id)
     {
         $product = Product::with(['category', 'brand'])->findOrFail($id);

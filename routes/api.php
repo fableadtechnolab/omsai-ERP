@@ -93,6 +93,11 @@ Route::middleware(['auth.api'])->group(function () {
     Route::post('deleteProduct/{id}', [ProductController::class, 'deleteProduct'])->name('deleteProduct');
     Route::post('importProducts', [ProductController::class, 'importProducts'])->name('importProducts');
     Route::post('remove-product-image', [ProductController::class, 'removeProductImage'])->name('removeProductImage');
+    Route::get('/plans', [ProductController::class, 'getPlans'])->name('plans.index');
+    Route::post('/plans', [ProductController::class, 'storePlan'])->name('plans.store');
+    Route::get('/plans/{id}', [ProductController::class, 'showPlan'])->name('plans.show');
+    Route::post('/plans/{id}', [ProductController::class, 'updatePlan'])->name('plans.update');
+    Route::post('/plans/delete/{id}', [ProductController::class, 'deletePlan'])->name('plans.delete');
     Route::get('/product-quantity-history/{productId}', [ProductController::class, 'getQuantityHistory']);
     Route::get('/export-product', [ProductController::class, 'export_product']);
     Route::get('/export-product-pdf', [ProductController::class, 'export_product_pdf']);

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Products PDF</title>
+    <title>Materials PDF</title>
     <style>
         @page {
             size: A4;
@@ -192,14 +192,14 @@
 
             <!-- Purchase Details (Merged) -->
             <div class="text-center">
-                <h4 style="text-transform: uppercase;">Product Details</h4>
+                <h4 style="text-transform: uppercase;">Materials Details</h4>
             </div>
             <table class="table-bordered">
                 <thead>
                     <tr>
                         <th style="width:5%; background-color:#ff9f43; color:#fff;">Sr No</th>
-                        <th style="width:15%; background-color:#ff9f43; color:#fff;">Product Name</th>
-                        <th style="width:15%; background-color:#ff9f43; color:#fff;">SKU</th>
+                        <th style="width:15%; background-color:#ff9f43; color:#fff;">Materials Name</th>
+                        {{-- <th style="width:15%; background-color:#ff9f43; color:#fff;">SKU</th> --}}
                         {{-- <th style="width:10%; background-color:#ff9f43; color:#fff;">Barcode</th> --}}
                         <th style="width:20%; background-color:#ff9f43; color:#fff;">Category</th>
                         <th style="width:10%; background-color:#ff9f43; color:#fff;">Brand</th>
@@ -214,7 +214,7 @@
                         <tr>
                             <td class="text-center">{{ $index + 1 }}</td>
                             <td class="text-center">{{ !empty($product->product_name) ? ucfirst(strtolower($product->product_name)) : 'N/A' }}</td>
-                            <td class="text-center">{{ $product->SKU }}</td>
+                            {{-- <td class="text-center">{{ $product->SKU }}</td> --}}
                             {{-- <td class="text-center">{{ $product->barcode }}</td> --}}
                             <td class="text-center">{{ !empty($product->category_name) ? ucfirst(strtolower($product->category_name)) : 'N/A' }}</td>
                             <td class="text-center">{{ !empty($product->brand_name) ? ucfirst(strtolower($product->brand_name)) : 'N/A' }}

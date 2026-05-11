@@ -219,34 +219,34 @@ class ProductController extends Controller
 
         // Headers
         $headers = [
-            'A1' => 'Product Name',
-            'B1' => 'SKU',
+            'A1' => 'Materials Name',
+            // 'B1' => 'SKU',
             // 'C1' => 'Barcode',
-            'C1' => 'Category',
-            'D1' => 'Brand',
-            'E1' => 'Quantity',
-            'F1' => 'Unit',
-            'G1' => 'Price',
-            'H1' => 'Description',
-            'I1' => 'Created At',
+            'B1' => 'Category',
+            'C1' => 'Brand',
+            'D1' => 'Quantity',
+            'E1' => 'Unit',
+            'F1' => 'Price',
+            'G1' => 'Description',
+            'H1' => 'Created At',
         ];
 
         foreach ($headers as $cell => $text) {
             $sheet->setCellValue($cell, $text);
         }
-        $sheet->getStyle('A1:I1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:H1')->getFont()->setBold(true);
 
           // Set column widths for better readability
     $sheet->getColumnDimension('A')->setWidth(30); // Product Name
-    $sheet->getColumnDimension('B')->setWidth(15); // SKU
+    // $sheet->getColumnDimension('B')->setWidth(15); // SKU
     // $sheet->getColumnDimension('C')->setWidth(15); // Barcode
-    $sheet->getColumnDimension('C')->setWidth(15); // Category
-    $sheet->getColumnDimension('D')->setWidth(15); // Brand
-    $sheet->getColumnDimension('E')->setWidth(12); // Quantity
-    $sheet->getColumnDimension('F')->setWidth(12); // Unit
-    $sheet->getColumnDimension('G')->setWidth(18); // Price
-    $sheet->getColumnDimension('H')->setWidth(30); // Description
-    $sheet->getColumnDimension('I')->setWidth(15); // Created At
+    $sheet->getColumnDimension('B')->setWidth(15); // Category
+    $sheet->getColumnDimension('C')->setWidth(15); // Brand
+    $sheet->getColumnDimension('D')->setWidth(12); // Quantity
+    $sheet->getColumnDimension('E')->setWidth(12); // Unit
+    $sheet->getColumnDimension('F')->setWidth(18); // Price
+    $sheet->getColumnDimension('G')->setWidth(30); // Description
+    $sheet->getColumnDimension('H')->setWidth(15); // Created At
 
         // Data
         $row = 2;
@@ -260,7 +260,7 @@ class ProductController extends Controller
 
             $sheet->fromArray([
                 $product->product_name,
-                $product->SKU,
+                // $product->SKU,
                 // $product->barcode,
                 $product->category_name ?? '-',
                 $product->brand_name ?? '-',
@@ -280,7 +280,7 @@ class ProductController extends Controller
         /* -------------------------------------------------
      | 5️⃣ Save File
      -------------------------------------------------*/
-        $fileName     = 'Products_' . now()->format('Ymd_His') . '.xlsx';
+        $fileName     = 'Materials_' . now()->format('Ymd_His') . '.xlsx';
         $folder       = 'product-exports';
         $relativePath = "{$folder}/{$fileName}";
 
@@ -296,7 +296,7 @@ class ProductController extends Controller
      -------------------------------------------------*/
         return response()->json([
             'status'    => true,
-            'message'   => 'Product Excel exported successfully.',
+            'message'   => 'Materials Excel exported successfully.',
             'file_url'  => $fileUrl,
             'file_name' => $fileName,
         ]);
@@ -376,7 +376,7 @@ class ProductController extends Controller
         /* -------------------------------------------------
      | 5️⃣ Store PDF
      -------------------------------------------------*/
-        $fileName     = 'Products_' . now()->format('Ymd_His') . '.pdf';
+        $fileName     = 'Materials_' . now()->format('Ymd_His') . '.pdf';
         $folder       = 'all-products';
         $relativePath = "{$folder}/{$fileName}";
 
@@ -390,7 +390,7 @@ class ProductController extends Controller
      -------------------------------------------------*/
         return response()->json([
             'status'    => true,
-            'message'   => 'Product PDF generated successfully.',
+            'message'   => 'Materials PDF generated successfully.',
             'file_url'  => $fileUrl,
             'file_name' => $fileName,
         ]);
@@ -404,6 +404,276 @@ class ProductController extends Controller
         } else {
             return response()->json(['status' => false, 'error' => 'Product not found'], 404);
         }
+    }
+
+    private function resolvePlanBranchId(Request $request)
+    {
+        $user = Auth::guard('api')->user();
+
+        $branchId = match (strtolower($user->role ?? '')) {
+            'sub-admin' => $user->id,
+            'staff' => $user->branch_id,
+            'admin' => $request->branch_id ?? $request->selectedSubAdminId ?? $user->id,
+            default => $user->id,
+        };
+
+        if (!empty($request->sub_admin_id) && strtolower($user->role ?? '') !== 'staff') {
+            $branchId = $request->sub_admin_id;
+        }
+
+        return $branchId;
+    }
+
+    public function getPlans(Request $request)
+    {
+        $branchId = $this->resolvePlanBranchId($request);
+        $perPage = (int) $request->input('per_page', 10);
+        $search = trim((string) $request->input('search', ''));
+
+        $query = Product::query()
+            ->where('isDeleted', 0)
+            ->where('is_plan', 1)
+            ->where('branch_id', $branchId)
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->latest('id');
+
+        $plans = $query->paginate($perPage);
+
+        return response()->json([
+            'status' => true,
+            'data' => $plans->items(),
+            'pagination' => [
+                'current_page' => $plans->currentPage(),
+                'last_page' => $plans->lastPage(),
+                'per_page' => $plans->perPage(),
+                'total' => $plans->total(),
+                'from' => $plans->firstItem() ?? 0,
+                'to' => $plans->lastItem() ?? 0,
+            ],
+        ]);
+    }
+
+    public function storePlan(Request $request)
+    {
+        $user = Auth::guard('api')->user();
+        $branchId = $this->resolvePlanBranchId($request);
+
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'plan_duration_days' => 'nullable|integer|min:1',
+            'price' => 'required|numeric|gt:0',
+            'gst_option' => 'nullable|in:with_gst,without_gst',
+            'product_gst' => 'nullable|array',
+            'product_gst.*' => 'nullable|numeric|exists:taxes,id',
+            'images' => 'nullable|array',
+            'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ], [], [
+            'plan_duration_days' => 'duration',
+            'gst_option' => 'GST option',
+            'product_gst' => 'GST rates',
+            'start_date' => 'start date',
+            'end_date' => 'end date',
+        ]);
+
+        $validator->after(function ($validator) use ($request) {
+            if ($request->gst_option === 'with_gst') {
+                $productGst = $request->product_gst;
+                if (empty($productGst) || !is_array($productGst) || count(array_filter($productGst)) === 0) {
+                    $validator->errors()->add('product_gst', 'Please select at least one GST rate when "With GST" is selected.');
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+
+        $imagePaths = [];
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $image) {
+                $imagePaths[] = $image->store('img/product', 'public');
+            }
+        }
+
+        $gstData = [];
+        if (!empty($validated['product_gst']) && is_array($validated['product_gst'])) {
+            foreach ($validated['product_gst'] as $taxId) {
+                $tax = TaxRate::find($taxId);
+                if ($tax) {
+                    $gstData[] = [
+                        'tax_id' => $taxId,
+                        'tax_name' => $tax->tax_name,
+                        'tax_rate' => $tax->tax_rate,
+                    ];
+                }
+            }
+        }
+
+        $plan = Product::create([
+            'vendor_id' => 1,
+            'branch_id' => $branchId,
+            'name' => $validated['name'],
+            'price' => $validated['price'],
+            'quantity' => 1,
+            'availablility' => 'in_stock',
+            'status' => 'active',
+            'gst_option' => $validated['gst_option'] ?? 'without_gst',
+            'product_gst' => !empty($gstData) ? json_encode($gstData) : null,
+            'images' => json_encode($imagePaths),
+            'is_plan' => 1,
+            'plan_duration_days' => $validated['plan_duration_days'] ?? null,
+            'start_date' => $validated['start_date'] ?? null,
+            'end_date' => $validated['end_date'] ?? null,
+            'created_by' => $user->id,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Plan created successfully',
+            'data' => $plan->fresh(),
+        ]);
+    }
+
+    public function showPlan(Request $request, $id)
+    {
+        $branchId = $this->resolvePlanBranchId($request);
+
+        $plan = Product::where('id', $id)
+            ->where('is_plan', 1)
+            ->where('isDeleted', 0)
+            ->where('branch_id', $branchId)
+            ->first();
+
+        if (!$plan) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Plan not found',
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => true,
+            'data' => $plan,
+        ]);
+    }
+
+    public function updatePlan(Request $request, $id)
+    {
+        $branchId = $this->resolvePlanBranchId($request);
+
+        $plan = Product::where('id', $id)
+            ->where('is_plan', 1)
+            ->where('isDeleted', 0)
+            ->where('branch_id', $branchId)
+            ->first();
+
+        if (!$plan) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Plan not found',
+            ], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'plan_duration_days' => 'nullable|integer|min:1',
+            'price' => 'required|numeric|gt:0',
+            'gst_option' => 'nullable|in:with_gst,without_gst',
+            'product_gst' => 'nullable|array',
+            'product_gst.*' => 'nullable|numeric|exists:taxes,id',
+            'images' => 'nullable|array',
+            'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ], [], [
+            'plan_duration_days' => 'duration',
+            'gst_option' => 'GST option',
+            'product_gst' => 'GST rates',
+            'start_date' => 'start date',
+            'end_date' => 'end date',
+        ]);
+
+        $validator->after(function ($validator) use ($request) {
+            if ($request->gst_option === 'with_gst') {
+                $productGst = $request->product_gst;
+                if (empty($productGst) || !is_array($productGst) || count(array_filter($productGst)) === 0) {
+                    $validator->errors()->add('product_gst', 'Please select at least one GST rate when "With GST" is selected.');
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+
+        $existingImages = json_decode($plan->images, true) ?? [];
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $image) {
+                $existingImages[] = $image->store('img/product', 'public');
+            }
+        }
+
+        $gstData = [];
+        if (!empty($validated['product_gst']) && is_array($validated['product_gst'])) {
+            foreach ($validated['product_gst'] as $taxId) {
+                $tax = TaxRate::find($taxId);
+                if ($tax) {
+                    $gstData[] = [
+                        'tax_id' => $taxId,
+                        'tax_name' => $tax->tax_name,
+                        'tax_rate' => $tax->tax_rate,
+                    ];
+                }
+            }
+        }
+
+        $plan->update([
+            'name' => $validated['name'],
+            'price' => $validated['price'],
+            'quantity' => 1,
+            'availablility' => 'in_stock',
+            'status' => $plan->status ?? 'active',
+            'gst_option' => $validated['gst_option'] ?? 'without_gst',
+            'product_gst' => !empty($gstData) ? json_encode($gstData) : null,
+            'images' => json_encode($existingImages),
+            'is_plan' => 1,
+            'plan_duration_days' => $validated['plan_duration_days'] ?? null,
+            'start_date' => $validated['start_date'] ?? null,
+            'end_date' => $validated['end_date'] ?? null,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Plan updated successfully',
+            'data' => $plan->fresh(),
+        ]);
+    }
+
+    public function deletePlan(Request $request, $id)
+    {
+        $branchId = $this->resolvePlanBranchId($request);
+
+        $plan = Product::where('id', $id)
+            ->where('is_plan', 1)
+            ->where('isDeleted', 0)
+            ->where('branch_id', $branchId)
+            ->first();
+
+        if (!$plan) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Plan not found',
+            ], 404);
+        }
+
+        $plan->update([
+            'isDeleted' => 1,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Plan deleted successfully',
+        ]);
     }
 
     public function createProduct(Request $request)
@@ -433,18 +703,18 @@ class ProductController extends Controller
             'name'          => 'required|string|max:255',
             'description'   => 'nullable|string',
             'price'         => 'required|numeric|gt:0',
-            'SKU' => [
-                'nullable',
-                'string',
+            // 'SKU' => [
+            //     'nullable',
+            //     'string',
 
-                Rule::unique('products', 'SKU')
-                    ->where(function ($q) use ($branchId) {
-                        return $q->where('branch_id', $branchId)
-                                ->where('isDeleted', 0); // 👈 IMPORTANT
-                    }),
-            ],
-            // 'hsn_code' => ['required', 'string', 'max:255', Rule::unique('products', 'hsn_code')->where(fn($q) => $q->where('branch_id', $branchId)),],
-            'hsn_code' => 'nullable',
+            //     Rule::unique('products', 'SKU')
+            //         ->where(function ($q) use ($branchId) {
+            //             return $q->where('branch_id', $branchId)
+            //                     ->where('isDeleted', 0); // 👈 IMPORTANT
+            //         }),
+            // ],
+            'hsn_code' => ['required', 'string', 'max:255', Rule::unique('products', 'hsn_code')->where(fn($q) => $q->where('branch_id', $branchId)),],
+            // 'hsn_code' => 'required|string|max:255',
             'barcode' => [
                 'nullable',
                 'string',
@@ -471,7 +741,7 @@ class ProductController extends Controller
         $validator = Validator::make($request->all(), $rules, [], [
             'category_id'   => 'category',
             'brand_id'      => 'brand',
-            'SKU'           => 'SKU',
+            // 'SKU'           => 'SKU',
             'hsn_code'      => 'HSN Code',
             'availablility' => 'availability',
             'gst_option'    => 'GST option',
@@ -550,7 +820,7 @@ class ProductController extends Controller
             'name'          => $validated['name'],
             'description'   => $validated['description'] ?? null,
             'price'         => $validated['price'],
-            'SKU'           => $validated['SKU'],
+            // 'SKU'           => $validated['SKU'],
             'hsn_code'      => $validated['hsn_code'],
             'barcode'       => $validated['barcode'] ?? null,
             'quantity'      => $validated['quantity'],
@@ -610,18 +880,18 @@ class ProductController extends Controller
             'name'          => 'required|string|max:255',
             'description'   => 'nullable|string',
             'price'         => 'required|numeric|gt:0',
-            'SKU' => [
-                'nullable',
-                'max:255',
-                Rule::unique('products', 'SKU')
-                    ->where(function ($q) use ($branchId) {
-                        return $q->where('branch_id', $branchId)
-                                ->where('isDeleted', 0); // 👈 ADD THIS
-                    })
-                    ->ignore($request->product_id),
-            ],
-            // 'hsn_code' => ['required', 'string', 'max:255', Rule::unique('products', 'hsn_code')->where(fn($q) => $q->where('branch_id', $branchId))->ignore($request->product_id),],
-            'hsn_code' => 'nullable',
+            // 'SKU' => [
+            //     'nullable',
+            //     'max:255',
+            //     Rule::unique('products', 'SKU')
+            //         ->where(function ($q) use ($branchId) {
+            //             return $q->where('branch_id', $branchId)
+            //                     ->where('isDeleted', 0); // 👈 ADD THIS
+            //         })
+            //         ->ignore($request->product_id),
+            // ],
+            'hsn_code' => ['required', 'string', 'max:255', Rule::unique('products', 'hsn_code')->where(fn($q) => $q->where('branch_id', $branchId))->ignore($request->product_id),],
+            // 'hsn_code' => 'nullable',
             'barcode' => [
                 'nullable',
                 'string',
@@ -651,7 +921,7 @@ class ProductController extends Controller
         $validator = Validator::make($request->all(), $rules, [], [
             'category_id'   => 'category',
             'brand_id'      => 'brand',
-            'SKU'           => 'SKU',
+            // 'SKU'           => 'SKU',
             'hsn_code'      => 'HSN Code',
             'availablility' => 'availability',
             'gst_option'    => 'GST option',
@@ -732,7 +1002,7 @@ class ProductController extends Controller
             'name'          => $validated['name'],
             'description'   => $validated['description'] ?? null,
             'price'         => $validated['price'],
-            'SKU'           => $validated['SKU'],
+            // 'SKU'           => $validated['SKU'],
             'hsn_code'      => $validated['hsn_code'],
             'barcode'       => $validated['barcode'] ?? null,
             'quantity'      => $validated['quantity'],
@@ -853,7 +1123,7 @@ class ProductController extends Controller
                 $name         = strtolower(trim($row[0] ?? ''));
                 $categoryName = strtolower(trim($row[1] ?? ''));
                 $brandName    = isset($row[2]) ? strtolower(trim($row[2])) : null;
-                $sku          = trim($row[3] ?? '');
+                // $sku          = trim($row[3] ?? '');
                 $quantity     = (int) ($row[4] ?? 0);
                 $unit        = isset($row[5]) ? strtolower(trim($row[5])) : null; // Assuming unit is at index 5
                 $price        = $row[6] ?? 0;
@@ -911,13 +1181,13 @@ class ProductController extends Controller
                     $product->warranty    = $warranty;
                     $product->expiry_date = $expiry_date;
                     $product->save();
-                    $updatedSKUs[] = $sku;
+                    // $updatedSKUs[] = $sku;
                 } else {
                     Product::create([
                         'name'         => $name,
                         'category_id'  => $category->id,
                         'brand_id'     => $brand?->id,
-                        'SKU'          => $sku,
+                        // 'SKU'          => $sku,
                         'quantity'     => $quantity,
                         'unit_id'      => $unit?->id,
                         'price'        => $price,
@@ -940,15 +1210,15 @@ class ProductController extends Controller
                 return response()->json([
                     "status"       => true,
                     "message"      => $insertedCount > 0
-                        ? "$insertedCount product(s) imported successfully."
-                        : "Existing product(s) updated with additional quantity.",
+                        ? "$insertedCount material(s) imported successfully."
+                        : "Existing material(s) updated with additional quantity.",
                     "updated_skus" => $updatedSKUs,
                     "invalid_skus" => $invalidSKUs,
                 ]);
             } elseif (! empty($invalidSKUs)) {
                 return response()->json([
                     "status"       => false,
-                    "message"      => "No new products imported.",
+                    "message"      => "No new materials imported.",
                     "invalid_skus" => $invalidSKUs,
                 ]);
             } else {

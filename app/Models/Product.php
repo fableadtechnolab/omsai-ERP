@@ -28,9 +28,14 @@ class Product extends Model
         'status',
         'gst_option',
         'product_gst',
+        'is_plan',
+        'plan_period',
+        'plan_duration_days',
+        'start_date',
+        'end_date',
         'created_at',
         'updated_at',
-        'create_by',
+        'created_by',
     ];
 
     protected $appends = ['image_url'];
