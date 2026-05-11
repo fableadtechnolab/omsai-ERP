@@ -476,6 +476,9 @@
 
                         $displayCashAmount = $prefillPendingAmount > 0 ? 0 : $prefillCashAmount;
                         $displayOnlineAmount = $prefillPendingAmount > 0 ? 0 : $prefillOnlineAmount;
+                        $prefillPendingDate = !empty($sales->next_pending_date)
+                            ? \Carbon\Carbon::parse($sales->next_pending_date)->format('Y-m-d')
+                            : '';
                     @endphp
                     <div class="col-lg-3 col-sm-6 col-6">
                         <input type="hidden" name="update_selse_id" id="update_selse_id" value="{{ $update_id }}">
@@ -566,6 +569,7 @@
                             <label>Material Name</label>
                             <div class="mb-2">
                                 <select id="productTypeFilterEdit" class="form-control form-select">
+                                    <option value="all">All (Material + Package)</option>
                                     <option value="0" selected>Material</option>
                                     <option value="1">Package</option>
                                 </select>
@@ -939,6 +943,13 @@ $gstDataForAttribute = '[]';
                                     Completed
                                 </option>
                             </select>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-sm-6 col-6 d-none" id="pending_date_col">
+                        <div class="form-group">
+                            <label>Pending Date</label>
+                            <input type="date" class="form-control" id="pending_date" name="pending_date"
+                                value="{{ $prefillPendingDate }}">
                         </div>
                     </div>
 
@@ -1617,9 +1628,11 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const method = normalizePaymentMethod($('#payment_method').val());
                             const $paymentColumns = $('#payment_details_row > .col-lg-12 > .row').children();
                             const shouldShowPaymentRow = !isQuotation && method !== 'pending';
+                            const shouldShowPendingDate = !isQuotation && method === 'pending';
 
                             $('#payment_method_col').toggle(!isQuotation);
                             $('#payment_status_col').show();
+                            $('#pending_date_col').toggle(shouldShowPendingDate);
                             $('#payment_details_row').toggle(shouldShowPaymentRow);
                             $('#paid_type_col').toggle(shouldShowPaymentRow);
                             $('#bank_container').toggle(shouldShowPaymentRow && (method === 'online' || method === 'cash+online'));
@@ -1635,6 +1648,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#online_amount').prop('disabled', isQuotation || !(method === 'online' || method === 'cash+online'));
                             $('#pending_amount').prop('disabled', true);
                             $('#paid_type').prop('disabled', !shouldShowPaymentRow);
+                            $('#pending_date').prop('disabled', !shouldShowPendingDate);
 
                             $paymentColumns.removeClass('col-lg-3 col-lg-4 col-lg-6 col-lg-12 d-none');
 
@@ -1948,7 +1962,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const optionPlanType = String(getOptionData($(data.element), 'is-plan', '0'));
                             const isAlreadySelected = selectedValues.includes(String(data.id));
 
-                            if (optionPlanType !== selectedPlanType && !isAlreadySelected) {
+                            if ((selectedPlanType === '0' || selectedPlanType === '1') && optionPlanType !== selectedPlanType && !isAlreadySelected) {
                                 return null;
                             }
 
@@ -1979,6 +1993,27 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         }
 
                         let isApplyingPackageLimit = false;
+                        let isApplyingProductTypeFilter = false;
+
+                        function applyProductTypeFilterSelection() {
+                            const selectedPlanType = String($('#productTypeFilterEdit').val() || 'all');
+                            if (selectedPlanType !== '0' && selectedPlanType !== '1') {
+                                return 0;
+                            }
+
+                            const $productSelect = $('.product-select');
+                            const selectedProducts = $productSelect.val() || [];
+                            const filteredProducts = selectedProducts.filter(productId => getPlanTypeByProductId(productId) === selectedPlanType);
+                            const removedCount = selectedProducts.length - filteredProducts.length;
+
+                            if (removedCount > 0) {
+                                isApplyingProductTypeFilter = true;
+                                $productSelect.val(filteredProducts).trigger('change');
+                                isApplyingProductTypeFilter = false;
+                            }
+
+                            return removedCount;
+                        }
 
                         $('.product-select').select2({
                             templateResult: formatProduct,
@@ -1990,7 +2025,16 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                         $('#productTypeFilterEdit').on('change', function() {
                             $('.product-select').select2('close');
+                            const removedCount = applyProductTypeFilterSelection();
                             $('.product-select').trigger('change.select2');
+
+                            if (removedCount > 0) {
+                                Swal.fire({
+                                    icon: 'info',
+                                    title: 'Selection Updated',
+                                    text: 'Previously selected items from another type were removed automatically.'
+                                });
+                            }
                         });
 
                         $('.select2-labour').select2({
@@ -2471,6 +2515,9 @@ $(document).on('input', '.quantity-input', function() {
                         togglePaymentFields(); // Initial call
 
                         $('#payment_method').on('change', function() {
+                            if (normalizePaymentMethod($(this).val()) === 'pending' && !$('#pending_date').val()) {
+                                $('#pending_date').val($('#order_date').val() || '');
+                            }
                             setSelect2Value('#paid_type', '');
                             $('#cash_amount').val('');
                             $('#online_amount').val('');
@@ -2619,6 +2666,19 @@ $('#cash_amount, #online_amount').on('input', function() {
                                         text: 'You can select only one package product.'
                                     });
                                     return;
+                                }
+                            }
+
+                            if (!isApplyingProductTypeFilter) {
+                                const selectedPlanType = String($('#productTypeFilterEdit').val() || 'all');
+                                if (selectedPlanType === '0' || selectedPlanType === '1') {
+                                    const filteredProducts = selectedProducts.filter(productId => getPlanTypeByProductId(productId) === selectedPlanType);
+                                    if (filteredProducts.length !== selectedProducts.length) {
+                                        isApplyingProductTypeFilter = true;
+                                        $(this).val(filteredProducts).trigger('change');
+                                        isApplyingProductTypeFilter = false;
+                                        return;
+                                    }
                                 }
                             }
 
@@ -3024,6 +3084,7 @@ addProductToTable(
                                 shipping: $('#shipping-input').val(),
                                 tds_percentage: $('#tds-percentage-input').val() || 0,
                                 tds_amount: $('#tds-amount-input').val() || 0,
+                                pending_date: $('#pending_date').val() || null,
                                 quotation_status: $('#quotationToggle').is(':checked') ? 'quotation' : 'sales',
                                 labour_item_ids: [],
                                 labour_qtys: [],
@@ -3083,6 +3144,20 @@ addProductToTable(
 
                             const normalizedPaymentMethod = normalizePaymentMethod(formData.payment_method);
                             const paymentAmount = parseMoney(formData.payment_amount);
+                            if (formData.quotation_status !== 'quotation' && normalizedPaymentMethod === 'pending' && !formData.pending_date) {
+                                Swal.fire({
+                                    title: "Error",
+                                    text: "Please select pending date for pending payment.",
+                                    icon: "error",
+                                    confirmButtonText: "OK",
+                                    confirmButtonColor: "#ff9f43"
+                                });
+                                return;
+                            }
+
+                            if (normalizedPaymentMethod !== 'pending') {
+                                formData.pending_date = null;
+                            }
 
                             if (formData.quotation_status !== 'quotation' && ['online', 'cash+online'].includes(normalizedPaymentMethod) && !formData.bank_id) {
                                 Swal.fire({

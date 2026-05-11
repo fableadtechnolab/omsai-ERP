@@ -1046,6 +1046,7 @@
             max-width: 150px;
         }
         /* ===== POS PAYMENT PANEL FIELDS FIX ===== */
+#posPendingDateBox,
 #posPaidTypeBox,
 #cashOnlineBox,
 #bankSelectionBox {
@@ -1053,6 +1054,7 @@
     box-sizing: border-box;
 }
 
+#posPendingDateBox .form-group,
 #posPaidTypeBox .form-group,
 #cashOnlineBox .form-group,
 #bankSelectionBox .form-group {
@@ -1062,6 +1064,7 @@
     margin-bottom: 10px;
 }
 
+#posPendingDateBox .form-group label,
 #posPaidTypeBox .form-group label,
 #cashOnlineBox .form-group label,
 #bankSelectionBox .form-group label {
@@ -1072,6 +1075,7 @@
     width: 100%;
 }
 
+#posPendingDateBox .form-group input,
 #posPaidTypeBox .form-group select,
 #posPaidTypeBox .form-group input,
 #cashOnlineBox .form-group input,
@@ -1173,12 +1177,14 @@
 /* Make the payment panel containers use grid layout */
 .payment_panel #posPaidTypeBox,
 .payment_panel #cashOnlineBox,
+.payment_panel #posPendingDateBox,
 .payment_panel #bankSelectionBox {
     display: block;
     width: 100%;
 }
 
 /* Apply grid to form groups inside payment boxes */
+.payment_panel #posPendingDateBox .form-group,
 .payment_panel #posPaidTypeBox .form-group,
 .payment_panel #cashOnlineBox .form-group,
 .payment_panel #bankSelectionBox .form-group {
@@ -1425,6 +1431,7 @@
 
                 <div class="product-catalog-toolbar">
                     <select id="productTypeFilter" class="form-select product-type-select">
+                        <option value="all">All (Material + Package)</option>
                         <option value="0" selected>Material</option>
                         <option value="1">Package</option>
                     </select>
@@ -1883,6 +1890,13 @@
                                     </li>
 
                                 </ul>
+                                <div id="posPendingDateBox" style="display:none; margin-top:10px;">
+                                    <div class="form-group mb-2">
+                                        <label for="posPendingDate">Pending Date</label>
+                                        <input type="date" class="form-control" id="posPendingDate">
+                                        <span class="error_pendingdate text-danger"></span>
+                                    </div>
+                                </div>
                                 <div id="posPaidTypeBox" style="display:none; margin-top:10px;">
                                     <div class="form-group mb-2">
                                         <label for="posPaidType">Paid Type</label>
@@ -2429,7 +2443,7 @@
             // ----------------------------------------------------------------------
             const stock = parseQuantityValue(product.quantity); // adjust field name if needed
             const categoryId = product.category_id || 0;
-            const isPlan = String(product.is_plan ?? getCurrentProductTypeFilter());
+            const isPlan = String(product.is_plan ?? 0);
             const isPackageProduct = isPackagePlan(isPlan);
             const packageStartDate = normalizeDateInputValue(product.start_date);
             const packageEndDate = normalizeDateInputValue(product.end_date);
@@ -3022,16 +3036,31 @@
                 const total = getCurrentSaleTotal();
                 const $paidType = $("#posPaidType");
 
-                $(".error_bank, .error_paidtype, .error_paidamount").text("");
+                $(".error_bank, .error_paidtype, .error_paidamount, .error_pendingdate").text("");
 
-                if (!selectedPayment || selectedPayment === "pending") {
-                    $("#posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox").slideUp();
+                if (!selectedPayment) {
+                    $("#posPendingDateBox, #posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox").slideUp();
                     $("#posPaidAmount, #posPendingAmount, #posCashOnlineCashAmount, #posCashOnlineOnlineAmount")
                         .val("");
                     $("#posPaidType").val("");
                     return;
                 }
 
+                if (selectedPayment === "pending") {
+                    $("#posPendingDateBox").slideDown();
+                    $("#posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox").slideUp();
+                    $("#posPaidAmount, #posPendingAmount, #posCashOnlineCashAmount, #posCashOnlineOnlineAmount")
+                        .val("");
+                    $("#posPaidType").val("");
+
+                    if (!$("#posPendingDate").val()) {
+                        $("#posPendingDate").val($("#order_date").val() || "");
+                    }
+
+                    return;
+                }
+
+                $("#posPendingDateBox").slideUp();
                 $("#posPaidTypeBox").slideDown();
                 const paidType = $paidType.val();
 
@@ -3128,6 +3157,7 @@
                 const pendingAmount = toAmount($("#posPendingAmount").val());
                 const cashAmount = toAmount($("#posCashOnlineCashAmount").val());
                 const onlineAmount = toAmount($("#posCashOnlineOnlineAmount").val());
+                const pendingDate = ($("#posPendingDate").val() || "").trim();
 
                 return {
                     selectedPayment,
@@ -3135,16 +3165,18 @@
                     paidAmount,
                     pendingAmount,
                     cashAmount,
-                    onlineAmount
+                    onlineAmount,
+                    pendingDate
                 };
             }
 
             function resetPosPaymentUi() {
                 $("#posPaidType").val("");
-                $("#posPaidAmount, #posPendingAmount, #posCashOnlineCashAmount, #posCashOnlineOnlineAmount, #posPaymentRemark")
+                $("#posPaidAmount, #posPendingAmount, #posCashOnlineCashAmount, #posCashOnlineOnlineAmount, #posPaymentRemark, #posPendingDate")
                     .val("");
                 $("#bank_id").val("");
-                $("#posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox").hide();
+                $("#posPendingDateBox, #posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox")
+                    .hide();
             }
 
             window.refreshPosPaymentUi = refreshPosPaymentUi;
@@ -3231,12 +3263,12 @@
                         $("input[name='payment_method']").prop("checked", false);
                         $(".paymentmethod").removeClass("active");
 
-                        if (typeof window.resetPosPaymentUi === "function") {
-                            window.resetPosPaymentUi();
-                        } else {
-                            $("#posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox")
-                                .hide();
-                        }
+                    if (typeof window.resetPosPaymentUi === "function") {
+                        window.resetPosPaymentUi();
+                    } else {
+                        $("#posPendingDateBox, #posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox")
+                            .hide();
+                    }
 
                     } else {
 
@@ -4190,6 +4222,7 @@
                 $(".error_customername, .error_customerphone, .error_peymentmethod, .error_discount, .error_bank, .error_paidtype, .error_paidamount")
                     .text(
                         "");
+                $(".error_pendingdate").text("");
                 $(".total-value .error_total").remove();
 
                 // Get form values
@@ -4266,6 +4299,14 @@
                                 "Cash + Online total cannot exceed total amount.");
                             isValid = false;
                         }
+                    }
+                }
+
+                if (quotationStatus !== 'quotation' && selectedPayment === "pending") {
+                    const pendingDate = (posPaymentMeta?.pendingDate || '').trim();
+                    if (!pendingDate) {
+                        $(".error_pendingdate").text("Please select pending date.");
+                        isValid = false;
                     }
                 }
 
@@ -4420,8 +4461,11 @@
                     orderData.payment_method = selectedPayment;
                     orderData.bank_id = bank_id;
                     orderData.payment_amount = posPaymentMeta ? posPaymentMeta.paidAmount : 0;
-                    orderData.pending_amount = posPaymentMeta ? posPaymentMeta.pendingAmount : total;
+                    orderData.pending_amount = selectedPayment === "pending"
+                        ? total
+                        : (posPaymentMeta ? posPaymentMeta.pendingAmount : total);
                     orderData.payment_remarks = paymentRemarks;
+                    orderData.pending_date = (selectedPayment === "pending" && posPaymentMeta) ? posPaymentMeta.pendingDate : null;
 
                     if (selectedPayment === "cash") {
                         orderData.paid_type = (posPaymentMeta && posPaymentMeta.paidType === "partially") ?
@@ -4539,19 +4583,51 @@
             const $productCatalogContainer = $('#productCatalogContainer');
             let catalogSearchDebounceTimer = null;
 
+            function pruneSelectedItemsByType(selectedType) {
+                if (selectedType !== '0' && selectedType !== '1') {
+                    return 0;
+                }
+
+                const removedItemIds = [];
+                selectedItems.forEach(function(item, itemId) {
+                    if (String(item?.is_plan ?? '0') !== selectedType) {
+                        removedItemIds.push(itemId);
+                    }
+                });
+
+                if (!removedItemIds.length) {
+                    return 0;
+                }
+
+                removedItemIds.forEach(function(itemId) {
+                    const item = selectedItems.get(itemId);
+                    if (item) {
+                        $(".productset[data-id='" + item.productId + "'] .check-product i").removeClass("selected");
+                    }
+                    selectedItems.delete(itemId);
+                });
+
+                updateTotalItems();
+                return removedItemIds.length;
+            }
+
             function loadCatalogProducts() {
                 const selectedType = String($productTypeFilter.val() || '0');
                 const searchTerm = ($productCatalogSearch.val() || '').trim();
+                const requestData = {
+                    search: searchTerm,
+                    selectedSubAdminId: selectedSubAdminId
+                };
+
+                if (selectedType === '0' || selectedType === '1') {
+                    requestData.is_plan = selectedType;
+                }
 
                 $.ajax({
                     url: "/api/getProductsByCategory/0",
                     type: "GET",
                     dataType: "json",
-                    data: {
-                        is_plan: selectedType,
-                        search: searchTerm,
-                        selectedSubAdminId: selectedSubAdminId
-                    },
+                    data: requestData,
                     headers: {
                         "Authorization": "Bearer " + authToken,
                         "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr('content')
@@ -4574,10 +4650,12 @@
 
             function renderCatalogProducts(products, currencySymbol, currencyPosition) {
                 var productsHtml = '';
+                const selectedType = String($productTypeFilter.val() || '0');
+                const emptyLabel = selectedType === '1' ? 'package' : (selectedType === '0' ? 'material' : 'product');
 
                 if (products.length === 0) {
                     productsHtml =
-                        '<div class="col-12"><p>No products found for the selected type. <a href="{{ url('add-product') }}">Add Product</a></p></div>';
+                        `<div class="col-12"><p>No ${emptyLabel}s found for the selected filter. <a href="{{ url('add-product') }}">Add Product</a></p></div>`;
                 } else {
                     products.forEach(function(product) {
                         let productImage =
@@ -4647,7 +4725,7 @@
                     <div class="productset flex-fill text-center ${disabledClass}"
                          data-id="${product.id}"
                          data-stock="${product.quantity}"
-                         data-is-plan="${product.is_plan ?? getCurrentProductTypeFilter()}"
+                         data-is-plan="${product.is_plan ?? 0}"
                          data-start-date="${normalizeDateInputValue(product.start_date)}"
                          data-end-date="${normalizeDateInputValue(product.end_date)}"
                          data-gst-option="${gstOption}"
@@ -4681,6 +4759,15 @@
             }
 
             $productTypeFilter.on('change', function() {
+                const selectedType = String($(this).val() || '0');
+                const removedCount = pruneSelectedItemsByType(selectedType);
+                if (removedCount > 0) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Selection Updated',
+                        text: 'Previously selected items from another type were removed automatically.'
+                    });
+                }
                 loadCatalogProducts();
             });
 
@@ -4858,7 +4945,7 @@
                                         data-price="${product.price}"
                                         data-image="${product.image}"
                                         data-stock="${product.quantity ?? product.stock ?? product.current_stock ?? product.available_qty ?? 0}"
-                                        data-is-plan="${product.is_plan ?? getCurrentProductTypeFilter()}"
+                                        data-is-plan="${product.is_plan ?? 0}"
                                         data-start-date="${normalizeDateInputValue(product.start_date)}"
                                         data-end-date="${normalizeDateInputValue(product.end_date)}"
                                         data-category="${product.category_id ?? 0}"
@@ -4898,7 +4985,7 @@
                 const productPrice = $btn.data("price");
                 const productImage = $btn.data("image");
                 const productStock = parseQuantityValue($btn.data("stock"));
-                const isPlan = String($btn.data("is-plan") ?? getCurrentProductTypeFilter());
+                const isPlan = String($btn.data("is-plan") ?? 0);
                 const isPackageProduct = isPackagePlan(isPlan);
                 const packageStartDate = normalizeDateInputValue($btn.data("start-date"));
                 const packageEndDate = normalizeDateInputValue($btn.data("end-date"));
@@ -4994,7 +5081,7 @@
                     if (typeof window.resetPosPaymentUi === "function") {
                         window.resetPosPaymentUi();
                     } else {
-                        $('#posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox').hide();
+                        $('#posPendingDateBox, #posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox').hide();
                     }
                     $('.setvaluecash').hide();
                 } else {

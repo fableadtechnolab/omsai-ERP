@@ -2473,3 +2473,4 @@
 [2026-04-28 10:28:13] local.INFO: Order email skipped for order #6: send_mail is off for branch 1.  
 [2026-05-11 12:43:21] local.ERROR: Order placement error: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'staff_id' in 'field list' (Connection: mysql, SQL: insert into `orders` (`order_number`, `user_id`, `staff_id`, `payment_method`, `discount`, `tax_id`, `gst_option`, `total_amount`, `remaining_amount`, `payment_status`, `quotation_status`, `shipping`, `tds_percentage`, `tds_amount`, `remarks`, `branch_id`, `created_by`, `created_at`, `updated_at`) values (2026051100022, 3, 10, pending, 0, ?, with_gst, 413, 413, pending, sales, 0, 0, 0, ?, 1, 1, 2026-05-11 12:43:21, 2026-05-11 12:43:21))  
 [2026-05-11 12:43:59] local.INFO: Order email skipped for order #2026051100022: send_mail is off for branch 1.  
+[2026-05-11 14:00:55] local.INFO: Order email skipped for order #2026051100023: send_mail is off for branch 1.  

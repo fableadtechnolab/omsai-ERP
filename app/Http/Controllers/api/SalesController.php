@@ -797,6 +797,7 @@ class SalesController extends Controller
             'customer_username' => 'nullable|string|max:255',
             'customer_address' => 'nullable|string|max:500',
             'order_date' => 'nullable|date',
+            'pending_date' => 'nullable|date',
             'customer_email' => 'nullable|email|max:255',
             'staff_id' => [
                 'nullable',
@@ -968,6 +969,14 @@ class SalesController extends Controller
 
             $paymentMethod = $isQuotation ? 'pending' : $normalizedPaymentMethod;
 
+            if (!$isQuotation && $paymentMethod === 'pending' && !$request->filled('pending_date')) {
+                DB::rollBack();
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Pending date is required for pay later orders.',
+                ], 422);
+            }
+
             $paidTypeRaw = strtolower((string) ($request->paid_type ?? $request->online_type ?? $request->cash_online_type ?? ''));
             $isPartiallyPaid = str_contains($paidTypeRaw, 'partially');
 
@@ -1019,6 +1028,9 @@ class SalesController extends Controller
                         $indiaNow->second
                     )
                 : $indiaNow->copy();
+            $nextPendingDate = (!$isQuotation && $paymentMethod === 'pending' && $request->filled('pending_date'))
+                ? Carbon::parse($request->pending_date)->format('Y-m-d')
+                : null;
 
             $financialYearNumberingEnabled = $this->isFinancialYearOrderNumberingEnabled((int) $branchIdToUse);
 
@@ -1060,6 +1072,7 @@ class SalesController extends Controller
                 'shipping'         => $request->shipping ?? 0,
                 'tds_percentage'   => $tdsPercentage,
                 'tds_amount'       => $tdsAmount,
+                'next_pending_date' => $nextPendingDate,
                 'remarks'          => $request->remarks,
                 'branch_id'        => $branchIdToUse,
                 'created_by'       => $userData->id,
@@ -2079,6 +2092,7 @@ public function update_sale(Request $request)
                 }),
         ],
         'order_date'     => 'nullable|date',
+        'pending_date'   => 'nullable|date',
         'product_ids'    => 'required|array',
         'product_ids.*'  => 'exists:products,id',
         'quantities'     => 'required|array',
@@ -2307,6 +2321,19 @@ public function update_sale(Request $request)
         };
 
         $paymentMethodForOrder = $isQuotationOrder ? 'pending' : $normalizedPaymentMethod;
+
+        if (
+            !$isQuotationOrder &&
+            $paymentMethodForOrder === 'pending' &&
+            !$request->filled('pending_date') &&
+            empty($order->next_pending_date)
+        ) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Pending date is required for pending payment.',
+            ], 422);
+        }
         $paidType = strtolower(trim((string) ($request->paid_type ?? '')));
         $cashAmountInput = max(0, (float) ($request->cash_amount ?? 0));
         $onlineAmountInput = max(0, (float) ($request->online_amount ?? 0));
@@ -2388,6 +2415,12 @@ public function update_sale(Request $request)
         $storedPaymentMethod = $isQuotationOrder
             ? 'pending'
             : ($additionalPaidAmount > 0 ? $paymentMethodForOrder : ($remainingAmount > 0 ? 'pending' : $order->payment_method));
+        $nextPendingDate = null;
+        if (!$isQuotationOrder && $paymentMethodForOrder === 'pending') {
+            $nextPendingDate = $request->filled('pending_date')
+                ? Carbon::parse($request->pending_date)->format('Y-m-d')
+                : $order->next_pending_date;
+        }
 
         $order->update([
             'user_id' => $resolvedCustomerId,
@@ -2410,6 +2443,7 @@ public function update_sale(Request $request)
             'shipping'         => $request->shipping ?? 0,
             'tds_percentage'   => $tdsPercentage,
             'tds_amount'       => $tdsAmount,
+            'next_pending_date' => $nextPendingDate,
             'remarks'          => $request->remarks ?? $order->remarks,
             'created_at'       => $orderCreatedAt,
         ]);
@@ -4079,5 +4113,3 @@ if ($setting && $setting->invoice_size === 'small') {
         ];
     }
 }
-
-
