@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Product List')
+@section('title', 'Material List')
 
 @section('content')
     <style>
@@ -48,6 +48,12 @@
             overflow-wrap: anywhere !important;
             vertical-align: middle;
             padding: 10px 8px !important;
+        }
+
+        /* Hide SKU column without changing table data flow */
+        table.datanew thead th:nth-child(3),
+        table.datanew tbody td:nth-child(3) {
+            display: none !important;
         }
 
         /* Keep short-value columns compact so extra blank gaps are reduced */
@@ -213,9 +219,9 @@
             min-width: 220px;
             max-width: 260px;
         }
- .product-toolbar-filters .form-group {
-            flex: 0 0 180px;
- }
+        .product-toolbar-filters .form-group {
+                    flex: 0 0 180px;
+        }
         /* .product-toolbar-filters .form-group,
         .product-toolbar-filters .category-width {
             flex: 1 1 200px;
@@ -598,7 +604,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>All Products</h4>
+                <h4>All Materials</h4>
                 <!--<h6>Manage your products</h6>-->
             </div>
             <div class="page-btn">
@@ -606,7 +612,7 @@
                     <a href="{{ route('product.add') }}" class="btn btn-sm btn-added"><img
                             src="{{ env('ImagePath') . '/admin/assets/img/icons/plus.svg' }}" alt="img"
                             class="me-1">New
-                        Product</a>
+                        Materials</a>
                 @endif
             </div>
         </div>
@@ -666,7 +672,7 @@
                     <table class="table  datanew">
                         <thead>
                             <tr>
-                                <th>Product Name</th>
+                                <th>Materials Name</th>
                                 <th class="details-column">Details</th>
                                 <th>SKU</th>
                                 <th>Category </th>

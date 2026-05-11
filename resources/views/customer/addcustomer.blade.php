@@ -65,6 +65,14 @@
                                 <div class="text-danger error-customer_name"></div>
                             </div>
                         </div>
+                        <div class="col-lg-3 col-sm-6 col-6">
+                            <div class="form-group">
+                                <label>Username <span class="text-danger">*</span></label>
+                                <input type="text" name="username" maxlength="50" id="username"
+                                    class="form-control">
+                                <div class="text-danger error-username"></div>
+                            </div>
+                        </div>
                         <!-- Company Name -->
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
@@ -145,7 +153,7 @@
 
 
                         <!-- Address -->
-                        <div class="col-lg-4 col-sm-6 col-12">
+                        <div class="col-lg-3 col-sm-6 col-12">
                             <div class="form-group">
                                 <label>Address</label>
                                 <textarea name="address" id="address" class="form-control"></textarea>
@@ -154,7 +162,7 @@
                         </div>
 
                         <!-- Avatar Upload -->
-                        <div class="col-lg-5 col-sm-6 col-12">
+                        <div class="col-lg-3 col-sm-6 col-12">
                             <div class="form-group">
                                 <label>Photo</label>
                                 <div class="image-upload">
@@ -199,6 +207,14 @@
                 if (value.length > 80) {
                     $(this).val(value.substring(0, 80));
                 }
+            });
+
+            $("#username").on("input", function() {
+                let value = $(this).val().replace(/\s+/g, '');
+                if (value.length > 50) {
+                    value = value.substring(0, 50);
+                }
+                $(this).val(value);
             });
 
             $("#phone").on("input", function() {
@@ -330,7 +346,7 @@
 
                 this.value = this.value.replace(/[^0-9]/g, '').substring(0, 3);
 
-            }); 
+            });
             // Handle form submission
             $("#customerForm").submit(function(e) {
                 e.preventDefault(); // Prevent default form submission

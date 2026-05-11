@@ -125,6 +125,9 @@ Route::middleware(['auth:web', 'auto.permission'])->group(function () {
     Route::get('/products', [ProductController::class, 'product_list'])->name('product.list');
     Route::get('/add-product', [ProductController::class, 'add_product'])->name('product.add');
     Route::get('/edit-product/{id}', [ProductController::class, 'edit_product'])->name('product.edit');
+    Route::get('/plans', [ProductController::class, 'plan_list'])->name('plans.list');
+    Route::get('/add-plan', [ProductController::class, 'add_plan'])->name('plans.add');
+    Route::get('/edit-plan/{id}', [ProductController::class, 'edit_plan'])->name('plans.edit');
     // Route::get('/product-detail', [ProductController::class, 'product_detail'])->name('product.detail');
     Route::get('/product-detail/{id}', [ProductController::class, 'product_detail'])->name('product.detail');
     Route::get('/import-product', [ProductController::class, 'product_import'])->name('product.import');

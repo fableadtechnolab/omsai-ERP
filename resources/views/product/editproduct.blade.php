@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Product Edit')
+@section('title', 'Materials Edit')
 
 @section('content')
     <style>
@@ -51,7 +51,7 @@
         </div> --}}
         <div class="page-header ">
             <div class="page-title">
-                <h4>Edit Product</h4>
+                <h4>Edit Materials</h4>
             </div>
              <div class="back-button">
                 <a href="{{ route('product.list') }}" class="btn back-button"> <i class="fa-solid fa-arrow-left"></i> Back</a></br>
@@ -66,7 +66,7 @@
                     <div class="row">
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
-                                <label class="form-label-icon"><i class="fa-solid fa-box"></i> Product Name <span class="required">*</span></label>
+                                <label class="form-label-icon"><i class="fa-solid fa-box"></i> Materials Name <span class="required">*</span></label>
                                 <input type="text" name="name" id="name">
                                 <span class="error_name text-danger"></span>
                             </div>
@@ -94,18 +94,18 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-3 col-sm-6 col-6">
+                        {{-- <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label class="form-label-icon"><i class="fa-solid fa-barcode"></i> SKU</label>
                                 <input type="number" name="SKU" id="SKU" class="form-control" step="1"
                                     min="0">
                                 <span class="error_SKU text-danger"></span>
                             </div>
-                        </div>
+                        </div> --}}
 
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
-                                <label class="form-label-icon"><i class="fa-solid fa-hashtag"></i> HSN Code</label>
+                                <label class="form-label-icon"><i class="fa-solid fa-hashtag"></i> HSN Code<span class="required">*</span></label>
                                 <input type="text" class="form-control" name="hsn_code" id="hsn_code">
                                 <span class="error_hsn_code text-danger"></span>
                             </div>
@@ -220,7 +220,7 @@
 
                         <div class="col-lg-6 col-sm-6 col-12">
                             <div class="form-group">
-                                <label class="form-label-icon"><i class="fa-solid fa-image"></i> Product Image</label>
+                                <label class="form-label-icon"><i class="fa-solid fa-image"></i> Materials Image</label>
                                 <div class="image-upload">
                                     <input type="file" name="images[]" id="images" accept="image/*" multiple>
                                     <div class="image-uploads">
@@ -373,7 +373,7 @@
                                     imageContainer.remove();
                                     Swal.fire({
                                         title: "Deleted!",
-                                        text: "Product image removed successfully!",
+                                        text: "Material image removed successfully!",
                                         icon: "success",
                                         confirmButtonColor: "#ff9f43"
                                     }).then(() => {
@@ -440,7 +440,7 @@
                             if (response.status) {
                                 Swal.fire({
                                     title: "Success!",
-                                    text: "Product updated successfully!",
+                                    text: "Material updated successfully!",
                                     icon: "success",
                                     confirmButtonText: "OK",
                                     confirmButtonColor: "#ff9f43" // your custom color
@@ -578,7 +578,7 @@
                     allowClear: true
                 });
                 $('#product_type_id').select2({
-                    placeholder: "Select or Add Product Type",
+                    placeholder: "Select or Add Materials Type",
                     tags: true,
                     width: '100%',
                     allowClear: true
@@ -599,7 +599,7 @@
                     },
                     success: function(response) {
                         if (!response.status) {
-                            alert("Product not found!");
+                            alert("Materials not found!");
                             return;
                         }
 
@@ -611,7 +611,7 @@
                         $('#product_id').val(product.id);
                         $('#expiry_date').val(product.expiry_date);
                         $('#name').val(product.name);
-                        $('#SKU').val(product.SKU);
+                        // $('#SKU').val(product.SKU);
                         $('#hsn_code').val(product.hsn_code);
                         $('#quantity').val(product.quantity);
                         $('#price').val(product.price);

@@ -1,12 +1,12 @@
 @extends('layout.app')
 
-@section('title', 'Import Product')
+@section('title', 'Import Material')
 
 @section('content')
 <div class="content">
     <div class="page-header">
         <div class="page-title">
-            <h4>Import Products</h4>
+            <h4>Import Materials</h4>
         </div>
     </div>
 
@@ -21,7 +21,7 @@
                     <!-- <h6>Full details of a product</h6> -->
                 </div>
                 <div class="page-btn">
-                    <a href="{{ env('ImagePath').'admin/assets/csvfile/Productimportfile.csv' }}" class="btn btn-submit w-100" download>Download Sample File</a>
+                    <a href="{{ env('ImagePath').'admin/assets/csvfile/Materialimportfile.csv' }}" class="btn btn-submit w-100" download>Download Sample File</a>
                 </div>
             </div>
 
@@ -65,23 +65,23 @@
                             <div class="productdetails productdetailnew mb-3">
                                 <ul class="product-bar">
                                     <li>
-                                        <h4>Product Name</h4>
+                                        <h4>Material Name</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
                                     </li>
                                     <li>
                                         <h4>Category</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
                                     </li>
-                                    <li>
+                                    {{-- <li>
                                         <h4>SKU Code</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
-                                    </li>
+                                    </li> --}}
                                     <li>
-                                        <h4>Product Price</h4>
+                                        <h4>Material Price</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
                                     </li>
                                     <li>
-                                        <h4>Product Quantity</h4>
+                                        <h4>Materials Quantity</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
                                     </li>
                                      <li>
@@ -89,11 +89,11 @@
                                         <h6 class="manitorygreen">This Field is required</h6>
                                     </li>
                                     <li>
-                                        <h4>Product Status</h4>
+                                        <h4>Materials Status</h4>
                                         <h6 class="manitorygreen">This Field is required<br>active or inactive</h6>
                                     </li>
                                     <li>
-                                        <h4>Product Availability</h4>
+                                        <h4>Materials Availability</h4>
                                         <h6 class="manitorygreen">This Field is required<br>in_stock or out_stock</h6>
                                     </li>
                                     <li>
@@ -157,7 +157,7 @@
 
                         // Add updated SKUs if any
                         if (response.updated_skus && response.updated_skus.length > 0) {
-                            messageParts.push(`Existing products updated with additional quantity:<br><strong>${response.updated_skus.join(', ')}</strong>`);
+                            messageParts.push(`Existing materials updated with additional quantity:<br><strong>${response.updated_skus.join(', ')}</strong>`);
                         }
 
                         Swal.fire({
@@ -174,10 +174,10 @@
                         // ❌ Show error message for invalid SKUs
                         let message = response.message;
 
-                        if (response.invalid_skus && response.invalid_skus.length > 0) {
-                            message += `<br><strong>Invalid Format SKUs:</strong> ${response.invalid_skus.join(', ')}<br>
-            <strong>SKU must be numeric only.</strong>`;
-                        }
+            //             if (response.invalid_skus && response.invalid_skus.length > 0) {
+            //                 message += `<br><strong>Invalid Format SKUs:</strong> ${response.invalid_skus.join(', ')}<br>
+            // <strong>SKU must be numeric only.</strong>`;
+            //             }
 
                         Swal.fire({
                             icon: 'error',

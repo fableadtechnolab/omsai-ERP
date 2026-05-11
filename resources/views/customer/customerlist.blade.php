@@ -104,7 +104,7 @@
 
             /* Hide the Details toggle column on desktop */
             table.datanew thead th.details-column,
-            table.datanew tbody td:nth-child(9) {
+            table.datanew tbody td:nth-child(10) {
                 display: none !important;
             }
         }
@@ -124,7 +124,7 @@
             }
 
             table.datanew thead th.details-column,
-            table.datanew tbody td:nth-child(9) {
+            table.datanew tbody td:nth-child(10) {
                 display: table-cell !important;
                 /* text-align: center; */
                 vertical-align: middle;
@@ -215,7 +215,7 @@
             }
 
             table.datanew thead th.details-column,
-            table.datanew tbody td:nth-child(9) {
+            table.datanew tbody td:nth-child(10) {
                 display: table-cell !important;
                 width: 60px !important;
                 min-width: 60px !important;
@@ -447,6 +447,7 @@
                         <thead>
                             <tr>
                                 <th>Customer Name</th>
+                                <th>Username</th>
                                 <th>Email</th>
                                 <th>Phone</th>
                                 <th>GST Number</th>
@@ -979,6 +980,7 @@ $(document).ready(function() {
                                 </div>
                                 <div class="collapse mt-2 d-lg-none" id="details-${customer.id}">
                                     <div class="collapse-details">
+                                        <div class="detail-item"><span class="detail-label">Username:</span><span class="detail-value">${customer.username || 'N/A'}</span></div>
                                         <div class="detail-item"><span class="detail-label">Email:</span><span class="detail-value email-value">${customer.email || 'N/A'}</span></div>
                                         <div class="detail-item"><span class="detail-label">Phone:</span><span class="detail-value">${customer.phone || 'N/A'}</span></div>
                                         <div class="detail-item"><span class="detail-label">Country:</span><span class="detail-value">${customer.country || 'N/A'}</span></div>
@@ -992,6 +994,7 @@ $(document).ready(function() {
 
                         tableBody.push([
                             firstColumn,
+                            customer.username || 'N/A',
                             customer.email || 'N/A',
                             customer.phone || 'N/A',
                             customer.gst_number || 'N/A',
@@ -1019,14 +1022,14 @@ $(document).ready(function() {
                     $('.pagination-controls').show();
                 } else {
                     table.clear().draw();
-                    $(".datanew tbody").html('<tr><td colspan="9">No customers found</td></tr>');
+                    $(".datanew tbody").html('<tr><td colspan="10">No customers found</td></tr>');
                     $('.pagination-controls').hide();
                 }
             },
             error: function(xhr) {
                 console.error("Error fetching customers:", xhr);
                 table.clear().draw();
-                $(".datanew tbody").html('<tr><td colspan="9">Error loading customer data</td></tr>');
+                $(".datanew tbody").html('<tr><td colspan="10">Error loading customer data</td></tr>');
                 $('.pagination-controls').hide();
             }
         });
