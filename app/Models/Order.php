@@ -28,6 +28,7 @@ class Order extends Model
         'payment_status',
         'delivery_status',
         'payment_method',
+        'next_pending_date',
         'order_invoice',
         'quotation_status',
         'approved_status',
@@ -41,6 +42,7 @@ class Order extends Model
         'tax_id' => 'array',
         'tds_percentage' => 'decimal:2',
         'tds_amount' => 'decimal:2',
+        'next_pending_date' => 'date',
     ];
 
     public function order_items()
