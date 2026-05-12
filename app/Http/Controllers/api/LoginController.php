@@ -273,10 +273,12 @@ class LoginController extends Controller
 
         $this->createLoginNotification($user);
 
+        $attendanceMessage = null;
+
         if ($user->role === 'staff') {
-            $attendanceResponse = $this->handleStaffAttendance($user, $force, $token, $formattedPermissions, $loginMethod);
-            if ($attendanceResponse) {
-                return $attendanceResponse;
+            [$earlyReturn, $attendanceMessage] = $this->handleStaffAttendance($user, $force, $token, $formattedPermissions, $loginMethod);
+            if ($earlyReturn) {
+                return $earlyReturn;
             }
 
             $redirect = route('auth.profile');
@@ -290,6 +292,7 @@ class LoginController extends Controller
             'permissions' => $formattedPermissions,
             'showAppointments' => ($user->role !== 'staff'),
             'login_method' => $loginMethod,
+            'attendance_message' => $attendanceMessage,
         ]);
     }
 
@@ -321,67 +324,84 @@ class LoginController extends Controller
         string $token,
         array $formattedPermissions,
         string $loginMethod
-    ) {
-        $today = now('Asia/Kolkata')->format('Y-m-d');
-        $currentTime = now('Asia/Kolkata')->format('H:i:s');
+    ): array {
+        $now         = now('Asia/Kolkata');
+        $today       = $now->format('Y-m-d');
+        $currentTime = $now->format('H:i:s');
+        $dayOfWeek   = (int) $now->format('N'); // 7 = Sunday
 
-        $settings = Setting::where('branch_id', $user->branch_id)->first();
-        $graceTime = $settings->grace_period ?? null;
-
-        $status = 'P';
-        if ($graceTime && $currentTime > $graceTime) {
-            $status = 'H';
+        // ── Skip attendance marking on Sundays ──────────────────────
+        if ($dayOfWeek === 7) {
+            return [null, null];
         }
+
+        // ── Determine status: P before 10:00 AM, HP after ──────────
+        $cutoff = '10:00:00';
+        $status = $currentTime <= $cutoff ? 'P' : 'HP';
 
         $attendance = Attendance::where('user_id', $user->id)
             ->where('date', $today)
             ->first();
 
+        // Already checked in and NOT yet checked out → block re-login
         if ($attendance && empty($attendance->check_out_time)) {
-            return response()->json([
-                'status' => false,
-                'message' => 'You are already logged in today. Please logout before logging in again.',
-            ], 400);
+            return [
+                response()->json([
+                    'status'  => false,
+                    'message' => 'You are already logged in today. Please logout before logging in again.',
+                ], 400),
+                null,
+            ];
         }
 
+        // Already did a full check-in/out cycle today → warn (non-face logins)
         if ($attendance && !empty($attendance->check_in_time) && !empty($attendance->check_out_time) && !$force) {
-            return response()->json([
-                'status' => true,
-                'warning' => true,
-                'message' => 'You have already checked in and checked out once today. Do you still want to log in again?',
-                'user' => $user,
-                'token' => $token,
-                'redirect' => route('auth.profile'),
-                'permissions' => $formattedPermissions,
-                'showAppointments' => false,
-                'login_method' => $loginMethod,
-            ]);
+            return [
+                response()->json([
+                    'status'           => true,
+                    'warning'          => true,
+                    'message'          => 'You have already checked in and checked out once today. Do you still want to log in again?',
+                    'user'             => $user,
+                    'token'            => $token,
+                    'redirect'         => route('auth.profile'),
+                    'permissions'      => $formattedPermissions,
+                    'showAppointments' => false,
+                    'login_method'     => $loginMethod,
+                ]),
+                null,
+            ];
         }
+
+        // ── Record attendance ───────────────────────────────────────
+        $attendanceMessage = null;
 
         LogAttendance::create([
-            'user_id' => $user->id,
-            'check_date' => $today,
-            'check_in' => $currentTime,
-            'checkout_out' => null,
-            'branch_id' => $user->branch_id ?? '0',
+            'user_id'     => $user->id,
+            'check_date'  => $today,
+            'check_in'    => $currentTime,
+            'checkout_out'=> null,
+            'branch_id'   => $user->branch_id ?? '0',
         ]);
 
         if (!$attendance) {
             Attendance::create([
-                'user_id' => $user->id,
-                'branch_id' => $user->branch_id ?? '0',
-                'date' => $today,
-                'check_in_time' => $currentTime,
+                'user_id'        => $user->id,
+                'branch_id'      => $user->branch_id ?? '0',
+                'date'           => $today,
+                'check_in_time'  => $currentTime,
                 'check_out_time' => null,
-                'status' => $status,
+                'status'         => $status,
             ]);
+
+            $statusLabel = $status === 'P' ? 'Present' : 'Half Day Present';
+            $attendanceMessage = "✅ Welcome, {$user->name}! Attendance marked as {$statusLabel} for today.";
         } else {
-            $attendance->update([
-                'check_out_time' => null,
-            ]);
+            // Re-login after full cycle (force=true)
+            $attendance->update(['check_out_time' => null]);
+            $attendanceMessage = "✅ Welcome back, {$user->name}! Logged in again for today.";
         }
 
-        return null;
+        return [null, $attendanceMessage];
     }
 
     protected function logFaceAttempt(

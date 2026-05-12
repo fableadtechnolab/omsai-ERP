@@ -289,7 +289,25 @@
 
                         setTimeout(function() {
                             modal.close();
-                            persistLoginContext(response);
+
+                            // Show attendance message if present, then redirect
+                            if (response.attendance_message) {
+                                Swal.fire({
+                                    toast: true,
+                                    position: 'top',
+                                    icon: 'success',
+                                    title: response.attendance_message,
+                                    showConfirmButton: false,
+                                    timer: 3000,
+                                    timerProgressBar: true,
+                                    didOpen: () => {
+                                        // Redirect after a brief moment so the toast is visible
+                                        setTimeout(() => persistLoginContext(response), 1500);
+                                    }
+                                });
+                            } else {
+                                persistLoginContext(response);
+                            }
                         }, 800);
                     }
                 });
