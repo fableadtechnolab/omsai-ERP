@@ -1215,7 +1215,7 @@
                     <table class="table datanew" id="order-table" style="width: 100%;">
                         <thead>
                             <tr>
-                                <th>Order Number</th>
+                                <th>Material Out Number</th>
                                 <th class="">Details</th>
                                 <th>Date</th>
                                 <th>Customer Name</th>
@@ -1785,7 +1785,7 @@
             // Add header row
             const headerHtml = `
                 <div class="mobile-order-header-row">
-                    <div class="mobile-order-header-cell">Order Number</div>
+                    <div class="mobile-order-header-cell">Material Out Number</div>
                     <div class="mobile-order-header-cell">Details</div>
                 </div>
             `;

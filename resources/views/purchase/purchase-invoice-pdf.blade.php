@@ -409,11 +409,11 @@
                 Details:</strong>
             <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
                 <tr>
-                    <td style="padding: 0 0 5px 0;">Purchase Bill No :</td>
+                    <td style="padding: 0 0 5px 0;">Material In Bill No :</td>
                     <td style="text-align: right; padding: 0 0 5px 0;">{{ $invoice->bill_no ?? '-' }}</td>
                 </tr>
                 <tr>
-                    <td style="padding: 0 0 5px 0;">Purchase Date :</td>
+                    <td style="padding: 0 0 5px 0;">Material In Date :</td>
                     <td style="text-align: right; padding: 0 0 5px 0;">
                         {{ !empty($invoice->purchase_date) ? date('d-m-Y', strtotime($invoice->purchase_date)) : '-' }}
                     </td>
@@ -814,7 +814,7 @@
                                 <strong class="footer-box-title">Totals:</strong>
                                 <table class="totals-details-table">
                                     <tr>
-                                        <td>Total Material In Amount :</td>
+                                        <td>Total Material Amount :</td>
                                         <td>
                                             {{ $subtotalFormatted }}
                                         </td>

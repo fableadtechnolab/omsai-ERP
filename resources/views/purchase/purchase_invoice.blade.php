@@ -513,7 +513,7 @@
                             <div class="total-order w-100 max-widthauto m-auto mb-4">
                                 <ul>
                                     <li>
-                                        <h4>Total Material In Amount</h4>
+                                        <h4>Total Material Amount</h4>
                                         <h5>{{ $currencySymbol }}{{ number_format($subtotal, 2) }}</h5>
                                     </li>
                                      @if ($hasGST)
