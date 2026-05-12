@@ -12,6 +12,8 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        'auth/face-login',
+        'set-subadmin-session',
+        'clear-subadmin-session',
     ];
 }
