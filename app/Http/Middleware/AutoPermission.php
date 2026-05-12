@@ -46,6 +46,12 @@ class AutoPermission
                 ->first();
         };
 
+        $getModuleIdByName = static function (string $moduleName) {
+            return DB::table('modules')
+                ->whereRaw('LOWER(module) = ?', [strtolower($moduleName)])
+                ->value('id');
+        };
+
         // Profit & Loss report should be accessible with either Sales (2) OR Purchase (3) view permission.
         if (in_array($normalizedRouteName, [
             'profit-loss-report.index',
@@ -121,6 +127,7 @@ class AutoPermission
 
         $moduleIdMap = [
             'product' => 1,
+            'plans' => null,
             'category' => 6,
             'brand' => 6,
             'unit' => 6,
@@ -159,6 +166,12 @@ class AutoPermission
         ];
 
         $moduleId = $routeNameModuleMap[$normalizedRouteName] ?? ($moduleIdMap[$module] ?? null);
+
+        // Packages pages currently use both `packages.*` and legacy `plans.*` route names.
+        // Resolve the module dynamically so staff permissions work for either route prefix.
+        if (!$moduleId && in_array($module, ['packages', 'plans'], true)) {
+            $moduleId = $getModuleIdByName('Packages');
+        }
 
         if (!$moduleId) {
             return redirect()->route('auth.profile')

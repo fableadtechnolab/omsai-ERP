@@ -557,6 +557,230 @@
             clear: both;
         }
     }
+
+    /* Package Tables Styles */
+    .package-tables-section {
+        margin: 25px 0;
+    }
+
+    .package-summary-row {
+        margin-bottom: 18px;
+    }
+
+    .package-summary-row .summary-col {
+        display: flex;
+    }
+
+    .package-summary-card {
+        width: 100%;
+        border-radius: 8px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .package-summary-card.active-card {
+        background: #1f2d5c;
+    }
+
+    .package-summary-card.expired-card {
+        background: #19bfd3;
+    }
+
+    .package-summary-content h4 {
+        margin: 0 0 4px;
+        font-size: 28px;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .package-summary-content h5 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.95);
+    }
+
+    .package-summary-icon i {
+        width: 34px;
+        height: 34px;
+        color: #fff;
+    }
+
+    .package-table-card {
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        border: 1px solid #e3e6f0;
+        height: 100%;
+    }
+
+    .package-table-header {
+        padding: 15px 20px;
+        border-bottom: 1px solid #e3e6f0;
+        background: #f8f9fc;
+    }
+
+    .package-table-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #2e3f51;
+    }
+
+    .package-table-body {
+        padding: 0;
+    }
+
+    .package-table {
+        margin-bottom: 0;
+    }
+
+    .package-table thead th {
+        background: #f8f9fc;
+        border-bottom: 1px solid #e3e6f0;
+        font-weight: 600;
+        color: #2e3f51;
+        font-size: 13px;
+        padding: 12px 15px;
+    }
+
+    .package-table tbody td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #f1f3f7;
+        font-size: 14px;
+        vertical-align: middle;
+    }
+
+    .package-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .package-table tbody tr:hover {
+        background: #f8f9fc;
+    }
+
+    .status-badge {
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .status-active {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .status-expired {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    /* Word wrap for package table cells */
+    /* .package-name-cell,
+    .customer-name-cell {
+        white-space: normal;
+        word-wrap: break-word;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        max-width: 200px;
+        min-width: 120px;
+        hyphens: auto;
+    } */
+    .package-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .package-table th,
+    .package-table td {
+        vertical-align: top;
+    }
+    .package-name-cell,
+    .customer-name-cell {
+        width: 180px;
+        max-width: 180px;
+        white-space: normal !important;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        line-height: 1.4;
+    }
+
+    .package-table td:nth-child(3),
+    .package-table td:nth-child(4) {
+        white-space: nowrap;
+        width: 110px;
+    }
+    /* Mobile responsive for package tables */
+    @media screen and (max-width: 767px) {
+        .package-tables-section .row {
+            margin-left: -5px !important;
+            margin-right: -5px !important;
+        }
+
+        .package-summary-row {
+            margin-bottom: 12px;
+        }
+
+        .package-summary-row .summary-col {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-left: 5px !important;
+            padding-right: 5px !important;
+            margin-bottom: 10px !important;
+        }
+
+        .package-summary-card {
+            min-height: 90px;
+            padding: 16px;
+        }
+
+        .package-summary-content h4 {
+            font-size: 24px;
+        }
+
+        .package-summary-content h5 {
+            font-size: 12px;
+        }
+
+        .package-summary-icon i {
+            width: 28px;
+            height: 28px;
+        }
+
+        .package-tables-section .col-md-6 {
+            padding-left: 5px !important;
+            padding-right: 5px !important;
+            margin-bottom: 10px !important;
+        }
+
+        .package-table-header {
+            padding: 12px 15px;
+        }
+
+        .package-table-title {
+            font-size: 14px;
+        }
+
+        .package-table thead th {
+            font-size: 12px;
+            padding: 8px 10px;
+        }
+
+        .package-table tbody td {
+            font-size: 12px;
+            padding: 8px 10px;
+        }
+
+        .package-name-cell,
+        .customer-name-cell {
+            max-width: 120px;
+        }
+    }
 </style>
     <div class="content">
         <div class="row">
@@ -580,7 +804,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h5>
-                                <h6>Total Sales Amount</h6>
+                                <h6>Total Material Out Amount</h6>
                             </div>
                         </div>
                     </a>
@@ -606,7 +830,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h5>
-                                <h6>Total Purchase Amount</h6>
+                                <h6>Total Material In Amount</h6>
                             </div>
                         </div>
                     </a>
@@ -659,7 +883,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h4>
-                                <h5>Total Sales Amount</h5>
+                                <h5>Total Material Out Amount</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="user-check"></i>
@@ -669,7 +893,7 @@
                 </div>
             @endif
 
-            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div @class([
                     'col-lg-3 col-sm-6 col-6 d-flex' => in_array($role, [
                         'inventory-manager',
@@ -682,7 +906,7 @@
                         <div class="dash-count das3">
                             <div class="dash-counts">
                                 <h4>{{ number_format($salesInvoiceCount, 0) }}</h4>
-                                <h5>Sales Invoice</h5>
+                                <h5>Material Out Invoice</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="file"></i>
@@ -714,7 +938,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h4>
-                                <h5>Total Purchase Amount</h5>
+                                <h5>Total Material In Amount</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="file"></i>
@@ -723,7 +947,7 @@
                     </a>
                 </div>
             @endif
-            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div @class([
                     'col-lg-3 col-sm-6 col-6 d-flex' => in_array($role, [
                         'inventory-manager',
@@ -736,7 +960,7 @@
                         <div class="dash-count das2">
                             <div class="dash-counts">
                                 <h4>{{ number_format($purchaseInvoiceCount, 0) }}</h4>
-                                <h5>Purchase Invoice</h5>
+                                <h5>Material In Invoice</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="file-text"></i>
@@ -745,7 +969,7 @@
                     </a>
                 </div>
             @endif
-            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div @class([
                     'col-lg-3 col-sm-6 col-6 d-flex' => in_array($role, [
                         'inventory-manager',
@@ -767,7 +991,7 @@
                     </a>
                 </div>
             @endif
-            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div @class([
                     'col-lg-3 col-sm-6 col-6 d-flex' => in_array($role, [
                         'inventory-manager',
@@ -792,6 +1016,121 @@
 
         </div>
 
+        <!-- Package Tables Section -->
+        <div class="package-tables-section">
+            @if ($role === 'staff')
+                <div class="row package-summary-row">
+                    <div class="col-md-6 summary-col">
+                        <div class="package-summary-card active-card">
+                            <div class="package-summary-content">
+                                <h4>{{ number_format($activePackagesCount ?? 0, 0) }}</h4>
+                                <h5>Total Active Packages</h5>
+                            </div>
+                            <div class="package-summary-icon">
+                                <i data-feather="package"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 summary-col">
+                        <div class="package-summary-card expired-card">
+                            <div class="package-summary-content">
+                                <h4>{{ number_format($expiredPackagesCount ?? 0, 0) }}</h4>
+                                <h5>Total Expired Packages</h5>
+                            </div>
+                            <div class="package-summary-icon">
+                                <i data-feather="clock"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+            <div class="row">
+                @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin', 'staff']))
+                    <div class="col-md-6">
+                        <div class="package-table-card">
+                            <div class="package-table-header">
+                                <h4 class="package-table-title">Active Packages</h4>
+                            </div>
+                            <div class="package-table-body">
+                                <div class="table-responsive">
+                                    <table class="table package-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Package Name</th>
+                                                <th>Customer</th>
+                                                <th>Start Date</th>
+                                                <th>End Date</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse ($activePackages ?? [] as $package)
+                                                <tr>
+                                                    <td class="package-name-cell">{{ $package->package_name ?? 'N/A' }}</td>
+                                                    <td class="customer-name-cell">{{ $package->customer_name ?? 'N/A' }}</td>
+                                                    <td>{{ \Carbon\Carbon::parse($package->start_date)->format('d M Y') }}</td>
+                                                    <td>{{ \Carbon\Carbon::parse($package->end_date)->format('d M Y') }}</td>
+                                                    <td>
+                                                        <span class="status-badge status-active">Active</span>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="5" class="text-center text-muted">No active packages found</td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin', 'staff']))
+                    <div class="col-md-6">
+                        <div class="package-table-card">
+                            <div class="package-table-header">
+                                <h4 class="package-table-title">Expired Packages</h4>
+                            </div>
+                            <div class="package-table-body">
+                                <div class="table-responsive">
+                                    <table class="table package-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Package Name</th>
+                                                <th>Customer</th>
+                                                <th>Start Date</th>
+                                                <th>End Date</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse ($expiredPackages ?? [] as $package)
+                                                <tr>
+                                                    <td class="package-name-cell">{{ $package->package_name ?? 'N/A' }}</td>
+                                                    <td class="customer-name-cell">{{ $package->customer_name ?? 'N/A' }}</td>
+                                                    <td>{{ \Carbon\Carbon::parse($package->start_date)->format('d M Y') }}</td>
+                                                    <td>{{ \Carbon\Carbon::parse($package->end_date)->format('d M Y') }}</td>
+                                                    <td>
+                                                        <span class="status-badge status-expired">Expired</span>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="5" class="text-center text-muted">No expired packages found</td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+
         @php
             use Carbon\Carbon;
             $currentYear = Carbon::now()->year;
@@ -799,11 +1138,11 @@
         @endphp
 
         <div class="row">
-            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div class="col-lg-6 col-sm-12 col-12 d-flex">
                     <div class="card flex-fill">
                         <div class="card-header d-flex justify-content-between align-items-center">
-                            <div class="card-title mb-0">Sales</div>
+                            <div class="card-title mb-0">Material Out</div>
                             <div class="chart-select-container">
                                 <select class="form-control form-control-sm chart-select2" id="salesYearSelect" style="width: 130px;">
                                     <option value="month">This month ({{ date('F') }})</option>
@@ -818,11 +1157,11 @@
                     </div>
                 </div>
             @endif
-            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div class="col-lg-6 col-sm-12 col-12 d-flex">
                     <div class="card flex-fill">
                         <div class="card-header d-flex justify-content-between align-items-center">
-                            <div class="card-title mb-0">Purchases</div>
+                            <div class="card-title mb-0">Material In</div>
                             <div class="chart-select-container">
                                 <select class="form-control form-control-sm chart-select2" id="purchaseYearSelect" style="width: 130px;">
                                     <option value="month">This month ({{ date('F') }})</option>
@@ -838,23 +1177,23 @@
                 </div>
             @endif
 
-            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div class="col-md-6">
                     <div class="card mb-0">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h4 class="card-title mb-0">Latest Sales</h4>
+                                <h4 class="card-title mb-0">Latest Material Out</h4>
                                 <a href="{{ route('sales.list') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="table-responsive dataview">
                                 <table class="table">
                                     <thead>
                                         <tr>
-                                            <th>Order ID</th>
+                                            <th>Material Out ID</th>
                                             <th class="details-column">Details</th>
-                                            <th>Product Name</th>
+                                            <th>Material Name</th>
                                             <th>Grand Total</th>
-                                            <th>Sale Date</th>
+                                            <th>Material Out Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -874,7 +1213,7 @@
                                                         <div class="collapse mobile-details-collapse d-md-none"
                                                             id="sales-details-{{ $item->order_id ?? $index }}">
                                                             <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Product:</span>
+                                                                <span class="mobile-details-label">Material:</span>
                                                                 <span class="mobile-details-value">
                                                                     @php
                                                                         $images = json_decode($item->images, true);
@@ -906,7 +1245,7 @@
                                                                 </span>
                                                             </div>
                                                             <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Sale Date:</span>
+                                                                <span class="mobile-details-label">Material Out Date:</span>
                                                                 <span class="mobile-details-value">
                                                                     {{ Carbon::parse($item->order_date)->format('d F Y ') }}
                                                                 </span>
@@ -950,7 +1289,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center text-muted">No sales records found
+                                                <td colspan="5" class="text-center text-muted">No Material Out records found
                                                 </td>
                                             </tr>
                                         @endforelse
@@ -963,12 +1302,12 @@
             @endif
 
             <!-- Latest Purchases Table - UPDATED -->
-            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']))
+            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
                 <div class="col-md-6">
                     <div class="card mb-0">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h4 class="card-title mb-0">Latest Purchases</h4>
+                                <h4 class="card-title mb-0">Latest Material In</h4>
                                 <a href="{{ route('purchase.lists') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="table-responsive dataview">
@@ -977,9 +1316,9 @@
                                         <tr>
                                             <th>Bill No</th>
                                             <th class="details-column">Details</th>
-                                            <th>Product Name</th>
+                                            <th>Material Name</th>
                                             <th>Grand Total</th>
-                                            <th>Purchase Date</th>
+                                            <th>Material In Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -999,7 +1338,7 @@
                                                         <div class="collapse mobile-details-collapse d-md-none"
                                                             id="purchase-details-{{ $item->invoice_id ?? $index }}">
                                                             <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Product:</span>
+                                                                <span class="mobile-details-label">Material:</span>
                                                                 <span class="mobile-details-value">
                                                                     @php
                                                                         $images = json_decode($item->images, true);
@@ -1028,7 +1367,7 @@
                                                                 </span>
                                                             </div>
                                                             <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Purchase Date:</span>
+                                                                <span class="mobile-details-label">Material In Date:</span>
                                                                 <span class="mobile-details-value">
                                                                     {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y') }}
                                                                 </span>
@@ -1243,28 +1582,28 @@
                 minimumResultsForSearch: -1,
                 width: '100%'
             });
-            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']))
-                renderChart('#saleschart', 'Sales', salesChartData[currentYear], '#44c4fa');
+            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
+                renderChart('#saleschart', 'Material Out', salesChartData[currentYear], '#44c4fa');
                 $('#salesYearSelect').on('change', function() {
                     const year = $(this).val();
                     if (year === 'month') {
-                        renderChart('#saleschart', 'Sales (This Month)', salesChartData['thisMonth'],
+                        renderChart('#saleschart', 'Material Out (This Month)', salesChartData['thisMonth'],
                             '#44c4fa', false);
                     } else {
-                        renderChart('#saleschart', 'Sales', salesChartData[year], '#44c4fa');
+                        renderChart('#saleschart', 'Material Out', salesChartData[year], '#44c4fa');
                     }
                 });
             @endif
 
-            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']))
-                renderChart('#purchasechart', 'Purchases', purchaseChartData[currentYear], '#fa6c7c');
+            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
+                renderChart('#purchasechart', 'Material In', purchaseChartData[currentYear], '#fa6c7c');
                 $('#purchaseYearSelect').on('change', function() {
                     const year = $(this).val();
                     if (year === 'month') {
-                        renderChart('#purchasechart', 'Purchases (This Month)', purchaseChartData[
+                        renderChart('#purchasechart', 'Material In (This Month)', purchaseChartData[
                             'thisMonth'], '#fa6c7c', false);
                     } else {
-                        renderChart('#purchasechart', 'Purchases', purchaseChartData[year], '#fa6c7c');
+                        renderChart('#purchasechart', 'Material In', purchaseChartData[year], '#fa6c7c');
                     }
                 });
             @endif

@@ -111,7 +111,7 @@ class LoginController extends Controller
                         'message' => 'You have already checked in and checked out once today. Do you still want to log in again?',
                         'user' => $user,
                         'token' => $token,
-                        'redirect' => route('auth.profile'),
+                        'redirect' => route('auth.dashboard'),
                         'permissions' => $formattedPermissions,
                         'showAppointments' => false,
                     ]);
@@ -143,7 +143,7 @@ class LoginController extends Controller
                     ]);
                 }
 
-                $redirect = route('auth.profile');
+                $redirect = route('auth.dashboard');
             }
 
             return response()->json([

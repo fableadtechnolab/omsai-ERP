@@ -214,7 +214,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Create Return Sale</h4>
+                <h4>Create Return Material Out</h4>
             </div>
             <div class="page-btn">
                 @if (app('hasPermission')(2, 'add') && app('hasPermission')(2, 'edit'))
@@ -228,7 +228,7 @@
                 <div class="row">
                     <div class="col-lg-6 col-sm-6 col-6">
                         <div class="form-group">
-                            <label>Order Number</label>
+                            <label>Material Out Number</label>
                             <div class="row">
                                 <div class="col-lg-12 col-sm-12 col-12">
                                     <select name="user_id" class="form-control select2-invoices">
@@ -256,7 +256,7 @@
 
                     <div class="col-lg-12 col-sm-6 col-12 d-none">
                         <div class="form-group">
-                            <label>Product Name</label>
+                            <label>Material Name</label>
                             <div class="input-groupicon">
                                 <div class="addonset">
                                     <img src="{{ env('ImagePath') . 'admin/assets/img/icons/scanner.svg' }}" alt="img">
@@ -272,7 +272,7 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Product Name</th>
+                                    <th>Material Name</th>
                                     <th>Sold Qty</th>
                                     <th>Already Returned</th>
                                     <th>Return Qty</th>
@@ -677,7 +677,7 @@ $(document).ready(function () {
                             data-original-discount-amount="${discountAmount}"
                             data-original-discount-percentage="${discountPct}">
                             <td>${index + 1}</td>
-                            <td data-label="Product Name" style="width:100%;">
+                            <td data-label="Material Name" style="width:100%;">
                                 <a href="/product-view/${item.product_id}" style="display:flex;align-items:center;text-decoration:none;color:inherit;">
                                     <img src="${item.product_image
                                         ? '{{ env('ImagePath') }}/storage/' + item.product_image
