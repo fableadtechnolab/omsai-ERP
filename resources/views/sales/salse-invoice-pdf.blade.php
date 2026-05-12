@@ -357,6 +357,7 @@
         @php
             $hasGst = false;
             $hasDiscount = false;
+            $hasPlanDates = false;
 
             foreach ($orderItems as $item) {
                 if (
@@ -368,6 +369,10 @@
 
                 if ((float) ($item->discount_amount ?? 0) > 0) {
                     $hasDiscount = true;
+                }
+
+                if (!empty($item->start_date) || !empty($item->end_date)) {
+                    $hasPlanDates = true;
                 }
             }
         @endphp
@@ -381,7 +386,10 @@
                 <tr style="background-color:#ff9f43; color:#fff;font-size:10px;">
                     <th style="width:10%; padding: 3px; text-align:center;">Sr No</th>
                     <th style="padding: 3px;width:20%;  text-align:left;">Product Name</th>
-                    <th style="padding: 3px; text-align:left;">Unit</th>
+                    @if($hasPlanDates)
+                        <th style="padding: 3px; text-align:center;">Start Date</th>
+                        <th style="padding: 3px; text-align:center;">End Date</th>
+                    @endif
                     <th style="width:8%; padding: 3px; text-align:center;">Qty</th>
                     <th style="padding: 3px; text-align:center;">Price</th>
                     @if($hasDiscount)
@@ -443,9 +451,14 @@
                             </tr>
                         </table>
                     </td>
-                          <td class="product-name">
-                            {{ ucfirst($item->product->unit->unit_name ?? 'N/A') }}
-                        </td>
+                        @if($hasPlanDates)
+                            <td style="padding:3px; text-align:center;">
+                                {{ !empty($item->start_date) ? date('d-M-Y', strtotime($item->start_date)) : '-' }}
+                            </td>
+                            <td style="padding:3px; text-align:center;">
+                                {{ !empty($item->end_date) ? date('d-M-Y', strtotime($item->end_date)) : '-' }}
+                            </td>
+                        @endif
                          <td style="padding:3px; text-align:center;">
                             {{ $item->quantity }}
                         </td>

@@ -31,6 +31,27 @@
             line-height: 29px !important;
         }
 
+        .material-selection-row {
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .material-selection-row .material-type-col {
+            flex: 0 0 205px;
+            min-width: 180px;
+        }
+
+        .material-selection-row .material-product-col {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .material-selection-row .material-product-col .input-groupicon {
+            width: 100%;
+        }
+
         .gst-badge {
             display: inline-block;
             padding: 2px 8px;
@@ -163,6 +184,16 @@
                 flex-wrap: wrap;
                 align-items: flex-start;
                 gap: 10px;
+            }
+
+            .material-selection-row {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .material-selection-row .material-type-col {
+                flex: 1 1 auto;
+                min-width: 0;
             }
 
             .page-header .form-check {
@@ -502,8 +533,9 @@
                             <label>Customer Number</label>
                             <div class="input-groupicon">
                                 <input type="tel" id="customer_phone" class="form-control" placeholder="Customer number"
-                                    name="customer_phone" value="{{ $sales->user->phone ?? '' }}">
-                                <span class="error_customerphone"></span>
+                                    name="customer_phone" value="{{ $sales->user->phone ?? '' }}"
+                                    inputmode="numeric" maxlength="10" pattern="[0-9]{10}">
+                                <span class="error_customerphone text-danger"></span>
                             </div>
                         </div>
                     </div>
@@ -553,7 +585,7 @@
                     </div>
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
-                            <label>Order Date</label>
+                            <label>Material Date</label>
                             <div class="input-groupicon">
                                 <input type="hidden" id="order_date" name="order_date" value="{{ \Carbon\Carbon::parse($sales->created_at)->format('Y-m-d') }}">
                                 <input type="text" class="datetimepicker form-control" id="order_date_display"
@@ -567,15 +599,19 @@
                     <div class="col-lg-12 col-sm-12 col-12">
                         <div class="form-group">
                             <label>Material Name</label>
-                            <div class="mb-2">
-                                <select id="productTypeFilterEdit" class="form-control form-select">
-                                    <option value="all">All (Material + Package)</option>
-                                    <option value="0" selected>Material</option>
-                                    <option value="1">Package</option>
-                                </select>
-                            </div>
-                            <div class="input-groupicon">
-                                <select name="product_id[]" class="form-control product-select" multiple="multiple" style="width: 100%;">
+                            <div class="material-selection-row">
+                                <div class="material-type-col">
+                                    <div class="mb-0">
+                                        <select id="productTypeFilterEdit" class="form-control form-select">
+                                            <option value="all">All (Material + Package)</option>
+                                            <option value="0" selected>Material</option>
+                                            <option value="1">Package</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="material-product-col">
+                                    <div class="input-groupicon">
+                                        <select name="product_id[]" class="form-control product-select" multiple="multiple" style="width: 100%;">
                                     @php
                                         $user = auth()->user();
                                         $branchIdToUse = $user->role === 'staff' ? $user->branch_id : $user->id;
@@ -633,10 +669,12 @@
                                             @endif
                                         </option>
                                     @endforeach
-                                </select>
-                                <div class="addonset">
-                                    <img src="{{ env('ImagePath') . 'admin/assets/img/icons/scanner.svg' }}"
-                                        alt="img">
+                                        </select>
+                                        <div class="addonset">
+                                            <img src="{{ env('ImagePath') . 'admin/assets/img/icons/scanner.svg' }}"
+                                                alt="img">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -649,12 +687,11 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Product Name</th>
+                                    <th>Material Name</th>
                                     <th>Unit</th>
                                     <th>QTY</th>
                                     <th>Price</th>
-                                    <th>Start Date</th>
-                                    <th>End Date</th>
+                                    <th class="package-date-column-header">Package Date</th>
                                     <th>Discount %</th>
                                     <th>GST Details</th>
                                     <th>Total</th>
@@ -765,21 +802,25 @@ $gstDataForAttribute = '[]';
                                                 value="{{ number_format($item->price, 2, '.', '') }}" min="0"
                                                 step="0.01" style="width: 90px;">
                                         </td>
-                                        <td data-label="Start Date">
-                                            <input type="text" name="start_dates[{{ $item->product_id }}]"
-                                                class="form-control start-date-input package-date-input"
-                                                value="{{ !empty($item->start_date) ? \Carbon\Carbon::parse($item->start_date)->format('d/m/Y') : (!empty($item->product->start_date) ? \Carbon\Carbon::parse($item->product->start_date)->format('d/m/Y') : '') }}"
-                                                placeholder="DD/MM/YYYY"
-                                                style="width: 150px;"
-                                                {{ (int) ($item->product->is_plan ?? 0) === 1 ? '' : 'disabled' }}>
-                                        </td>
-                                        <td data-label="End Date">
-                                            <input type="text" name="end_dates[{{ $item->product_id }}]"
-                                                class="form-control end-date-input package-date-input"
-                                                value="{{ !empty($item->end_date) ? \Carbon\Carbon::parse($item->end_date)->format('d/m/Y') : (!empty($item->product->end_date) ? \Carbon\Carbon::parse($item->product->end_date)->format('d/m/Y') : '') }}"
-                                                placeholder="DD/MM/YYYY"
-                                                style="width: 150px;"
-                                                {{ (int) ($item->product->is_plan ?? 0) === 1 ? '' : 'disabled' }}>
+                                        <td class="package-date-column" data-label="Package Date">
+                                            @if ((int) ($item->product->is_plan ?? 0) === 1)
+                                                <div style="display: flex; gap: 8px; flex-wrap: wrap; min-width: 250px;">
+                                                    <div style="flex: 1; min-width: 0;">
+                                                        <label style="font-size: 12px; margin-bottom: 3px;">Start Date</label>
+                                                        <input type="text" name="start_dates[{{ $item->product_id }}]"
+                                                            class="form-control form-control-sm start-date-input package-date-input package-start-date"
+                                                            value="{{ !empty($item->start_date) ? \Carbon\Carbon::parse($item->start_date)->format('d/m/Y') : (!empty($item->product->start_date) ? \Carbon\Carbon::parse($item->product->start_date)->format('d/m/Y') : '') }}"
+                                                            placeholder="DD/MM/YYYY">
+                                                    </div>
+                                                    <div style="flex: 1; min-width: 0;">
+                                                        <label style="font-size: 12px; margin-bottom: 3px;">End Date</label>
+                                                        <input type="text" name="end_dates[{{ $item->product_id }}]"
+                                                            class="form-control form-control-sm end-date-input package-date-input package-end-date"
+                                                            value="{{ !empty($item->end_date) ? \Carbon\Carbon::parse($item->end_date)->format('d/m/Y') : (!empty($item->product->end_date) ? \Carbon\Carbon::parse($item->product->end_date)->format('d/m/Y') : '') }}"
+                                                            placeholder="DD/MM/YYYY">
+                                                    </div>
+                                                </div>
+                                            @endif
                                         </td>
                                         <td data-label="Discount %">
                                             <input type="text" name="discounts[{{ $item->product_id }}]"
@@ -869,7 +910,7 @@ $gstDataForAttribute = '[]';
                                     </tr>
                                 @empty
                                     <tr id="no-products-row">
-                                        <td colspan="11" class="text-center">No Material selected</td>
+                                        <td colspan="9" class="text-center">No Material selected</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -1995,6 +2036,31 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         let isApplyingPackageLimit = false;
                         let isApplyingProductTypeFilter = false;
 
+                        function hasPackageRowsInTable() {
+                            return $('#product-table-body tr[data-product-id]').filter(function() {
+                                return Number($(this).data('is-plan') || 0) === 1;
+                            }).length > 0;
+                        }
+
+                        function shouldShowPackageDateColumns() {
+                            const selectedPlanType = String($('#productTypeFilterEdit').val() || 'all');
+                            return selectedPlanType === '1' || hasPackageRowsInTable();
+                        }
+
+                        function getProductTableVisibleColumnCount() {
+                            return shouldShowPackageDateColumns() ? 10 : 9;
+                        }
+
+                        function updateNoProductsRowColspan() {
+                            $('#no-products-row td').attr('colspan', getProductTableVisibleColumnCount());
+                        }
+
+                        function updatePackageDateColumnVisibility() {
+                            const shouldShowDateColumns = shouldShowPackageDateColumns();
+                            $('.package-date-column-header, td.package-date-column').toggleClass('d-none', !shouldShowDateColumns);
+                            updateNoProductsRowColspan();
+                        }
+
                         function applyProductTypeFilterSelection() {
                             const selectedPlanType = String($('#productTypeFilterEdit').val() || 'all');
                             if (selectedPlanType !== '0' && selectedPlanType !== '1') {
@@ -2011,6 +2077,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 $productSelect.val(filteredProducts).trigger('change');
                                 isApplyingProductTypeFilter = false;
                             }
+
+                            updatePackageDateColumnVisibility();
 
                             return removedCount;
                         }
@@ -2053,14 +2121,24 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             });
                         }
 
+                        function normalizeCustomerPhone(phone) {
+                            return String(phone || '').replace(/\D/g, '').slice(0, 10);
+                        }
+
+                        $('#customer_phone').on('input', function() {
+                            $(this).val(normalizeCustomerPhone($(this).val()));
+                            $('.error_customerphone').text('');
+                        });
+
                         // Handle customer selection change
                         $('#customer_id').on('change', function() {
                             var phone = $(this).find(':selected').data('phone');
                             var username = $(this).find(':selected').data('username');
                             var address = $(this).find(':selected').data('address');
-                            $('#customer_phone').val(phone || '');
+                            $('#customer_phone').val(normalizeCustomerPhone(phone));
                             $('#customer_username').val(username || '');
                             $('#customer_address').val(address || '');
+                            $('.error_customerphone').text('');
                         });
 
 
@@ -2140,23 +2218,27 @@ $(document).on('blur', '#tds-percentage-input', function() {
                            min="0"
                            style="width: 90px;">
                 </td>
-                <td data-label="Start Date">
-                    <input type="text"
-                           name="start_dates[${productId}]"
-                           class="form-control start-date-input package-date-input"
-                           value="${formatDateForDisplay(normalizedStartDate)}"
-                           placeholder="DD/MM/YYYY"
-                           style="width: 150px;"
-                           ${canEditPackageDates ? '' : 'disabled'}>
-                </td>
-                <td data-label="End Date">
-                    <input type="text"
-                           name="end_dates[${productId}]"
-                           class="form-control end-date-input package-date-input"
-                           value="${formatDateForDisplay(normalizedEndDate)}"
-                           placeholder="DD/MM/YYYY"
-                           style="width: 150px;"
-                           ${canEditPackageDates ? '' : 'disabled'}>
+                <td class="package-date-column" data-label="Package Date">
+                    ${canEditPackageDates ? `
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; min-width: 250px;">
+                            <div style="flex: 1; min-width: 0;">
+                                <label style="font-size: 12px; margin-bottom: 3px;">Start Date</label>
+                                <input type="text"
+                                       name="start_dates[${productId}]"
+                                       class="form-control form-control-sm start-date-input package-date-input package-start-date"
+                                       value="${formatDateForDisplay(normalizedStartDate)}"
+                                       placeholder="DD/MM/YYYY">
+                            </div>
+                            <div style="flex: 1; min-width: 0;">
+                                <label style="font-size: 12px; margin-bottom: 3px;">End Date</label>
+                                <input type="text"
+                                       name="end_dates[${productId}]"
+                                       class="form-control form-control-sm end-date-input package-date-input package-end-date"
+                                       value="${formatDateForDisplay(normalizedEndDate)}"
+                                       placeholder="DD/MM/YYYY">
+                            </div>
+                        </div>
+                    ` : ''}
                 </td>
                 <td data-label="Discount %">
                     <input type="text"
@@ -2185,6 +2267,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#no-products-row').remove();
                             $('tbody').append(newRow);
                             initPackageDatePickers($('tbody tr[data-product-id="' + productId + '"]'));
+                            updatePackageDateColumnVisibility();
 
                             // Add event listeners
                             $('tbody tr[data-product-id="' + productId + '"] .quantity-input').on('input', calculateAllTotals);
@@ -2194,6 +2277,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 $(this).closest('tr').remove();
                                 updateProductSelection();
                                 toggleNoProductsMessage();
+                                updatePackageDateColumnVisibility();
                                 calculateAllTotals();
                             });
                         }
@@ -2210,7 +2294,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         function toggleNoProductsMessage() {
                             if ($('tbody tr[data-product-id]').length === 0) {
                                 $('tbody').append(
-                                    '<tr id="no-products-row"><td colspan="11" class="text-center">No products selected</td></tr>'
+                                    `<tr id="no-products-row"><td colspan="${getProductTableVisibleColumnCount()}" class="text-center">No products selected</td></tr>`
                                 );
                             }
                         }
@@ -2770,6 +2854,7 @@ addProductToTable(
                             });
 
                             toggleNoProductsMessage();
+                            updatePackageDateColumnVisibility();
                             if (addProductPromises.length) {
                                 $.when.apply($, addProductPromises).always(calculateAllTotals);
                             } else {
@@ -2812,9 +2897,12 @@ addProductToTable(
                                 $(this).closest('tr').remove();
                                 updateProductSelection();
                                 toggleNoProductsMessage();
+                                updatePackageDateColumnVisibility();
                                 calculateAllTotals();
                             });
                         });
+
+                        updatePackageDateColumnVisibility();
 
 
 
@@ -3039,12 +3127,13 @@ addProductToTable(
 
                             e.preventDefault();
                             clearOrderNumberError();
+                            $('.error_customerphone').text('');
 
                             // Collect all form data
                             const formData = {
                                 update_id: $('#update_selse_id').val(),
                                 customer_id: $('#customer_id').val(),
-                                customer_phone: $('#customer_phone').val(),
+                                customer_phone: normalizeCustomerPhone($('#customer_phone').val()),
                                 customer_username: $('#customer_username').val(),
                                 customer_address: $('#customer_address').val(),
                                 staff_id: $('#staff_id').val() ? parseInt($('#staff_id').val(), 10) : null,
@@ -3084,6 +3173,7 @@ addProductToTable(
                                 labour_qtys: [],
                                 labour_prices: []
                             };
+                            $('#customer_phone').val(formData.customer_phone);
 
                             // Collect labour items
                             $('.labour-item-row').each(function() {
@@ -3122,6 +3212,11 @@ addProductToTable(
                                     confirmButtonText: "OK",
                                     confirmButtonColor: "#ff9f43"
                                 });
+                                return;
+                            }
+
+                            if (formData.customer_phone && !/^\d{10}$/.test(formData.customer_phone)) {
+                                $('.error_customerphone').text('Enter a valid 10-digit phone number');
                                 return;
                             }
 
@@ -3216,7 +3311,7 @@ addProductToTable(
                         // Initialize customer phone on page load
                         const selectedCustomer = $('#customer_id').find(':selected');
                         if (selectedCustomer.length) {
-                            $('#customer_phone').val(selectedCustomer.data('phone') || '');
+                            $('#customer_phone').val(normalizeCustomerPhone(selectedCustomer.data('phone')));
                             $('#customer_username').val(selectedCustomer.data('username') || '');
                             $('#customer_address').val(selectedCustomer.data('address') || '');
                         }

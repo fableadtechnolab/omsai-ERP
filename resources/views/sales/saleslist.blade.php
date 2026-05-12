@@ -103,18 +103,11 @@
             /* optional */
         }
 
-        /* For Biller column */
-        .datanew td:nth-child(9) {
-            max-width: 260px;
-        }
-
-        .biller-wrap {
-            display: inline-block;
-            max-width: 260px;
-            white-space: normal !important;
-            overflow-wrap: anywhere;
-            word-break: break-word;
-            line-height: 1.3;
+        .order-staff-select {
+            min-width: 145px;
+            max-width: 190px;
+            font-size: 12px;
+            height: 32px;
         }
 
 
@@ -1222,8 +1215,8 @@
                                 <th>Quotation/Sale</th>
                                 <th>Payment Status</th>
                                 {{-- <th>Return Status</th> --}}
+                                <th>Assign Staff</th>
                                 <th>Total</th>
-                                <th>Biller</th>
                                 <th class="text-center">Action</th>
                             </tr>
                         </thead>
@@ -1562,12 +1555,58 @@
 @push('js')
     <script>
         const userRole = "{{ auth()->user()->role }}";
+        const salesStaffOptions = @json(
+            collect($staffs ?? [])->map(function ($staff) {
+                return [
+                    'id' => (int) $staff->id,
+                    'name' => $staff->name,
+                ];
+            })->values()
+        );
     </script>
 
     <script>
         // Helper function to get status badge HTML
         // Helper function to get status badge HTML
         // In your JavaScript code, update the getStatusBadge and getMobileStatusBadge functions:
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, function(char) {
+                return ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[char];
+            });
+        }
+
+        function getStaffNameById(staffId) {
+            const normalizedId = Number(staffId || 0);
+            if (!normalizedId) {
+                return '';
+            }
+            const matched = (Array.isArray(salesStaffOptions) ? salesStaffOptions : []).find((staff) =>
+                Number(staff.id) === normalizedId);
+            return matched ? matched.name : '';
+        }
+
+        function renderStaffSelect(order) {
+            const currentStaffId = order && order.staff_id ? Number(order.staff_id) : '';
+            let optionsHtml = '<option value="">Select Staff</option>';
+
+            (Array.isArray(salesStaffOptions) ? salesStaffOptions : []).forEach((staff) => {
+                const staffId = Number(staff.id);
+                const selected = currentStaffId && staffId === currentStaffId ? 'selected' : '';
+                optionsHtml +=
+                    `<option value="${staffId}" ${selected}>${escapeHtml(staff.name || 'Unknown')}</option>`;
+            });
+
+            return `<select class="form-select form-select-sm order-staff-select" data-order-id="${order.id}" data-prev-value="${currentStaffId || ''}">
+                ${optionsHtml}
+            </select>`;
+        }
 
         // Helper function to get status badge HTML
         function formatPaymentHistoryDate(value) {
@@ -1787,12 +1826,6 @@
                 @endif
                 // }
 
-                @if (app('hasPermission')(2, 'view'))
-                    actionBtns += `<a class="btn btn-sm btn-success" href="/sales-invoice/${order.id}">
-                        <i class="fas fa-file-invoice"></i> Invoice
-                    </a>`;
-                @endif
-
                 if (userRole !== 'sales-manager' && userRole !== 'purchase-manager' && userRole !==
                     'inventory-manager') {
                     @if (app('hasPermission')(2, 'delete'))
@@ -1856,8 +1889,8 @@
                                 <span class="mobile-detail-value" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
                             </div>
                             <div class="mobile-detail-row">
-                                <span class="mobile-detail-label">Biller:</span>
-                                <span class="mobile-detail-value">${order.biller || 'Admin'}</span>
+                                <span class="mobile-detail-label">Staff:</span>
+                                <span class="mobile-detail-value">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
                             </div>
                             ${parseFloat(order.remaining_amount || 0) > 0 &&
                             (order.quotation_status || 'sales').toLowerCase() === 'sales' ? `
@@ -1928,13 +1961,6 @@
                 }
             @endif
             // }
-
-            // Download icon button (Invoice)
-            @if (app('hasPermission')(2, 'view'))
-                actionBtns += `<a class="btn-icon-mobile btn-download" href="/sales-invoice/${order.id}" title="Download Invoice">
-                    <i class="fas fa-file-invoice"></i>
-                </a>`;
-            @endif
 
             // Print icon button
             @if (app('hasPermission')(2, 'view'))
@@ -2014,8 +2040,8 @@
                     <span class="order-detail-value-simple" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
                 </div>
                 <div class="order-detail-row-simple">
-                    <span class="order-detail-label-simple">Biller:</span>
-                    <span class="order-detail-value-simple">${order.biller || 'Admin'}</span>
+                    <span class="order-detail-label-simple">Staff:</span>
+                    <span class="order-detail-value-simple">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
                 </div>
                 ${parseFloat(order.remaining_amount || 0) > 0 &&
 (order.quotation_status || 'sales').toLowerCase() === 'sales' ? `
@@ -2269,6 +2295,79 @@
                 perPage = $(this).val();
                 table.page.len(parseInt(perPage, 10)).draw(false);
                 loadOrders(1);
+            });
+
+            $(document).on('change', '.order-staff-select', function() {
+                const $select = $(this);
+                const orderId = $select.data('order-id');
+                const previousValue = String($select.data('prev-value') ?? '');
+                const selectedValue = String($select.val() ?? '');
+
+                $select.prop('disabled', true);
+
+                $.ajax({
+                    url: `/api/orders/${orderId}/staff`,
+                    method: 'POST',
+                    data: {
+                        staff_id: selectedValue || null,
+                        selectedSubAdminId: selectedSubAdminId || ''
+                    },
+                    headers: {
+                        'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                        "Authorization": "Bearer " + authToken
+                    },
+                    success: function(response) {
+                        if (!response || !response.status) {
+                            $select.val(previousValue);
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Update Failed',
+                                text: response?.message || 'Failed to update staff.'
+                            });
+                            return;
+                        }
+
+                        const newStaffId = response?.data?.staff_id ? String(response.data.staff_id) : '';
+                        const newStaffName = response?.data?.staff_name || '';
+                        $select.data('prev-value', newStaffId);
+                        $select.val(newStaffId);
+
+                        if (window.orderDataMap && window.orderDataMap[orderId]) {
+                            window.orderDataMap[orderId].staff_id = newStaffId || null;
+                            window.orderDataMap[orderId].staff_name = newStaffName || '';
+                        }
+
+                        const mobileOrder = $(`.mobile-order-item[data-order-id="${orderId}"]`);
+                        if (mobileOrder.length) {
+                            const staffRow = mobileOrder.find('.mobile-detail-label').filter(function() {
+                                return $(this).text().trim() === 'Staff:';
+                            }).next('.mobile-detail-value');
+                            if (staffRow.length) {
+                                staffRow.text(newStaffName || 'N/A');
+                            }
+                        }
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: response?.message || 'Staff updated successfully.',
+                            timer: 1400,
+                            showConfirmButton: false
+                        });
+                    },
+                    error: function(xhr) {
+                        $select.val(previousValue);
+                        const message = xhr?.responseJSON?.message || 'Failed to update staff.';
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Update Failed',
+                            text: message
+                        });
+                    },
+                    complete: function() {
+                        $select.prop('disabled', false);
+                    }
+                });
             });
 
             $(document).on('click', '.make-payment-btn', function() {
@@ -3110,13 +3209,6 @@ $('#paymentHistoryList').html(historyHtml);
                                 // }
                                 @if (app('hasPermission')(2, 'view'))
                                     actionBtns += `
-                                        <a class="me-3" href="/sales-invoice/${order.id}">
-
-
-            <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="#092C4C" viewBox="0 0 24 24">
-                <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7zm0 2.5L16.5 7H14zM8 11h8v1.5H8zm0 3h8v1.5H8zm0 3h5v1.5H8z"/>
-            </svg>
-                                        </a>
                                         <a class="me-3" href="javascript:void(0);" onclick="window.open('/sales/invoice/pdf/' + ${order.id});"  title="Print Invoice">
             <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="#092C4C" viewBox="0 0 24 24">
                 <path d="M19 7V4a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3H3a1 1 0 0 0-1 1v9a2 2 0 0 0 2 2h2v3h12v-3h2a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1h-2zM7 4h10v3H7V4zm10 16H7v-4h10v4zm3-6a1 1 0 0 1-1 1h-2v-2H7v2H5a1 1 0 0 1-1-1V9h16v5z"/>
@@ -3161,8 +3253,8 @@ $('#paymentHistoryList').html(historyHtml);
                                     getStatusBadge(order.payment_status, 'payment',
                                         order
                                         .extra_paid || 0),
+                                    renderStaffSelect(order),
                                     displayAmount || '0.00',
-                                    `<span class="biller-wrap">${order.biller || 'Admin'}</span>`,
                                     actionBtns
                                 ]);
 
@@ -3688,14 +3780,6 @@ $('#paymentHistoryList').html(historyHtml);
                 // }
                 actionBtns += `
                 @if (app('hasPermission')(2, 'view'))
-
-                                        <a class="me-3" href="/sales-invoice/${order.id}">
-
-
-            <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="#092C4C" viewBox="0 0 24 24">
-                <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7zm0 2.5L16.5 7H14zM8 11h8v1.5H8zm0 3h8v1.5H8zm0 3h5v1.5H8z"/>
-            </svg>
-                                        </a>
                                         <a class="me-3" href="javascript:void(0);" onclick="window.open('/sales/invoice/pdf/' + ${order.id});"  title="Print Invoice">
             <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="#092C4C" viewBox="0 0 24 24">
                 <path d="M19 7V4a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3H3a1 1 0 0 0-1 1v9a2 2 0 0 0 2 2h2v3h12v-3h2a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1h-2zM7 4h10v3H7V4zm10 16H7v-4h10v4zm3-6a1 1 0 0 1-1 1h-2v-2H7v2H5a1 1 0 0 1-1-1V9h16v5z"/>
@@ -3733,8 +3817,8 @@ $('#paymentHistoryList').html(historyHtml);
                     order.user?.name || 'N/A',
                     getStatusBadge(order.quotation_status || 'sales', 'quotation'),
                     getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
+                    renderStaffSelect(order),
                     displayAmount || '0.00',
-                    `<span class="biller-wrap">${order.biller || 'Admin'}</span>`,
                     actionBtns
                 ]);
 
@@ -3877,13 +3961,6 @@ $('#paymentHistoryList').html(historyHtml);
                 // }
                 actionBtns += `
                 @if (app('hasPermission')(2, 'view'))
-                                        <a class="me-3" href="/sales-invoice/${order.id}">
-
-
-            <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="#092C4C" viewBox="0 0 24 24">
-                <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7zm0 2.5L16.5 7H14zM8 11h8v1.5H8zm0 3h8v1.5H8zm0 3h5v1.5H8z"/>
-            </svg>
-                                        </a>
                                         <a class="me-3" href="javascript:void(0);" onclick="window.open('/sales/invoice/pdf/' + ${order.id});"  title="Print Invoice">
             <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="#092C4C" viewBox="0 0 24 24">
                 <path d="M19 7V4a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3H3a1 1 0 0 0-1 1v9a2 2 0 0 0 2 2h2v3h12v-3h2a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1h-2zM7 4h10v3H7V4zm10 16H7v-4h10v4zm3-6a1 1 0 0 1-1 1h-2v-2H7v2H5a1 1 0 0 1-1-1V9h16v5z"/>
@@ -3921,8 +3998,8 @@ $('#paymentHistoryList').html(historyHtml);
                     order.user?.name || 'N/A',
                     getStatusBadge(order.quotation_status || 'sales', 'quotation'),
                     getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
+                    renderStaffSelect(order),
                     displayAmount || '0.00',
-                    `<span class="biller-wrap">${order.biller || 'Admin'}</span>`,
                     actionBtns
                 ]);
 

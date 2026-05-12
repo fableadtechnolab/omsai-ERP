@@ -61,6 +61,10 @@ class Order extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+    public function staff()
+    {
+        return $this->belongsTo(User::class, 'staff_id');
+    }
     public function items()
     {
         return $this->hasMany(OrderItem::class, 'order_id', 'id');
