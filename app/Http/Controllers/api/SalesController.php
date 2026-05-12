@@ -1122,7 +1122,7 @@ class SalesController extends Controller
                 $orderItemsData[] = [
                     'order_id' => $order->id,
                     'user_id' => $customer_id,
-                    'category_id' => $item['categoryId'] ?? null,
+                    'category_id' => (!empty($item['categoryId']) && is_numeric($item['categoryId'])) ? (int)$item['categoryId'] : null,
                     'product_id' => $item['product_id'],
                     'quantity'   => $quantity,
                     'price'      => $price,
