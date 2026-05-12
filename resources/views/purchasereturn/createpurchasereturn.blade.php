@@ -187,7 +187,7 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Product Name</th>
+                                    <th>Material Name</th>
                                     <th>Material In Qty</th>
                                     <th>Already Returned</th>
                                     <th>Return Qty</th>

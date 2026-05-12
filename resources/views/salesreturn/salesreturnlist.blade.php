@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Sales Return List')
+@section('title', 'Material Out Return List')
 
 @section('content')
     <style>
@@ -419,13 +419,13 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Sales Return List</h4>
+                <h4>Material Out Return List</h4>
             </div>
             <div class="page-btn">
                 @if (app('hasPermission')(2, 'add'))
                 <a href="{{ route('salesreturn.add') }}" class="btn btn-added">
                     <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img" class="me-2">Add
-                    Sales Return
+                    Material Out Return
                 </a>
             @endif
 
@@ -456,10 +456,10 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>Order Number</th>
+                                <th>Material Out Number</th>
                                 <th>Date</th>
                                 <th>Customer</th>
-                                <th>Product</th>
+                                <th>Material</th>
                                 <th>Return Qty</th>
                                 <th>Subtotal</th>
                                 <th>GST</th>
@@ -523,7 +523,7 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Product Name</th>
+                                    <th>Material Name</th>
                                     <th>Quantity</th>
                                     <th>Price</th>
                                     <th>Discount</th>
@@ -800,7 +800,7 @@
                     },
                     success: function(response) {
                         if (!response.status) {
-                            renderEmpty(response.message || "No sales return records found.");
+                            renderEmpty(response.message || "No Material Out Return records found.");
                             $('.pagination-controls').hide();
                             return;
                         }
@@ -852,7 +852,7 @@
                             $('.pagination-controls').show();
                         } else {
                             table.draw();
-                            renderEmpty("No sales return records found.");
+                            renderEmpty("No Material Out Return records found.");
                             $('.pagination-controls').hide();
                         }
 
@@ -860,8 +860,8 @@
                         renderMobileReturnCards(allReturnData);
                     },
                     error: function(xhr) {
-                        console.error("Sales return list API error:", xhr);
-                        renderEmpty("Unable to load sales return records.");
+                        console.error("Material Out Return list API error:", xhr);
+                        renderEmpty("Unable to load Material Out Return records.");
                         $('.pagination-controls').hide();
                     }
                 });

@@ -416,7 +416,7 @@
                             <th>Bill No</th>
                             <th>Date</th>
                             <th>vendor</th>
-                            <th>Products</th>
+                            <th>Material</th>
                             <th>Return Qty</th>
                             <th>Subtotal</th>
                             <th>GST</th>
@@ -709,7 +709,7 @@
                                     <span class="mobile-detail-value">${escapeHtml(item.supplier) || '-'}</span>
                                 </div>
                                 <div class="mobile-detail-row">
-                                    <span class="mobile-detail-label">Products:</span>
+                                    <span class="mobile-detail-label">Material:</span>
                                     <span class="mobile-detail-value">${Number(item.items_count || 0)}</span>
                                 </div>
                                 <div class="mobile-detail-row">

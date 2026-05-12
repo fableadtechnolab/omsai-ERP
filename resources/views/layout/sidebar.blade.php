@@ -1,6 +1,7 @@
 @php
     $user = auth()->user();
     $settings = $settings ?? \App\Models\Setting::first();
+    $canAccessDashboard = app('hasPermission')(0, 'view') || $user?->role === 'staff';
 @endphp
 
 <div class="sidebar" id="sidebar">
@@ -8,7 +9,7 @@
         <div id="sidebar-menu" class="sidebar-menu">
             <ul>
                 {{-- Dashboard --}}
-                @if (app('hasPermission')(0, 'view'))
+                @if ($canAccessDashboard)
                     <li>
                         <a href="{{ route('auth.dashboard') }}"><img
                                 src="{{ env('ImagePath') . '/admin/assets/img/icons/dashboard.svg' }}"
@@ -43,15 +44,15 @@
                     </li>
                 @endif
 
-                @if (app('hasPermission')(1, 'view') || app('hasPermission')(1, 'add'))
+                @if (app('hasPermission')(28, 'view') || app('hasPermission')(1, 'add'))
                     <li class="submenu">
                         <a href="javascript:void(0);"><i class="fa fa-cube"></i><span>
                                 Packeges</span> <span class="menu-arrow"></span></a>
                         <ul>
-                            @if (app('hasPermission')(1, 'view'))
+                            @if (app('hasPermission')(28, 'view'))
                                 <li><a href="{{ route('plans.list') }}">All Packeges</a></li>
                             @endif
-                            @if (app('hasPermission')(1, 'add'))
+                            @if (app('hasPermission')(28, 'add'))
                                 <li><a href="{{ route('plans.add') }}">New Packeges</a></li>
                             @endif
                         </ul>
@@ -266,12 +267,12 @@
                         <ul>
                             {{-- Sales Return: show only if user has add & edit permission on module 2 --}}
                             @if (app('hasPermission')(2, 'add') && app('hasPermission')(2, 'edit'))
-                                <li><a href="{{ route('salesreturn.list') }}">Sales Return</a></li>
+                                <li><a href="{{ route('salesreturn.list') }}">Material Out Return</a></li>
                             @endif
 
                             {{-- Purchase Return: show only if user has add & edit permission on module 3 --}}
                             @if (app('hasPermission')(3, 'add') && app('hasPermission')(3, 'edit'))
-                                <li><a href="{{ route('purchasereturn.list') }}">Purchase Return</a></li>
+                                <li><a href="{{ route('purchasereturn.list') }}">Material In Return</a></li>
                             @endif
                         </ul>
                     </li>

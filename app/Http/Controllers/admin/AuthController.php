@@ -35,10 +35,7 @@ class AuthController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->role === 'staff') {
-            return redirect()->route('auth.profile');
-        }
-
+        
         $selectedSubAdminId = session('selectedSubAdminId');
 
         // ✅ Decide BranchID based on role/session
@@ -225,6 +222,68 @@ class AuthController extends Controller
             $purchaseChart[] = (float) ($purchasesData[$m] ?? 0);
         }
 
+        // ✅ Package data from order_items
+        $today = Carbon::today()->format('Y-m-d');
+        
+        // Active packages: start_date <= today AND end_date >= today
+        $activePackagesQuery = DB::table('order_items as oi')
+            ->join('products as p', 'oi.product_id', '=', 'p.id')
+            ->join('users as u', 'oi.user_id', '=', 'u.id')
+            ->join('orders as o', 'oi.order_id', '=', 'o.id')
+            ->where('oi.isDeleted', '!=', 1)
+            ->where('p.is_plan', 1)
+            ->where('o.isDeleted', '!=', 1)
+            ->where('oi.branch_id', $BranchID)
+            ->where('oi.start_date', '<=', $today)
+            ->where('oi.end_date', '>=', $today);
+
+        // For staff users, filter by staff_id
+        if ($user->role === 'staff') {
+            $activePackagesQuery->where('o.staff_id', $user->id);
+        }
+
+        $activePackagesCount = (clone $activePackagesQuery)->count();
+
+        $activePackages = $activePackagesQuery->select(
+            'oi.id',
+            'oi.start_date',
+            'oi.end_date',
+            'p.name as package_name',
+            'u.name as customer_name'
+        )
+            ->orderBy('oi.end_date', 'asc')
+            ->limit(10)
+            ->get();
+
+        // Expired packages: end_date < today
+        $expiredPackagesQuery = DB::table('order_items as oi')
+            ->join('products as p', 'oi.product_id', '=', 'p.id')
+            ->join('users as u', 'oi.user_id', '=', 'u.id')
+            ->join('orders as o', 'oi.order_id', '=', 'o.id')
+            ->where('oi.isDeleted', '!=', 1)
+            ->where('p.is_plan', 1)
+            ->where('o.isDeleted', '!=', 1)
+            ->where('oi.branch_id', $BranchID)
+            ->where('oi.end_date', '<', $today);
+
+        // For staff users, filter by staff_id
+        if ($user->role === 'staff') {
+            $expiredPackagesQuery->where('o.staff_id', $user->id);
+        }
+
+        $expiredPackagesCount = (clone $expiredPackagesQuery)->count();
+
+        $expiredPackages = $expiredPackagesQuery->select(
+            'oi.id',
+            'oi.start_date',
+            'oi.end_date',
+            'p.name as package_name',
+            'u.name as customer_name'
+        )
+            ->orderBy('oi.end_date', 'desc')
+            ->limit(10)
+            ->get();
+
         // ✅ Branch-specific settings
         $settings         = DB::table('settings')->where('branch_id', $BranchID)->first();
         $currencySymbol   = $settings->currency_symbol ?? '₹';
@@ -251,6 +310,10 @@ class AuthController extends Controller
             'purchaseChartpreviousyear',
             'salesChartThisMonth',
             'purchaseChartThisMonth',
+            'activePackages',
+            'expiredPackages',
+            'activePackagesCount',
+            'expiredPackagesCount',
         ));
     }
 
