@@ -335,9 +335,9 @@ class LoginController extends Controller
             return [null, null];
         }
 
-        // ── Determine status: P before 10:00 AM, HP after ──────────
-        $cutoff = '10:00:00';
-        $status = $currentTime <= $cutoff ? 'P' : 'HP';
+        // ── Determine initial status: P before 09:45 AM, A after (evaluated on checkout)
+        $cutoff = '09:45:00';
+        $status = $currentTime <= $cutoff ? 'P' : 'A';
 
         $attendance = Attendance::where('user_id', $user->id)
             ->where('date', $today)
@@ -393,8 +393,8 @@ class LoginController extends Controller
                 'status'         => $status,
             ]);
 
-            $statusLabel = $status === 'P' ? 'Present' : 'Half Day Present';
-            $attendanceMessage = "✅ Welcome, {$user->name}! Attendance marked as {$statusLabel} for today.";
+            $statusLabel = $status === 'P' ? 'Present' : 'Absent (Pending Checkout)';
+            $attendanceMessage = "✅ Welcome, {$user->name}! Checked In successfully.";
         } else {
             // Re-login after full cycle (force=true)
             $attendance->update(['check_out_time' => null]);

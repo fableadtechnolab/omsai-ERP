@@ -1294,6 +1294,7 @@
                 </div>
             @endif
 
+
             <!-- Search Field Container -->
             <div class="header-search d-flex align-items-center position-relative me-3 ">
                 <!-- Search Icon -->
@@ -1339,8 +1340,6 @@
                 </div>
             </li>
 
-            
-
             <!-- New Bill Dropdown -->
             @if (in_array($user->role, ['sales-manager', 'inventory-manager', 'admin']))
             {{-- New Purchase Button --}}
@@ -1372,7 +1371,25 @@
                     </ul>
                 </div>
             @endif
-        </div>
+        </div>{{-- END .tab-view --}}
+
+        @if ($user->role === 'staff')
+        <li class="nav-item" id="headerAttendanceContainer"
+            style="display:flex; align-items:center; gap:8px; margin-right:12px;">
+            <button id="btnHeaderCheckIn"
+                style="display:flex; align-items:center; height:38px; background:#ff9f43; color:#fff;
+                       border:none; border-radius:6px; padding:0 15px; font-weight:600;
+                       font-size:13px; cursor:pointer; gap:6px; white-space:nowrap;">
+                <i class="fa fa-sign-in-alt"></i>&nbsp;Check In
+            </button>
+            <button id="btnHeaderCheckOut"
+                style="display:none; align-items:center; height:38px; background:#ff9f43; color:#fff;
+                       border:none; border-radius:6px; padding:0 15px; font-weight:600;
+                       font-size:13px; cursor:pointer; gap:6px; white-space:nowrap;">
+                <i class="fa fa-sign-out-alt"></i>&nbsp;Check Out
+            </button>
+        </li>
+        @endif
 
         <li class="nav-item dropdown has-arrow main-drop">
             <a href="javascript:void(0);" class="dropdown-toggle nav-link userset" data-bs-toggle="dropdown">
@@ -1434,6 +1451,119 @@
     <script>
         const currentUserRole = "{{ auth()->user()->role }}";
         const currentUserId = "{{ auth()->user()->id }}";
+    </script>
+
+    <script>
+        // ==================== ATTENDANCE CHECK IN/OUT ====================
+        (function() {
+            // ── Debug: log current user role ───────────────────────────────
+            console.log('[Attendance] currentUserRole =', typeof currentUserRole !== 'undefined' ? currentUserRole : 'UNDEFINED');
+
+            // Guard: only run for staff role
+            if (typeof currentUserRole === 'undefined' || currentUserRole !== 'staff') {
+                console.log('[Attendance] Skipping — user is not staff.');
+                return;
+            }
+
+            var $btnIn  = document.getElementById('btnHeaderCheckIn');
+            var $btnOut = document.getElementById('btnHeaderCheckOut');
+
+            console.log('[Attendance] btnIn found:', !!$btnIn, '| btnOut found:', !!$btnOut);
+
+            if (!$btnIn || !$btnOut) return;
+
+            var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).getAttribute('content');
+
+            // ── State helpers ──────────────────────────────────────────────
+            function showCheckIn()  {
+                $btnIn.style.display  = 'flex';
+                $btnOut.style.display = 'none';
+                console.log('[Attendance] → Showing Check In');
+            }
+            function showCheckOut() {
+                $btnIn.style.display  = 'none';
+                $btnOut.style.display = 'flex';
+                console.log('[Attendance] → Showing Check Out');
+            }
+            // NOTE: hideAll() intentionally removed — after checkout we always show Check In
+            // to allow multiple sessions per day (lunch break re-check-in)
+
+            // ── Fetch today's status on page load ──────────────────────────
+            function fetchStatus() {
+                fetch("{{ route('staff.checkstatus') }}", {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                })
+                .then(function(r) {
+                    console.log('[Attendance] status response HTTP:', r.status);
+                    return r.ok ? r.json() : Promise.reject('HTTP ' + r.status);
+                })
+                .then(function(data) {
+                    console.log('[Attendance] status data:', data);
+                    if (data.status === 'checked_in') {
+                        showCheckOut();
+                    } else {
+                        // 'not_checked_in' OR anything else (including 'checked_out') → show Check In
+                        showCheckIn();
+                    }
+                })
+                .catch(function(err) {
+                    console.warn('[Attendance] status fetch failed:', err);
+                    showCheckIn(); // safe fallback
+                });
+            }
+
+            fetchStatus();
+
+            // ── Check In click ─────────────────────────────────────────────
+            $btnIn.addEventListener('click', function() {
+                $btnIn.disabled = true;
+                fetch("{{ route('staff.checkin') }}", {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
+                    credentials: 'same-origin'
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:3000, timerProgressBar:true });
+                        showCheckOut();
+                    } else {
+                        Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:3000 });
+                    }
+                })
+                .catch(function() {
+                    Swal.fire({ toast:true, position:'top', icon:'error', title:'Check In failed. Please try again.', showConfirmButton:false, timer:3000 });
+                })
+                .finally(function() { $btnIn.disabled = false; });
+            });
+
+            // ── Check Out click ────────────────────────────────────────────
+            $btnOut.addEventListener('click', function() {
+                $btnOut.disabled = true;
+                fetch("{{ route('staff.checkout') }}", {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
+                    credentials: 'same-origin'
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:4000, timerProgressBar:true });
+                        // After checkout → show Check In again (multi-session support)
+                        showCheckIn();
+                    } else {
+                        Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check Out failed.', showConfirmButton:false, timer:3000 });
+                    }
+                })
+                .catch(function() {
+                    Swal.fire({ toast:true, position:'top', icon:'error', title:'Check Out failed. Please try again.', showConfirmButton:false, timer:3000 });
+                })
+                .finally(function() { $btnOut.disabled = false; });
+            });
+
+        })();
     </script>
 
     <script>
