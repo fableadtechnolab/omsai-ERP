@@ -90,6 +90,13 @@ Route::middleware(['guest:web'])->group(function () {
 Route::post('/', [LoginController::class, 'login'])->name('login');
 Route::post('/auth/face-login', [LoginController::class, 'faceLogin'])->name('auth.face-login');
 
+// Staff Check In/Out — only auth:web (no auto.permission, so staff role can access)
+Route::middleware(['auth:web'])->group(function () {
+    Route::get('/staff/check-status', [App\Http\Controllers\api\AttendanceController::class, 'staffCheckStatus'])->name('staff.checkstatus');
+    Route::post('/staff/check-in',    [App\Http\Controllers\api\AttendanceController::class, 'staffCheckIn'])->name('staff.checkin');
+    Route::post('/staff/check-out',   [App\Http\Controllers\api\AttendanceController::class, 'staffCheckOut'])->name('staff.checkout');
+});
+
 Route::middleware(['auth:web', 'auto.permission'])->group(function () {
     Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
 
