@@ -109,6 +109,11 @@ class AutoPermission
             return $next($request);
         }
 
+        // Attendance pages should always be available for staff users.
+        if ($user->role === 'staff' && $module === 'attendance') {
+            return $next($request);
+        }
+
         // Global header search should be available for authenticated users.
         if ($normalizedRouteName === 'users.ajaxsearch') {
             return $next($request);
