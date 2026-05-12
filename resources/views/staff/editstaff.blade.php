@@ -278,7 +278,7 @@
 
 @push('js')
     <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-    <script src="{{ asset('admin/assets/js/face-recognition.js') }}"></script>
+    <script src="/admin/assets/js/face-recognition.js"></script>
     <script>
         const IMAGE_PATH = "{{ rtrim(env('ImagePath'), '/') }}";
 
@@ -297,6 +297,10 @@
         }
 
         $(document).ready(function() {
+            if (typeof window.OmsaiFaceRecognition === 'undefined') {
+                console.error('Face recognition library not loaded. Check script path.');
+                return;
+            }
             const faceRecognition = window.OmsaiFaceRecognition.init();
             let currentStaff = null;
             const authToken = localStorage.getItem("authToken");
