@@ -9,6 +9,8 @@ use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ProductController extends Controller
 {
@@ -115,6 +117,93 @@ class ProductController extends Controller
     public function product_import()
     {
         return view('product/importproduct');
+    }
+
+    public function download_product_import_sample(string $format)
+    {
+        $format = strtolower($format);
+        $allowedFormats = ['csv', 'txt', 'xlsx'];
+
+        if (!in_array($format, $allowedFormats, true)) {
+            abort(404);
+        }
+
+        $headers = [
+            'Material Name',
+            'Category',
+            'HSN Code',
+            'GST Option',
+            'Product GST',
+            'Quantity',
+            'Unit',
+            'Price',
+            'Status',
+            'Availability',
+            'Barcode',
+            'Description',
+        ];
+
+        $sampleRows = [
+            [
+                'Sample Material',
+                'Cable',
+                'HSN001',
+                'without_gst',
+                '',
+                10,
+                'pcs',
+                150.75,
+                'active',
+                'in_stock',
+                'PRD10001',
+                'Sample product description',
+            ],
+            [
+                'Router Battery',
+                'Battery',
+                'HSN002',
+                'with_gst',
+                '18',
+                5,
+                'pcs',
+                799,
+                'active',
+                'in_stock',
+                'PRD10002',
+                'Sample with GST by rate',
+            ],
+        ];
+
+        if ($format === 'xlsx') {
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->fromArray(array_merge([$headers], $sampleRows), null, 'A1');
+
+            foreach (range('A', 'L') as $column) {
+                $sheet->getColumnDimension($column)->setAutoSize(true);
+            }
+
+            return response()->streamDownload(function () use ($spreadsheet) {
+                $writer = new Xlsx($spreadsheet);
+                $writer->save('php://output');
+            }, 'Product_Import_Sample.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        }
+
+        $delimiter = $format === 'txt' ? "\t" : ',';
+        $fileName = $format === 'txt' ? 'Product_Import_Sample.txt' : 'Product_Import_Sample.csv';
+
+        return response()->streamDownload(function () use ($headers, $sampleRows, $delimiter) {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, $headers, $delimiter);
+            foreach ($sampleRows as $row) {
+                fputcsv($output, $row, $delimiter);
+            }
+            fclose($output);
+        }, $fileName, [
+            'Content-Type' => $format === 'txt' ? 'text/plain' : 'text/csv',
+        ]);
     }
 
     /* -------------------------------------------------

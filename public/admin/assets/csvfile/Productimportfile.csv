@@ -1,2 +1,3 @@
-Product Name,Category Name,Brand Name,SKU,Quantity,Price,Status,Availability,Description
-Sample Product,Category1,test,SKU123,10,500,active,in_stock,This is a sample description
+Material Name,Category,HSN Code,GST Option,Product GST,Quantity,Unit,Price,Status,Availability,Barcode,Description
+Sample Material,Cable,HSN001,without_gst,,10,pcs,150.75,active,in_stock,PRD10001,Sample product description
+Router Battery,Battery,HSN002,with_gst,18,5,pcs,799,active,in_stock,PRD10002,Sample with GST by rate
