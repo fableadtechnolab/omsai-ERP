@@ -1339,6 +1339,10 @@
                 </div>
             </li>
 
+            
+
+            <!-- New Bill Dropdown -->
+            @if (in_array($user->role, ['sales-manager', 'inventory-manager', 'admin']))
             {{-- New Purchase Button --}}
             <div class="me-3">
                 <a href="{{ route('purchase.add') }}"
@@ -1347,9 +1351,6 @@
                     <i class="fa fa-plus me-1"></i> New Material In
                 </a>
             </div>
-
-            <!-- New Bill Dropdown -->
-            @if (in_array($user->role, ['sales-manager', 'inventory-manager', 'admin']))
                 <div class="dropdown me-3">
                     <button
                         class="btn btn-sm d-flex align-items-center justify-content-center header-new-order-button dropdown-toggle"

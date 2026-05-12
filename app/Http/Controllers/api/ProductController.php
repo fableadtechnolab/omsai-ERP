@@ -60,6 +60,7 @@ class ProductController extends Controller
                 'unit:id,unit_name',
             ])
             ->where('isDeleted', 0)
+            ->where('is_plan', 0)
             // ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
             ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
             ->when($request->unit_id, fn($q) => $q->where('unit_id', $request->unit_id))

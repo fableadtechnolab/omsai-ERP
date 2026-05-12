@@ -405,7 +405,6 @@ class SalesController extends Controller
         $currencyPosition = $settings->currency_position ?? 'left';
 
         $productsQuery = Product::with('category', 'unit')
-            ->where('branch_id', $settingsBranchId)
             ->where('isDeleted', 0)
             ->where('status', 'active');
 
@@ -1434,7 +1433,10 @@ class SalesController extends Controller
         } elseif ($role === 'admin' && $selectedSubAdminID) {
             $query->where('branch_id', $selectedSubAdminID);
         } elseif ($role === 'staff') {
-            $query->where('created_by', $userId);
+            $query->where(function ($staffQuery) use ($userId) {
+                $staffQuery->where('created_by', $userId)
+                    ->orWhere('staff_id', $userId);
+            });
         } else {
             $query->where('branch_id', $userId);
         }
@@ -1463,6 +1465,7 @@ class SalesController extends Controller
                 $q->where('order_number', 'like', "%{$search}%")
                     ->orWhere('payment_status', 'like', "%{$search}%")
                     ->orWhere('payment_method', 'like', "%{$search}%")
+                    ->orWhere('approved_status', 'like', "%{$search}%")
                     ->orWhere('quotation_status', 'like', "%{$search}%")
                     ->orWhere('total_amount', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($userQuery) use ($search) {
@@ -1535,6 +1538,10 @@ class SalesController extends Controller
             // Add biller name from creator relationship
             $order->biller = $order->creator->name ?? 'Admin';
             $order->staff_name = $order->staff->name ?? null;
+            $approvedStatus = strtolower((string) ($order->approved_status ?? 'pending'));
+            $order->approved_status = in_array($approvedStatus, ['pending', 'approved'], true)
+                ? $approvedStatus
+                : 'pending';
 
             return $order;
         });
@@ -1642,6 +1649,74 @@ class SalesController extends Controller
                 'order_id' => (int) $order->id,
                 'staff_id' => $staffId,
                 'staff_name' => $staffName,
+            ],
+        ]);
+    }
+
+    public function updateOrderApprovedStatus(Request $request, $id)
+    {
+        $user = Auth::guard('api')->user();
+
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unauthenticated access',
+            ], 401);
+        }
+
+        $selectedSubAdminID = $request->input('selectedSubAdminId');
+        $order = Order::where('isDeleted', 0)->find($id);
+
+        if (!$order) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Order not found.',
+            ], 404);
+        }
+
+        $role = $user->role;
+        $hasAccess = false;
+
+        if ($role === 'sub-admin') {
+            $hasAccess = (int) $order->branch_id === (int) $user->id;
+        } elseif ($role === 'admin' && !empty($selectedSubAdminID)) {
+            $hasAccess = (int) $order->branch_id === (int) $selectedSubAdminID;
+        } elseif ($role === 'staff') {
+            $hasAccess = (int) $order->created_by === (int) $user->id
+                || (int) $order->staff_id === (int) $user->id;
+        } else {
+            $hasAccess = (int) $order->branch_id === (int) $user->id;
+        }
+
+        if (!$hasAccess) {
+            return response()->json([
+                'status' => false,
+                'message' => 'You are not authorized to update this order.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'approved_status' => ['required', 'string', Rule::in(['pending', 'approved'])],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $approvedStatus = strtolower((string) $request->approved_status);
+        $order->approved_status = $approvedStatus;
+        $order->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Approved status updated successfully.',
+            'data' => [
+                'order_id' => (int) $order->id,
+                'approved_status' => $order->approved_status,
             ],
         ]);
     }
@@ -3065,7 +3140,10 @@ public function update_sale(Request $request)
         } elseif ($role === 'admin' && $selectedSubAdminID) {
             $query->where('branch_id', $selectedSubAdminID);
         } elseif ($role === 'staff') {
-            $query->where('created_by', $userId);
+            $query->where(function ($staffQuery) use ($userId) {
+                $staffQuery->where('created_by', $userId)
+                    ->orWhere('staff_id', $userId);
+            });
         } else {
             $query->where('branch_id', $userId);
         }
@@ -3129,6 +3207,10 @@ public function update_sale(Request $request)
                 // ✅ Invoice URL
                 $order->invoice_pdf_url = url("/sales/invoice/pdf/" . $order->id);
                 $order->staff_name = $order->staff->name ?? null;
+                $approvedStatus = strtolower((string) ($order->approved_status ?? 'pending'));
+                $order->approved_status = in_array($approvedStatus, ['pending', 'approved'], true)
+                    ? $approvedStatus
+                    : 'pending';
 
                 return $order;
             });
