@@ -77,72 +77,63 @@ class LoginController extends Controller
 
 
             if ($user->role === 'staff') {
-                $today = now('Asia/Kolkata')->format('Y-m-d');
+                $today       = now('Asia/Kolkata')->format('Y-m-d');
                 $currentTime = now('Asia/Kolkata')->format('H:i:s');
 
-                // 🔹 Fetch branch settings
-                $settings = Setting::where('branch_id', $user->branch_id)->first();
+                // 🔹 Fetch branch grace period from settings
+                $settings  = Setting::where('branch_id', $user->branch_id)->first();
+                $graceTime = $settings->grace_period ?? '09:45:00';
 
-                $openTime = $settings->open_time ?? '09:00:00';
-                $graceTime = $settings->grace_period ?? null; // example: "14:54"
+                // 🔸 Initial status: P (optimistic — recalculated at checkout)
+                // If checked in before grace period → definitely P
+                // If after grace period → P while active, downgraded at checkout if hours < threshold
+                $initStatus = 'P';
 
-                // 🔸 Determine attendance status
-                $status = 'P'; // default Present
-                if ($graceTime && $currentTime > $graceTime) {
-                    $status = 'H'; // Half Day if login after grace period time
-                }
-
-                // 🔹 Find today's attendance
-                $attendance = Attendance::where('user_id', $user->id)
-                    ->where('date', $today)
+                // 🔹 Check if there is already an ACTIVE session via LogAttendance
+                $activeSession = LogAttendance::where('user_id', $user->id)
+                    ->where('check_date', $today)
+                    ->whereNull('checkout_out')
                     ->first();
 
-                // Case 1: Already logged in (no checkout)
-                if ($attendance && empty($attendance->check_out_time)) {
+                if ($activeSession && !$force) {
+                    // Staff is already checked in — ask confirmation to re-login
                     return response()->json([
-                        'status' => false,
-                        'message' => 'You are already logged in today. Please logout before logging in again.'
-                    ], 400);
-                }
-
-                // Case 2: Already checked in & out — show warning (popup)
-                if ($attendance && !empty($attendance->check_in_time) && !empty($attendance->check_out_time) && !$force) {
-                    return response()->json([
-                        'status' => true,
-                        'warning' => true,
-                        'message' => 'You have already checked in and checked out once today. Do you still want to log in again?',
-                        'user' => $user,
-                        'token' => $token,
-                        'redirect' => route('auth.dashboard'),
-                        'permissions' => $formattedPermissions,
+                        'status'           => true,
+                        'warning'          => true,
+                        'message'          => 'You are already checked in today. Do you want to log in again and start a new session?',
+                        'user'             => $user,
+                        'token'            => $token,
+                        'redirect'         => route('auth.dashboard'),
+                        'permissions'      => $formattedPermissions,
                         'showAppointments' => false,
                     ]);
                 }
 
-                // 🔹 Record attendance
+                // 🔹 Create a new LogAttendance session row
                 LogAttendance::create([
-                    'user_id' => $user->id,
-                    'check_date' => $today,
-                    'check_in' => $currentTime,
+                    'user_id'      => $user->id,
+                    'check_date'   => $today,
+                    'check_in'     => $currentTime,
                     'checkout_out' => null,
-                    'branch_id' => $user->branch_id ?? '0',
+                    'branch_id'    => $user->branch_id ?? '0',
                 ]);
 
+                // 🔹 Update the daily Attendance summary row
+                $attendance = Attendance::where('user_id', $user->id)->where('date', $today)->first();
+
                 if (!$attendance) {
+                    // First check-in of the day
                     Attendance::create([
-                        'user_id' => $user->id,
-                        'branch_id' => $user->branch_id ?? '0',
-                        'date' => $today,
-                        'check_in_time' => $currentTime,
+                        'user_id'        => $user->id,
+                        'branch_id'      => $user->branch_id ?? '0',
+                        'date'           => $today,
+                        'check_in_time'  => $currentTime,
                         'check_out_time' => null,
-                        'status' => $status, // ✅ P or H depending on login time
+                        'status'         => $initStatus,   // ✅ Always valid enum 'P'
                     ]);
                 } else {
-                    $attendance->update([
-                        // 'check_in_time' => $currentTime,
-                        'check_out_time' => null,
-                        // 'status' => $status,
-                    ]);
+                    // Re-login: clear check_out so the day is open again
+                    $attendance->update(['check_out_time' => null]);
                 }
 
                 $redirect = route('auth.dashboard');

@@ -179,8 +179,9 @@ class AttendanceController extends Controller
         ]);
 
         // ── Update daily Attendance summary ───────────────────────────────
-        $graceTime  = '09:45:00';
-        $initStatus = $currentTime <= $graceTime ? 'P' : 'A';
+        // Always start as 'P' — will be downgraded to 'HP' or 'A' at checkout
+        // if total worked hours are insufficient (after grace-period check-in)
+        $initStatus = 'P';
 
         $attendance = Attendance::firstOrCreate(
             ['user_id' => $user->id, 'date' => $today],
