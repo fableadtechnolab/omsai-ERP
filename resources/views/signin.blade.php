@@ -172,7 +172,7 @@
     <script src="{{ env('ImagePath') . 'admin/assets/js/script.js'}}"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-    <script src="{{ env('ImagePath') . 'admin/assets/js/face-recognition.js'}}"></script>
+    @include('partials.face-recognition-script')
 
     <script>
         $(document).ready(function() {
@@ -261,14 +261,21 @@
                     onCapture: async function(descriptor, modal) {
                         modal.setStatus('Matching your face...', 'info');
 
+                        const csrfToken = $('meta[name="csrf-token"]').attr('content');
                         const response = await $.ajax({
                             url: "{{ route('auth.face-login') }}",
                             type: "POST",
+                            contentType: "application/json",
                             dataType: "json",
-                            data: {
+                            headers: {
+                                "X-CSRF-TOKEN": csrfToken,
+                            },
+                            data: JSON.stringify({
                                 face_descriptor: descriptor,
-                                _token: $('meta[name="csrf-token"]').attr('content'),
-                            }
+                            })
+                        }).catch(function(xhr) {
+                            const serverMsg = xhr.responseJSON?.error || xhr.responseJSON?.message || 'Face login failed. Please try again.';
+                            throw new Error(serverMsg);
                         });
 
                         if (!(response.status && response.token)) {
