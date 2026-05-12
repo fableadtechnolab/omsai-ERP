@@ -17,11 +17,14 @@
             </div> -->
             <div class="page-header">
                 <div class="requiredfield">
-                    <h4>Upload CSV File</h4>
-                    <!-- <h6>Full details of a product</h6> -->
+                    <h4>Upload Product File (CSV, TXT, Excel)</h4>
                 </div>
                 <div class="page-btn">
-                    <a href="{{ env('ImagePath').'admin/assets/csvfile/Materialimportfile.csv' }}" class="btn btn-submit w-100" download>Download Sample File</a>
+                    <div class="d-flex gap-2 flex-wrap justify-content-end">
+                        <a href="{{ route('product.import.sample', ['format' => 'csv']) }}" class="btn btn-submit">Sample CSV</a>
+                        <a href="{{ route('product.import.sample', ['format' => 'txt']) }}" class="btn btn-submit">Sample TXT</a>
+                        <a href="{{ route('product.import.sample', ['format' => 'xlsx']) }}" class="btn btn-submit">Sample Excel</a>
+                    </div>
                 </div>
             </div>
 
@@ -34,12 +37,13 @@
                             <div class="form-group">
                                 <!-- <label> Upload CSV File</label> -->
                                 <div class="image-upload">
-                                    <input type="file" name="csv_file" id="csv_file">
+                                    <input type="file" name="import_file" id="import_file" accept=".csv,.txt,.xls,.xlsx">
                                     <div class="image-uploads">
                                         <img src="{{ env('ImagePath').'admin/assets/img/icons/upload.svg'}}" alt="upload icon">
                                         <h4 class="upload-message">Drag and drop a file to upload</h4>
                                     </div>
                                 </div>
+                                <small class="text-muted">Allowed formats: .csv, .txt, .xls, .xlsx</small>
                             </div>
                         </div>
                         <!-- Submit & Cancel -->
@@ -49,11 +53,6 @@
                                 <a href="{{ route('product.list') }}" class="btn btn-cancel">Cancel</a>
                             </div>
                         </div>
-                        <!-- <div class="col-lg-12   col-sm-6 mb-3">
-                            <div class="form-group">
-                                <a href="{{ url('admin/assets/csvfile/Productimportfile.csv') }}" class="btn btn-submit w-100" download>Download Sample File</a>
-                            </div>
-                        </div> -->
                     </div>
                 </div>
 
@@ -72,10 +71,10 @@
                                         <h4>Category</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
                                     </li>
-                                    {{-- <li>
-                                        <h4>SKU Code</h4>
+                                    <li>
+                                        <h4>HSN Code</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
-                                    </li> --}}
+                                    </li>
                                     <li>
                                         <h4>Material Price</h4>
                                         <h6 class="manitorygreen">This Field is required</h6>
@@ -94,7 +93,15 @@
                                     </li>
                                     <li>
                                         <h4>Materials Availability</h4>
-                                        <h6 class="manitorygreen">This Field is required<br>in_stock or out_stock</h6>
+                                        <h6 class="manitoryblue">Optional<br>in_stock or out_stock (auto if blank)</h6>
+                                    </li>
+                                    <li>
+                                        <h4>GST Option / Product GST</h4>
+                                        <h6 class="manitoryblue">Optional<br>with_gst or without_gst (GST required if with_gst)</h6>
+                                    </li>
+                                    <li>
+                                        <h4>Barcode</h4>
+                                        <h6 class="manitoryblue">Field optional (must be unique)</h6>
                                     </li>
                                     <li>
                                         <h4>Description</h4>
@@ -121,13 +128,28 @@
             e.preventDefault();
 
             var authToken = localStorage.getItem("authToken");
-            var csv_file = $('#csv_file')[0].files[0];
+            var selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
+            var import_file = $('#import_file')[0].files[0];
 
-            if (!csv_file) {
+            if (!import_file) {
                 Swal.fire({
                     icon: 'error',
                     title: 'Oops...',
-                    text: 'Please select a CSV file.',
+                    text: 'Please select a file to import.',
+                    confirmButtonColor: '#ff9f43',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            var allowedExtensions = ['csv', 'txt', 'xls', 'xlsx'];
+            var fileExtension = import_file.name.split('.').pop().toLowerCase();
+
+            if (!allowedExtensions.includes(fileExtension)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Invalid File Type',
+                    text: 'Only CSV, TXT, XLS and XLSX files are allowed.',
                     confirmButtonColor: '#ff9f43',
                     confirmButtonText: 'OK'
                 });
@@ -135,7 +157,10 @@
             }
 
             var formData = new FormData();
-            formData.append("csv_file", csv_file);
+            formData.append("import_file", import_file);
+            if (selectedSubAdminId) {
+                formData.append("sub_admin_id", selectedSubAdminId);
+            }
 
             $.ajax({
                 url: "/api/importProducts",
@@ -150,14 +175,17 @@
                     if (response.status) {
                         let messageParts = [];
 
-                        // Add inserted message if any
-                        if (response.message.includes("imported successfully")) {
-                            messageParts.push(`<strong>${response.message}</strong>`);
-                        }
+                        messageParts.push(`<strong>${response.message}</strong>`);
+                        messageParts.push(`Inserted: <strong>${response.inserted_count || 0}</strong>`);
+                        messageParts.push(`Updated: <strong>${response.updated_count || 0}</strong>`);
+                        messageParts.push(`Skipped: <strong>${response.skipped_count || 0}</strong>`);
 
-                        // Add updated SKUs if any
-                        if (response.updated_skus && response.updated_skus.length > 0) {
-                            messageParts.push(`Existing materials updated with additional quantity:<br><strong>${response.updated_skus.join(', ')}</strong>`);
+                        if (response.errors && response.errors.length > 0) {
+                            let errorHtml = response.errors.map(err => `• ${err}`).join('<br>');
+                            if (response.error_count > response.errors.length) {
+                                errorHtml += `<br>...and ${response.error_count - response.errors.length} more error(s).`;
+                            }
+                            messageParts.push(`<div class="text-start"><strong>Row Errors:</strong><br>${errorHtml}</div>`);
                         }
 
                         Swal.fire({
@@ -171,13 +199,10 @@
                         });
 
                     } else {
-                        // ❌ Show error message for invalid SKUs
                         let message = response.message;
-
-            //             if (response.invalid_skus && response.invalid_skus.length > 0) {
-            //                 message += `<br><strong>Invalid Format SKUs:</strong> ${response.invalid_skus.join(', ')}<br>
-            // <strong>SKU must be numeric only.</strong>`;
-            //             }
+                        if (response.errors && response.errors.length > 0) {
+                            message += `<br><br>${response.errors.map(err => `• ${err}`).join('<br>')}`;
+                        }
 
                         Swal.fire({
                             icon: 'error',
@@ -190,17 +215,21 @@
                 },
                 error: function(xhr) {
                     if (xhr.status === 422) {
-                        let errors = xhr.responseJSON.errors;
-                        let errorList = "";
+                        let response = xhr.responseJSON || {};
+                        let errorList = response.message ? response.message + "\n" : "";
 
-                        $.each(errors, function(key, value) {
-                            errorList += value[0] + "\n";
-                        });
+                        if (Array.isArray(response.errors) && response.errors.length > 0) {
+                            errorList += response.errors.join("\n");
+                        } else if (response.errors && typeof response.errors === 'object') {
+                            $.each(response.errors, function(key, value) {
+                                errorList += (Array.isArray(value) ? value[0] : value) + "\n";
+                            });
+                        }
 
                         Swal.fire({
                             icon: 'error',
                             title: 'Validation Error',
-                            text: errorList,
+                            text: errorList || 'Validation failed.',
                             confirmButtonColor: '#ff9f43',
                             confirmButtonText: 'OK'
                         });
@@ -219,7 +248,7 @@
     });
 </script>
 <script>
-    document.getElementById('csv_file').addEventListener('change', function() {
+    document.getElementById('import_file').addEventListener('change', function() {
         const fileName = this.files[0]?.name;
         const messageDiv = document.querySelector('.upload-message');
         if (fileName) {

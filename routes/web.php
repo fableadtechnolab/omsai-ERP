@@ -133,6 +133,7 @@ Route::middleware(['auth:web', 'auto.permission'])->group(function () {
     // Route::get('/product-detail', [ProductController::class, 'product_detail'])->name('product.detail');
     Route::get('/product-detail/{id}', [ProductController::class, 'product_detail'])->name('product.detail');
     Route::get('/import-product', [ProductController::class, 'product_import'])->name('product.import');
+    Route::get('/import-product/sample/{format}', [ProductController::class, 'download_product_import_sample'])->name('product.import.sample');
     Route::get('/product-view/{id}', [ProductController::class, 'product_view'])->name('product.view');
 
     // purchase

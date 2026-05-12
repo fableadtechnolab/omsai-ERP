@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Milon\Barcode\DNS1D;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Illuminate\Validation\Rule;
@@ -1102,138 +1103,324 @@ class ProductController extends Controller
 
     public function importProducts(Request $request)
     {
-        $user     = Auth::guard('api')->user();
-        $branchId = $user->id; // User's branch ID
-
         $request->validate([
-            'csv_file' => 'required|mimes:csv,txt|max:2048',
+            'import_file' => 'required_without:csv_file|file|mimes:csv,txt,xls,xlsx|max:10240',
+            'csv_file'    => 'required_without:import_file|file|mimes:csv,txt,xls,xlsx|max:10240',
         ]);
 
-        $file = $request->file('csv_file');
-        $path = $file->getRealPath();
-        $data = array_map('str_getcsv', file($path));
+        $file = $request->file('import_file') ?? $request->file('csv_file');
+        if (!$file) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Please upload a valid import file.',
+            ], 422);
+        }
 
-        if (count($data) > 0) {
-            $header = array_shift($data);
+        $user = Auth::guard('api')->user();
+        $branchId = match (strtolower($user->role ?? '')) {
+            'sub-admin' => $user->id,
+            'staff'     => $user->branch_id,
+            'admin'     => $request->sub_admin_id ?? $request->sub_branch_id ?? $user->id,
+            default     => $user->id,
+        };
 
-            $insertedCount = 0;
-            $updatedSKUs   = [];
-            $invalidSKUs   = [];
+        if (!empty($request->sub_admin_id) && strtolower($user->role ?? '') !== 'staff') {
+            $branchId = $request->sub_admin_id;
+        }
 
-            foreach ($data as $row) {
-                $name         = strtolower(trim($row[0] ?? ''));
-                $categoryName = strtolower(trim($row[1] ?? ''));
-                // $brandName    = isset($row[2]) ? strtolower(trim($row[2])) : null;
-                // $sku          = trim($row[3] ?? '');
-                $quantity     = (int) ($row[4] ?? 0);
-                $unit        = isset($row[5]) ? strtolower(trim($row[5])) : null; // Assuming unit is at index 5
-                $price        = $row[6] ?? 0;
-                $status       = strtolower(trim($row[7] ?? 'inactive'));
-                $availability = strtolower(trim($row[8] ?? 'out of stock'));
-                $description  = isset($row[9]) ? strtolower(trim($row[9])) : null;
+        $rows = $this->parseProductImportFile($file);
+        if (empty($rows)) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'The uploaded file is empty.',
+            ], 422);
+        }
 
-                // ✅ New fields
-                $capacity    = isset($row[10]) ? trim($row[10]) : null;
-                $voltage     = isset($row[11]) ? trim($row[11]) : null;
-                $warranty    = isset($row[12]) ? trim($row[12]) : null;
-                $expiry_date = isset($row[13]) ? trim($row[13]) : null;
+        $headerRow = array_shift($rows);
+        $normalizedHeader = array_map(fn($value) => $this->normalizeImportKey($value), $headerRow);
+        $knownHeaderKeys = [
+            'material_name',
+            'product_name',
+            'name',
+            'category',
+            'category_name',
+            'hsn_code',
+            'hsn',
+            'gst_option',
+            'product_gst',
+            'gst',
+            'gst_rate',
+            'quantity',
+            'materials_quantity',
+            'qty',
+            'unit',
+            'unit_name',
+            'price',
+            'material_price',
+            'status',
+            'materials_status',
+            'availablility',
+            'availability',
+            'materials_availability',
+            'barcode',
+            'description',
+        ];
+        $hasMappedHeaders = count(array_intersect($normalizedHeader, $knownHeaderKeys)) >= 2;
 
-                if ($expiry_date) {
-                    try {
-                        $expiry_date = \Carbon\Carbon::createFromFormat('m/d/Y', $expiry_date)->format('Y-m-d');
-                    } catch (\Exception $e) {
-                        $expiry_date = null; // invalid date
+        $insertedCount = 0;
+        $updatedCount = 0;
+        $skippedCount = 0;
+        $errors = [];
+
+        foreach ($rows as $index => $row) {
+            $line = $index + 2;
+
+            if (count(array_filter($row, fn($value) => trim((string) $value) !== '')) === 0) {
+                continue;
+            }
+
+            $getValue = function (array $keys, ?int $fallbackIndex = null) use ($row, $normalizedHeader, $hasMappedHeaders) {
+                foreach ($keys as $key) {
+                    $matchedIndex = array_search($this->normalizeImportKey($key), $normalizedHeader, true);
+                    if ($matchedIndex !== false) {
+                        return trim((string) ($row[$matchedIndex] ?? ''));
                     }
                 }
 
-                // ❌ Invalid SKU format
-                if (! preg_match('/^\d+$/', $sku)) {
-                    $invalidSKUs[] = $sku;
-                    continue;
+                if (!$hasMappedHeaders && $fallbackIndex !== null) {
+                    return trim((string) ($row[$fallbackIndex] ?? ''));
                 }
 
-                // ✅ Create or fetch category for the same branch
-                $category = Category::firstOrCreate(
-                    ['name' => $categoryName, 'branch_id' => $branchId],
-                    ['isDeleted' => 0]
-                );
+                return '';
+            };
 
-                // ✅ Create or fetch brand for the same branch
-                // $brand = $brandName ? Brand::firstOrCreate(
-                //     ['name' => $brandName, 'branch_id' => $branchId],
-                //     ['isDeleted' => 0]
-                // ) : null;
+            $name = $getValue(['material_name', 'product_name', 'name'], 0);
+            $categoryName = $getValue(['category', 'category_name'], 1);
+            $hsnCode = $getValue(['hsn_code', 'hsn'], 2);
+            $gstOption = strtolower($getValue(['gst_option'], 3) ?: 'without_gst');
+            $productGstRaw = $getValue(['product_gst', 'gst', 'gst_rate'], 4);
+            $quantityRaw = $getValue(['quantity', 'materials_quantity', 'qty'], 5);
+            $unitName = $getValue(['unit', 'unit_name'], 6);
+            $priceRaw = $getValue(['price', 'material_price'], 7);
+            $status = strtolower($getValue(['status', 'materials_status'], 8) ?: 'active');
+            $availability = strtolower($getValue(['availablility', 'availability', 'materials_availability'], 9));
+            $barcode = $getValue(['barcode'], 10);
+            $description = $getValue(['description'], 11);
 
-                $unit = $unit ? Unit::firstOrCreate(
-                    ['unit_name' => $unit, 'created_by' => $branchId],
-                    ['isDeleted' => 0]
-                ) : null;
+            if ($name === '' || $categoryName === '' || $hsnCode === '' || $quantityRaw === '' || $unitName === '' || $priceRaw === '') {
+                $errors[] = "Row {$line}: name, category, hsn_code, quantity, unit and price are required.";
+                $skippedCount++;
+                continue;
+            }
 
-                // ✅ Check if product with same SKU exists in the same branch
-                $product = Product::where('SKU', $sku)
-                    ->where('branch_id', $branchId)
-                    ->first();
+            if (!is_numeric($quantityRaw) || (float) $quantityRaw < 0) {
+                $errors[] = "Row {$line}: quantity must be a non-negative number.";
+                $skippedCount++;
+                continue;
+            }
 
-                if ($product) {
-                    $product->quantity += $quantity;
-                    // Update new fields if needed
-                    $product->capacity    = $capacity;
-                    $product->voltage     = $voltage;
-                    $product->warranty    = $warranty;
-                    $product->expiry_date = $expiry_date;
-                    $product->save();
-                    // $updatedSKUs[] = $sku;
-                } else {
-                    Product::create([
-                        'name'         => $name,
-                        'category_id'  => $category->id,
-                        // 'brand_id'     => $brand?->id,
-                        // 'SKU'          => $sku,
-                        'quantity'     => $quantity,
-                        'unit_id'      => $unit?->id,
-                        'price'        => $price,
-                        'status'       => $status,
-                        'availability' => $availability,
-                        'description'  => $description,
-                        'branch_id'    => $branchId,
-                        // ✅ New fields
-                        'capacity'     => $capacity,
-                        'voltage'      => $voltage,
-                        'warranty'     => $warranty,
-                        'expiry_date'  => $expiry_date,
-                    ]);
-                    $insertedCount++;
+            if (!is_numeric($priceRaw) || (float) $priceRaw <= 0) {
+                $errors[] = "Row {$line}: price must be greater than 0.";
+                $skippedCount++;
+                continue;
+            }
+
+            $quantity = (float) $quantityRaw;
+            $price = (float) $priceRaw;
+
+            if (!in_array($status, ['active', 'inactive'], true)) {
+                $errors[] = "Row {$line}: status must be active or inactive.";
+                $skippedCount++;
+                continue;
+            }
+
+            if (!in_array($gstOption, ['with_gst', 'without_gst'], true)) {
+                $errors[] = "Row {$line}: gst_option must be with_gst or without_gst.";
+                $skippedCount++;
+                continue;
+            }
+
+            if ($availability !== '' && !in_array($availability, ['in_stock', 'out_stock'], true)) {
+                $errors[] = "Row {$line}: availability must be in_stock or out_stock.";
+                $skippedCount++;
+                continue;
+            }
+
+            $category = Category::firstOrCreate(
+                ['name' => trim($categoryName), 'branch_id' => $branchId],
+                ['isDeleted' => 0]
+            );
+
+            $unit = Unit::firstOrCreate(
+                ['unit_name' => trim($unitName), 'created_by' => $branchId],
+                ['is_delete' => 0]
+            );
+
+            $gstData = [];
+            if ($gstOption === 'with_gst') {
+                $gstData = $this->resolveImportGstData($productGstRaw, $branchId);
+                if (empty($gstData)) {
+                    $errors[] = "Row {$line}: product_gst is required when gst_option is with_gst.";
+                    $skippedCount++;
+                    continue;
                 }
             }
 
-            // ✅ Return response
-            if ($insertedCount > 0 || count($updatedSKUs) > 0) {
-                return response()->json([
-                    "status"       => true,
-                    "message"      => $insertedCount > 0
-                        ? "$insertedCount material(s) imported successfully."
-                        : "Existing material(s) updated with additional quantity.",
-                    "updated_skus" => $updatedSKUs,
-                    "invalid_skus" => $invalidSKUs,
-                ]);
-            } elseif (! empty($invalidSKUs)) {
-                return response()->json([
-                    "status"       => false,
-                    "message"      => "No new materials imported.",
-                    "invalid_skus" => $invalidSKUs,
-                ]);
+            $product = Product::where('branch_id', $branchId)
+                ->where('hsn_code', $hsnCode)
+                ->where('isDeleted', 0)
+                ->first();
+
+            if ($barcode !== '') {
+                $barcodeExists = Product::where('branch_id', $branchId)
+                    ->where('barcode', $barcode)
+                    ->where('isDeleted', 0)
+                    ->when($product, fn($q) => $q->where('id', '!=', $product->id))
+                    ->exists();
+
+                if ($barcodeExists) {
+                    $errors[] = "Row {$line}: barcode '{$barcode}' already exists for another product.";
+                    $skippedCount++;
+                    continue;
+                }
+            }
+
+            $finalAvailability = $availability !== ''
+                ? $availability
+                : ($quantity > 0 ? 'in_stock' : 'out_stock');
+
+            $payload = [
+                'vendor_id'     => 1,
+                'category_id'   => $category->id,
+                'branch_id'     => $branchId,
+                'name'          => trim($name),
+                'hsn_code'      => trim($hsnCode),
+                'quantity'      => $quantity,
+                'unit_id'       => $unit->id,
+                'price'         => $price,
+                'status'        => $status,
+                'availablility' => $finalAvailability,
+                'gst_option'    => $gstOption,
+                'product_gst'   => !empty($gstData) ? json_encode($gstData) : null,
+                'barcode'       => $barcode !== '' ? $barcode : null,
+                'description'   => $description !== '' ? $description : null,
+                'images'        => $product?->images ?? json_encode([]),
+            ];
+
+            if ($product) {
+                $product->update($payload);
+                $updatedCount++;
             } else {
-                return response()->json([
-                    "status"  => false,
-                    "message" => "CSV file is empty or contains invalid data.",
-                ]);
+                Product::create($payload);
+                $insertedCount++;
             }
         }
 
+        $status = $insertedCount > 0 || $updatedCount > 0;
+
         return response()->json([
-            "status"  => false,
-            "message" => "CSV file is empty!",
-        ]);
+            'status'         => $status,
+            'message'        => $status
+                ? 'Import completed.'
+                : 'No products were imported.',
+            'inserted_count' => $insertedCount,
+            'updated_count'  => $updatedCount,
+            'skipped_count'  => $skippedCount,
+            'errors'         => array_slice($errors, 0, 50),
+            'error_count'    => count($errors),
+        ], $status ? 200 : 422);
+    }
+
+    private function parseProductImportFile($file): array
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $path = $file->getRealPath();
+
+        if (in_array($extension, ['xls', 'xlsx'], true)) {
+            $spreadsheet = IOFactory::load($path);
+            $rows = $spreadsheet->getActiveSheet()->toArray(null, false, false, false);
+
+            return array_values(array_filter($rows, fn($row) => is_array($row)));
+        }
+
+        $lines = file($path, FILE_IGNORE_NEW_LINES);
+        if (!$lines) {
+            return [];
+        }
+
+        $delimiterCandidates = [',', ';', "\t", '|'];
+        $delimiter = ',';
+        $firstLine = $lines[0] ?? '';
+        $maxCount = -1;
+
+        foreach ($delimiterCandidates as $candidate) {
+            $count = substr_count($firstLine, $candidate);
+            if ($count > $maxCount) {
+                $maxCount = $count;
+                $delimiter = $candidate;
+            }
+        }
+
+        $rows = [];
+        foreach ($lines as $line) {
+            $rows[] = str_getcsv($line, $delimiter);
+        }
+
+        return $rows;
+    }
+
+    private function normalizeImportKey($value): string
+    {
+        $key = strtolower(trim((string) $value));
+        $key = preg_replace('/[^a-z0-9]+/', '_', $key);
+
+        return trim((string) $key, '_');
+    }
+
+    private function resolveImportGstData(string $rawValue, int $branchId): array
+    {
+        $tokens = array_values(array_filter(array_map(
+            fn($item) => trim((string) $item),
+            preg_split('/[,\|]/', $rawValue)
+        )));
+
+        if (empty($tokens)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($tokens as $token) {
+            $tax = null;
+
+            if (is_numeric($token)) {
+                $tax = TaxRate::where('branch_id', $branchId)
+                    ->where('id', (int) $token)
+                    ->where('isDeleted', 0)
+                    ->first();
+
+                if (!$tax) {
+                    $tax = TaxRate::where('branch_id', $branchId)
+                        ->where('tax_rate', (float) $token)
+                        ->where('isDeleted', 0)
+                        ->first();
+                }
+            } else {
+                $tax = TaxRate::where('branch_id', $branchId)
+                    ->whereRaw('LOWER(tax_name) = ?', [strtolower($token)])
+                    ->where('isDeleted', 0)
+                    ->first();
+            }
+
+            if ($tax && !isset($result[$tax->id])) {
+                $result[$tax->id] = [
+                    'tax_id'   => $tax->id,
+                    'tax_name' => $tax->tax_name,
+                    'tax_rate' => $tax->tax_rate,
+                ];
+            }
+        }
+
+        return array_values($result);
     }
 
     public function getProductDetails($id)
