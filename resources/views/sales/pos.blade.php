@@ -275,7 +275,7 @@
 
         .final-total span:last-child {
             color: #15803d;
-            font-size: 18px;
+            /* font-size: 18px; */
         }
 
         .responsive-mobile-view-1 {
@@ -968,7 +968,7 @@
 
         .product-lists .product-discount-percentage,
         .product-lists .product-discount-amount {
-            width: 96px;
+            width: 70px;
             min-width: 0;
             height: 34px;
             padding: 6px 8px;
@@ -1468,7 +1468,7 @@
 }
 
 .start-end-date-box input {
-    width: 90px;
+    width: 79px;
     height: 30px;
     font-size: 12px;
     padding: 4px 8px;
