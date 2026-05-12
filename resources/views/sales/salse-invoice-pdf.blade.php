@@ -385,7 +385,7 @@
             <thead>
                 <tr style="background-color:#ff9f43; color:#fff;font-size:10px;">
                     <th style="width:10%; padding: 3px; text-align:center;">Sr No</th>
-                    <th style="padding: 3px;width:20%;  text-align:left;">Product Name</th>
+                    <th style="padding: 3px;width:20%;  text-align:left;">Material Name</th>
                     @if($hasPlanDates)
                         <th style="padding: 3px; text-align:center;">Start Date</th>
                         <th style="padding: 3px; text-align:center;">End Date</th>
@@ -397,7 +397,7 @@
                     @endif
 
                     @if($hasGst)
-                        <th style="width:20%; padding: 3px; text-align:center;">Product Taxes</th>
+                        <th style="width:20%; padding: 3px; text-align:center;">Material Taxes</th>
                         <th style="width:20%; text-align:center;">Tax Amount</th>
                      @endif
                     <th style="width:35%; text-align:center;">Total (Excl.GST)</th>

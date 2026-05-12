@@ -2970,7 +2970,7 @@ addProductToTable(
                             return false;
                         }
 
-                        function submitOrderUpdate(formData, authToken, successMessage = "Order updated successfully!") {
+                        function submitOrderUpdate(formData, authToken, successMessage = "Material Out updated successfully!") {
                             $.ajax({
                                 url: `/api/update_sale`,
                                 type: "POST",

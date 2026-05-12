@@ -2513,12 +2513,12 @@
                 } else {
                     Swal.fire({
                         icon: 'error',
-                        title: 'Product Not Found',
+                        title: 'Material Not Found',
                         text: 'No product with barcode: ' + barcode
                     });
                 }
             } catch (error) {
-                $('#manualBarcodeError').text('Product not found or error occurred.');
+                $('#manualBarcodeError').text('Material not found or error occurred.');
                 // Swal.fire({
                 //     icon: 'error',
                 //     title: 'Error',
@@ -2657,7 +2657,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Out of Stock',
-                    text: 'This product is currently out of stock.'
+                    text: 'This Material is currently out of stock.'
                 });
                 return;
             }
@@ -4112,7 +4112,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'Out of Stock',
-                        text: 'This product is currently out of stock.'
+                        text: 'This Material is currently out of stock.'
                     });
                     return;
                 }
