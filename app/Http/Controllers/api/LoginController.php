@@ -4,11 +4,13 @@ namespace App\Http\Controllers\api;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\FaceLoginAudit;
 use App\Models\User;
 use App\Models\CustomInvoice;
 use App\Models\LogAttendance;
 use App\Models\Attendance;
 use App\Models\Setting;
+use App\Services\FaceRecognitionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
@@ -157,6 +159,259 @@ class LoginController extends Controller
         }
         RateLimiter::hit($key, 600);
         return response()->json(['status' => false, 'error' => 'Login Credential Wrong'], 401);
+    }
+
+    public function faceLogin(Request $request)
+    {
+        $request->validate([
+            'face_descriptor' => 'required|array|size:128',
+            'face_descriptor.*' => 'numeric',
+        ]);
+
+        $key = 'face-login-attempts-' . $request->ip();
+        $force = filter_var($request->input('force', false), FILTER_VALIDATE_BOOLEAN);
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $this->logFaceAttempt($request, null, 'failed', null, null, 'Too many face login attempts.');
+
+            return response()->json([
+                'status' => false,
+                'error' => 'Too many face login attempts. Please try again after 10 minutes.',
+            ], 429);
+        }
+
+        $descriptor = $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'));
+        if (!$descriptor) {
+            RateLimiter::hit($key, 600);
+            $this->logFaceAttempt($request, null, 'failed', null, null, 'Invalid face descriptor payload.');
+
+            return response()->json([
+                'status' => false,
+                'error' => 'Invalid face descriptor provided.',
+            ], 422);
+        }
+
+        $bestMatch = null;
+
+        User::query()
+            ->where('role', 'staff')
+            ->where('isDeleted', 0)
+            ->whereNotNull('face_descriptor')
+            ->orderBy('id')
+            ->get()
+            ->each(function (User $staff) use ($descriptor, &$bestMatch) {
+                $storedDescriptor = $this->faceRecognition()->normalizeDescriptor($staff->face_descriptor);
+
+                if (!$storedDescriptor) {
+                    return;
+                }
+
+                $distance = $this->faceRecognition()->calculateDistance($descriptor, $storedDescriptor);
+                $confidence = $this->faceRecognition()->calculateConfidence($distance);
+
+                if (!$bestMatch || $distance < $bestMatch['distance']) {
+                    $bestMatch = [
+                        'user' => $staff,
+                        'distance' => $distance,
+                        'confidence' => $confidence,
+                    ];
+                }
+            });
+
+        if (
+            !$bestMatch
+            || !$this->faceRecognition()->isMatch($bestMatch['distance'], $bestMatch['confidence'])
+        ) {
+            RateLimiter::hit($key, 600);
+            $this->logFaceAttempt(
+                $request,
+                $bestMatch['user'] ?? null,
+                'failed',
+                $bestMatch['distance'] ?? null,
+                $bestMatch['confidence'] ?? null,
+                'Face not recognized. Please try again or use password.'
+            );
+
+            return response()->json([
+                'status' => false,
+                'error' => 'Face not recognized. Please try again or use password.',
+            ], 401);
+        }
+
+        $staff = $bestMatch['user'];
+        Auth::guard('web')->login($staff, true);
+        $request->session()->regenerate();
+        RateLimiter::clear($key);
+
+        $response = $this->buildAuthenticatedResponse($staff, $force, 'face');
+        $this->logFaceAttempt(
+            $request,
+            $staff,
+            'success',
+            $bestMatch['distance'],
+            $bestMatch['confidence'],
+            'Staff face login successful.'
+        );
+
+        return $response;
+    }
+
+    protected function buildAuthenticatedResponse(User $user, bool $force = false, string $loginMethod = 'password')
+    {
+        if ((int) $user->isDeleted === 1) {
+            Auth::guard('web')->logout();
+
+            return response()->json([
+                'status' => false,
+                'error' => 'Your account is inactive , Please contact admin',
+            ], 403);
+        }
+
+        $token = $user->createToken('LaravelPassportToken')->accessToken;
+        $formattedPermissions = $this->formatPermissions($user);
+        $redirect = route('auth.dashboard');
+
+        $this->createLoginNotification($user);
+
+        if ($user->role === 'staff') {
+            $attendanceResponse = $this->handleStaffAttendance($user, $force, $token, $formattedPermissions, $loginMethod);
+            if ($attendanceResponse) {
+                return $attendanceResponse;
+            }
+
+            $redirect = route('auth.profile');
+        }
+
+        return response()->json([
+            'status' => true,
+            'token' => $token,
+            'user' => $user,
+            'redirect' => $redirect,
+            'permissions' => $formattedPermissions,
+            'showAppointments' => ($user->role !== 'staff'),
+            'login_method' => $loginMethod,
+        ]);
+    }
+
+    protected function formatPermissions(User $user): array
+    {
+        $permissions = $user->permissions()->with('module')->get();
+        $formattedPermissions = [];
+
+        foreach ($permissions as $permission) {
+            $moduleName = $permission->module->module ?? 'Unknown';
+            $formattedPermissions[$moduleName] = [
+                'id' => $permission->id,
+                'user_id' => $permission->user_id,
+                'module_id' => $permission->module_id,
+                'view' => $permission->view,
+                'create' => $permission->add,
+                'update' => $permission->edit,
+                'delete' => $permission->delete,
+                'created_at' => $permission->created_at,
+            ];
+        }
+
+        return $formattedPermissions;
+    }
+
+    protected function handleStaffAttendance(
+        User $user,
+        bool $force,
+        string $token,
+        array $formattedPermissions,
+        string $loginMethod
+    ) {
+        $today = now('Asia/Kolkata')->format('Y-m-d');
+        $currentTime = now('Asia/Kolkata')->format('H:i:s');
+
+        $settings = Setting::where('branch_id', $user->branch_id)->first();
+        $graceTime = $settings->grace_period ?? null;
+
+        $status = 'P';
+        if ($graceTime && $currentTime > $graceTime) {
+            $status = 'H';
+        }
+
+        $attendance = Attendance::where('user_id', $user->id)
+            ->where('date', $today)
+            ->first();
+
+        if ($attendance && empty($attendance->check_out_time)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'You are already logged in today. Please logout before logging in again.',
+            ], 400);
+        }
+
+        if ($attendance && !empty($attendance->check_in_time) && !empty($attendance->check_out_time) && !$force) {
+            return response()->json([
+                'status' => true,
+                'warning' => true,
+                'message' => 'You have already checked in and checked out once today. Do you still want to log in again?',
+                'user' => $user,
+                'token' => $token,
+                'redirect' => route('auth.profile'),
+                'permissions' => $formattedPermissions,
+                'showAppointments' => false,
+                'login_method' => $loginMethod,
+            ]);
+        }
+
+        LogAttendance::create([
+            'user_id' => $user->id,
+            'check_date' => $today,
+            'check_in' => $currentTime,
+            'checkout_out' => null,
+            'branch_id' => $user->branch_id ?? '0',
+        ]);
+
+        if (!$attendance) {
+            Attendance::create([
+                'user_id' => $user->id,
+                'branch_id' => $user->branch_id ?? '0',
+                'date' => $today,
+                'check_in_time' => $currentTime,
+                'check_out_time' => null,
+                'status' => $status,
+            ]);
+        } else {
+            $attendance->update([
+                'check_out_time' => null,
+            ]);
+        }
+
+        return null;
+    }
+
+    protected function logFaceAttempt(
+        Request $request,
+        ?User $user,
+        string $status,
+        ?float $distance,
+        ?float $confidence,
+        string $message
+    ): void {
+        try {
+            FaceLoginAudit::create([
+                'user_id' => $user?->id,
+                'branch_id' => $user?->branch_id,
+                'status' => $status,
+                'method' => 'face',
+                'distance' => $distance,
+                'confidence' => $confidence,
+                'ip_address' => $request->ip(),
+                'user_agent' => (string) $request->userAgent(),
+                'message' => $message,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Face login audit skipped: ' . $e->getMessage());
+        }
+    }
+
+    protected function faceRecognition(): FaceRecognitionService
+    {
+        return app(FaceRecognitionService::class);
     }
 
     private function createLoginNotification($user): void

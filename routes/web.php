@@ -83,10 +83,12 @@ Route::get('/expense/report/view-page', [ExpenseController::class, 'show_expense
 
 Route::middleware(['guest:web'])->group(function () {
     Route::get('/', [AuthController::class, 'signin'])->name('auth.signin');
+    Route::get('/staff-login', [AuthController::class, 'staffSignin'])->name('auth.staff.signin');
     // Route::post('/loginweb', [LoginController::class, 'login'])->name('login');
 });
 
 Route::post('/', [LoginController::class, 'login'])->name('login');
+Route::post('/auth/face-login', [LoginController::class, 'faceLogin'])->name('auth.face-login');
 
 Route::middleware(['auth:web', 'auto.permission'])->group(function () {
     Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
@@ -426,6 +428,7 @@ Route::middleware(['auth:web', 'auto.permission'])->group(function () {
     Route::get('/edit-staff/{num}', [StaffController::class, 'edit_staff'])->name('staff.edit');
     Route::get('/staff-report', [StaffController::class, 'staff_report'])->name('staff.report');
     Route::get('/staff-view/{id}', [StaffController::class, 'staff_view'])->name('staff.view');
+    Route::post('/staff/register-face', [\App\Http\Controllers\api\StaffController::class, 'registerFace'])->name('staff.register-face');
 
     Route::get('/sub-branch', [SubBranchController::class, 'subbranch_list'])->name('subbranch.list');
     Route::get('/add-subbranch', [SubBranchController::class, 'add_subbranch'])->name('subbranch.add');

@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserDetail;
 use App\Models\UserPermission;
+use App\Services\FaceRecognitionService;
 use App\Services\StaffService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,7 @@ class StaffController extends Controller
             'email',
             'phone',
             'profile_image',
+            'face_descriptor',
             'role',
             'gst_number',
             'pan_number'
@@ -79,8 +81,9 @@ class StaffController extends Controller
                 'pan_number'        => $customer->pan_number,
                 'profile_image'     => $customer->profile_image,
                 'profile_image_url' => $customer->profile_image_url,
-                'country'           => $details->country ?? '',
-                'city'              => $details->city ?? '',
+                'has_face_registered' => !empty($customer->face_descriptor),
+                'country'           => $customer->details?->country ?? '',
+                'city'              => $customer->details?->city ?? '',
             ];
         });
 
@@ -200,6 +203,26 @@ class StaffController extends Controller
                 ->store('staff', 'public');
         }
 
+        if ($request->filled('captured_photo')) {
+            $base64Image = $request->input('captured_photo');
+            $imageName = 'face_' . time() . '_' . uniqid() . '.jpg';
+            $imagePath = 'staff/faces/' . $imageName;
+            
+            // Remove the data:image/jpeg;base64, part
+            $imageData = preg_replace('#^data:image/\w+;base64,#i', '', $base64Image);
+            \Illuminate\Support\Facades\Storage::disk('public')->put($imagePath, base64_decode($imageData));
+            
+            $customer->face_image = $imagePath;
+        }
+
+        if ($request->hasFile('face_photo')) {
+            $customer->face_image = $request->file('face_photo')->store('staff/faces', 'public');
+        }
+
+        if ($request->filled('face_descriptor')) {
+            $customer->face_descriptor = $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'));
+        }
+
         $customer->save();
         $createdStaff = $customer;
 
@@ -303,6 +326,7 @@ class StaffController extends Controller
         return response()->json([
             'status'      => true,
             'customer'    => $customer,
+            'has_face_registered' => !empty($customer->face_descriptor),
             'modules'     => $modules,
             'permissions' => $permissions,
         ]);
@@ -381,6 +405,24 @@ class StaffController extends Controller
             if ($request->hasFile('avatar')) {
                 $path                    = $request->file('avatar')->store('staff', 'public');
                 $customer->profile_image = $path;
+            }
+
+            if ($request->hasFile('face_photo')) {
+                $path                    = $request->file('face_photo')->store('staff/faces', 'public');
+                $customer->face_image    = $path;
+            }
+
+            if ($request->filled('captured_photo')) {
+                $base64Image = $request->input('captured_photo');
+                $imageName = 'face_' . time() . '_' . uniqid() . '.jpg';
+                $imagePath = 'staff/faces/' . $imageName;
+                $imageData = preg_replace('#^data:image/\w+;base64,#i', '', $base64Image);
+                \Illuminate\Support\Facades\Storage::disk('public')->put($imagePath, base64_decode($imageData));
+                $customer->face_image = $imagePath;
+            }
+
+            if ($request->filled('face_descriptor')) {
+                $customer->face_descriptor = $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'));
             }
 
             $customer->save();
@@ -472,5 +514,117 @@ class StaffController extends Controller
             'message' => 'Modules fetched successfully',
             'data'    => $modules,
         ], 200);
+    }
+
+    public function registerFace(Request $request)
+    {
+        $operator = $this->authenticatedOperator();
+        if (!$operator) {
+            return response()->json([
+                'status' => false,
+                'error' => 'Unauthorized',
+            ], 401);
+        }
+
+        if (in_array($operator->role, ['staff', 'customer', 'vendor'], true)) {
+            return response()->json([
+                'status' => false,
+                'error' => 'Only admin users can register staff faces.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'staff_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->where('role', 'staff')->where('isDeleted', 0);
+                }),
+            ],
+            'face_descriptor' => 'required|array|size:128',
+            'face_descriptor.*' => 'numeric',
+            'selectedSubAdminId' => 'nullable',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $staff = User::where('role', 'staff')
+            ->where('isDeleted', 0)
+            ->find($request->staff_id);
+
+        if (!$staff) {
+            return response()->json([
+                'status' => false,
+                'error' => 'Staff not found.',
+            ], 404);
+        }
+
+        if (!$this->canRegisterFaceForStaff($operator, $staff, $request->input('selectedSubAdminId'))) {
+            return response()->json([
+                'status' => false,
+                'error' => 'You are not allowed to register face data for this staff member.',
+            ], 403);
+        }
+
+        $descriptor = $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'));
+        if (!$descriptor) {
+            return response()->json([
+                'status' => false,
+                'error' => 'Invalid face descriptor provided.',
+            ], 422);
+        }
+
+        $staff->face_descriptor = $descriptor;
+
+        if ($request->filled('captured_photo')) {
+            $base64Image = $request->input('captured_photo');
+            $imageName = 'face_' . time() . '_' . uniqid() . '.jpg';
+            $imagePath = 'staff/faces/' . $imageName;
+            
+            // Remove the data:image/jpeg;base64, part
+            $imageData = preg_replace('#^data:image/\w+;base64,#i', '', $base64Image);
+            \Illuminate\Support\Facades\Storage::disk('public')->put($imagePath, base64_decode($imageData));
+            
+            $staff->face_image = $imagePath;
+        }
+
+        $staff->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Face registered successfully for ' . $staff->name . '.',
+        ]);
+    }
+
+    protected function authenticatedOperator(): ?User
+    {
+        return Auth::guard('api')->user() ?? Auth::guard('web')->user();
+    }
+
+    protected function canRegisterFaceForStaff(User $operator, User $staff, mixed $selectedSubAdminId): bool
+    {
+        if ($operator->role === 'admin') {
+            if (filled($selectedSubAdminId) && !in_array($selectedSubAdminId, ['null', 'undefined'], true)) {
+                return (int) $staff->branch_id === (int) $selectedSubAdminId;
+            }
+
+            return true;
+        }
+
+        if ($operator->role === 'sub-admin') {
+            return (int) $staff->branch_id === (int) $operator->id;
+        }
+
+        return false;
+    }
+
+    protected function faceRecognition(): FaceRecognitionService
+    {
+        return app(FaceRecognitionService::class);
     }
 }
