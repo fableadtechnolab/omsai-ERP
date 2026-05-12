@@ -355,7 +355,7 @@
 
 @push('js')
     <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-    <script src="/admin/assets/js/face-recognition.js"></script>
+    @include('partials.face-recognition-script')
     <script>
         const IMAGE_PATH = "{{ env('ImagePath', '') }}";
 
