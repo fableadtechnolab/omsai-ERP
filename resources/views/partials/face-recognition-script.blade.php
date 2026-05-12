@@ -7,31 +7,31 @@
 
     class FaceRecognitionModal {
         constructor(config = {}) {
-            this.config = {
-                modelUrls: config.modelUrls || DEFAULT_MODEL_URLS,
-            };
+            this.config = { modelUrls: config.modelUrls || DEFAULT_MODEL_URLS };
 
-            this.modalElement = document.getElementById('faceRecognitionModal');
-            this.videoElement = document.getElementById('faceRecognitionVideo');
-            this.canvasElement = document.getElementById('faceRecognitionCanvas');
-            this.statusElement = document.getElementById('faceRecognitionStatus');
-            this.matchInfoElement = document.getElementById('faceRecognitionMatchInfo');
-            this.captureButton = document.getElementById('faceRecognitionCaptureBtn');
-            this.titleElement = document.getElementById('faceRecognitionModalLabel');
-            this.subtitleElement = document.getElementById('faceRecognitionModalSubtitle');
-            const bootstrapLib = window.bootstrap || (typeof bootstrap !== 'undefined' ? bootstrap : null);
-            this.bootstrapModal = (this.modalElement && bootstrapLib) ? new bootstrapLib.Modal(this.modalElement) : null;
+            this.modalElement   = document.getElementById('faceRecognitionModal');
+            this.videoElement   = document.getElementById('faceRecognitionVideo');
+            this.canvasElement  = document.getElementById('faceRecognitionCanvas');
+            this.statusElement  = document.getElementById('faceRecognitionStatus');
+            this.matchInfoEl    = document.getElementById('faceRecognitionMatchInfo');
+            this.captureButton  = document.getElementById('faceRecognitionCaptureBtn');
+            this.titleElement   = document.getElementById('faceRecognitionModalLabel');
+            this.subtitleElement= document.getElementById('faceRecognitionModalSubtitle');
 
-            this.stream = null;
-            this.modelsLoaded = false;
-            this.activeOptions = null;
+            const bs = window.bootstrap || (typeof bootstrap !== 'undefined' ? bootstrap : null);
+            this.bootstrapModal = (this.modalElement && bs) ? new bs.Modal(this.modalElement) : null;
+
+            this.stream            = null;
+            this.modelsLoaded      = false;
+            this.activeOptions     = null;
+            this.isAutoDetecting   = false;
+            this.captureAttempted  = false;
+            this.detectionTimer    = null;
 
             if (!this.modalElement || !this.videoElement || !this.captureButton || !this.bootstrapModal) {
                 console.error('Face recognition modal markup or Bootstrap is missing.', {
-                    modal: !!this.modalElement,
-                    video: !!this.videoElement,
-                    captureBtn: !!this.captureButton,
-                    bootstrap: !!this.bootstrapModal
+                    modal: !!this.modalElement, video: !!this.videoElement,
+                    captureBtn: !!this.captureButton, bootstrap: !!this.bootstrapModal
                 });
                 throw new Error('Face recognition modal markup or Bootstrap is missing.');
             }
@@ -40,26 +40,43 @@
             this.modalElement.addEventListener('hidden.bs.modal', () => this.cleanup());
         }
 
+        /* ─── PUBLIC: open modal ─────────────────────────────────── */
         async open(options = {}) {
             this.activeOptions = {
-                title: options.title || 'Face Recognition',
-                subtitle: options.subtitle || 'Align your face inside the camera frame.',
+                title:        options.title        || 'Face Recognition',
+                subtitle:     options.subtitle     || 'Align your face inside the camera frame.',
                 captureLabel: options.captureLabel || 'Capture Face',
-                onCapture: options.onCapture || null,
+                onCapture:    options.onCapture    || null,
+                autoDetect:   options.autoDetect   || false,
             };
 
-            this.titleElement.textContent = this.activeOptions.title;
+            this.captureAttempted = false;
+            this.titleElement.textContent    = this.activeOptions.title;
             this.subtitleElement.textContent = this.activeOptions.subtitle;
-            this.captureButton.textContent = this.activeOptions.captureLabel;
             this.showMatchInfo('');
-            this.setStatus('Loading face models...', 'info');
+
+            // Auto-detect mode → hide manual button
+            if (this.activeOptions.autoDetect) {
+                this.captureButton.style.display = 'none';
+            } else {
+                this.captureButton.style.display = '';
+                this.captureButton.textContent = this.activeOptions.captureLabel;
+            }
+
+            this.setStatus('Loading face recognition models...', 'info');
             this.setBusy(true);
             this.bootstrapModal.show();
 
             try {
                 await this.ensureModels();
                 await this.startCamera();
-                this.setStatus('Camera ready. Center your face and capture.', 'success');
+
+                if (this.activeOptions.autoDetect) {
+                    this.setStatus('🔍 Scanning face... Center your face in the oval.', 'info');
+                    this.startAutoDetect();
+                } else {
+                    this.setStatus('Camera ready. Center your face and capture.', 'success');
+                }
             } catch (error) {
                 this.setStatus(this.getFriendlyErrorMessage(error), 'danger');
             } finally {
@@ -67,58 +84,130 @@
             }
         }
 
+        /* ─── Model loading ──────────────────────────────────────── */
         async ensureModels() {
             if (this.modelsLoaded) return;
-
-            if (!window.faceapi) {
-                throw new Error('face-api.js failed to load.');
-            }
+            if (!window.faceapi) throw new Error('face-api.js failed to load.');
 
             let lastError = null;
-
-            for (const modelUrl of this.config.modelUrls) {
+            for (const url of this.config.modelUrls) {
                 try {
                     await Promise.all([
-                        window.faceapi.nets.ssdMobilenetv1.loadFromUri(modelUrl),
-                        window.faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
-                        window.faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl),
+                        window.faceapi.nets.ssdMobilenetv1.loadFromUri(url),
+                        window.faceapi.nets.faceLandmark68Net.loadFromUri(url),
+                        window.faceapi.nets.faceRecognitionNet.loadFromUri(url),
                     ]);
                     this.modelsLoaded = true;
                     return;
-                } catch (error) {
-                    lastError = error;
-                }
+                } catch (e) { lastError = e; }
             }
-
             throw new Error(lastError?.message || 'Unable to load face recognition models.');
         }
 
+        /* ─── Camera ─────────────────────────────────────────────── */
         async startCamera() {
             this.stopCamera();
-
             this.stream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
-                video: {
-                    facingMode: 'user',
-                    width: { ideal: 640 },
-                    height: { ideal: 480 },
-                },
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
             });
-
             this.videoElement.srcObject = this.stream;
-
-            await new Promise((resolve) => {
-                this.videoElement.onloadedmetadata = () => {
+            await new Promise(resolve => {
+                this.videoElement.onloadedmetadata = () =>
                     this.videoElement.play().then(resolve).catch(resolve);
-                };
             });
         }
 
+        stopCamera() {
+            if (this.stream) {
+                this.stream.getTracks().forEach(t => t.stop());
+                this.stream = null;
+            }
+            if (this.videoElement) {
+                this.videoElement.pause();
+                this.videoElement.srcObject = null;
+            }
+        }
+
+        /* ─── Auto-detect loop ───────────────────────────────────── */
+        startAutoDetect() {
+            this.isAutoDetecting  = true;
+            this.captureAttempted = false;
+            this._runDetectionLoop();
+        }
+
+        _runDetectionLoop() {
+            if (!this.isAutoDetecting || this.captureAttempted) return;
+
+            window.faceapi
+                .detectSingleFace(
+                    this.videoElement,
+                    new window.faceapi.SsdMobilenetv1Options({ minConfidence: 0.55 })
+                )
+                .withFaceLandmarks()
+                .withFaceDescriptor()
+                .then(detection => {
+                    if (!this.isAutoDetecting || this.captureAttempted) return;
+
+                    if (detection?.descriptor) {
+                        this.captureAttempted = true;
+                        this.isAutoDetecting  = false;
+                        clearTimeout(this.detectionTimer);
+                        this.setStatus('✅ Face detected! Verifying...', 'success');
+                        this._performCapture(detection);
+                    } else {
+                        // No face yet — retry after 400 ms
+                        this.detectionTimer = setTimeout(() => this._runDetectionLoop(), 400);
+                    }
+                })
+                .catch(() => {
+                    if (this.isAutoDetecting) {
+                        this.detectionTimer = setTimeout(() => this._runDetectionLoop(), 600);
+                    }
+                });
+        }
+
+        stopAutoDetect() {
+            this.isAutoDetecting = false;
+            clearTimeout(this.detectionTimer);
+            this.detectionTimer = null;
+        }
+
+        /* ─── Capture helpers ────────────────────────────────────── */
+        async _performCapture(detection) {
+            if (!this.activeOptions?.onCapture) return;
+
+            const descriptor = Array.from(detection.descriptor);
+            const canvas     = document.createElement('canvas');
+            canvas.width     = this.videoElement.videoWidth;
+            canvas.height    = this.videoElement.videoHeight;
+            canvas.getContext('2d').drawImage(this.videoElement, 0, 0);
+            const imageDataUrl = canvas.toDataURL('image/jpeg');
+
+            try {
+                await this.activeOptions.onCapture(descriptor, this, imageDataUrl);
+            } catch (error) {
+                const msg = this.getFriendlyErrorMessage(error);
+                this.setStatus('❌ ' + msg, 'danger');
+
+                // Auto-detect mode: retry after 2 s
+                if (this.activeOptions?.autoDetect) {
+                    setTimeout(() => {
+                        if (!this.bootstrapModal._isShown) return;
+                        this.captureAttempted = false;
+                        this.setStatus('🔍 Scanning face... Try again.', 'info');
+                        this.startAutoDetect();
+                    }, 2500);
+                }
+            }
+        }
+
+        /* Manual capture (button click) */
         async captureFace() {
             if (!this.activeOptions?.onCapture) return;
 
             this.setBusy(true);
-            this.setStatus('Capturing face descriptor...', 'info');
+            this.setStatus('Capturing face...', 'info');
 
             try {
                 const detection = await window.faceapi
@@ -130,17 +219,7 @@
                     throw new Error('No face detected. Please look directly at the camera and try again.');
                 }
 
-                const descriptor = Array.from(detection.descriptor);
-
-                let finalImageDataUrl = null;
-                const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = this.videoElement.videoWidth;
-                tempCanvas.height = this.videoElement.videoHeight;
-                const ctx = tempCanvas.getContext('2d');
-                ctx.drawImage(this.videoElement, 0, 0);
-                finalImageDataUrl = tempCanvas.toDataURL('image/jpeg');
-
-                await this.activeOptions.onCapture(descriptor, this, finalImageDataUrl);
+                await this._performCapture(detection);
             } catch (error) {
                 this.setStatus(this.getFriendlyErrorMessage(error), 'danger');
             } finally {
@@ -148,84 +227,70 @@
             }
         }
 
+        /* ─── Error messages ─────────────────────────────────────── */
         getFriendlyErrorMessage(error) {
-            const rawMessage = (error?.message || '').toLowerCase();
-            const errorName = (error?.name || '').toLowerCase();
+            const raw  = (error?.message || '').toLowerCase();
+            const name = (error?.name    || '').toLowerCase();
 
-            if (rawMessage.includes('requested device not found') || errorName === 'notfounderror')
-                return 'No camera was found on this device. Please connect or enable a camera and try again.';
-            if (rawMessage.includes('permission denied') || rawMessage.includes('permission dismissed') || errorName === 'notallowederror')
-                return 'Camera access was blocked. Please allow camera permission in your browser and try again.';
-            if (rawMessage.includes('could not start video source') || rawMessage.includes('device in use') || errorName === 'notreadableerror')
-                return 'Your camera is busy in another app or tab. Close other camera apps and try again.';
-            if (rawMessage.includes('overconstrained') || errorName === 'overconstrainederror')
-                return 'This camera setup is not supported on your device. Please try again with a different camera.';
-            if (rawMessage.includes('secure context') || rawMessage.includes('only secure origins') || rawMessage.includes('insecure'))
-                return 'Camera access needs a secure URL. Please open this page on localhost or HTTPS.';
-            if (rawMessage.includes('failed to load face recognition models') || rawMessage.includes('face-api.js failed to load'))
-                return 'Face login files could not be loaded. Please refresh the page and try again.';
-            if (rawMessage.includes('no face detected'))
-                return 'No face was detected. Please look straight at the camera and try again.';
+            if (raw.includes('requested device not found') || name === 'notfounderror')
+                return 'No camera found. Please connect or enable a camera and try again.';
+            if (raw.includes('permission denied') || raw.includes('permission dismissed') || name === 'notallowederror')
+                return 'Camera access blocked. Please allow camera permission in your browser.';
+            if (raw.includes('could not start video source') || raw.includes('device in use') || name === 'notreadableerror')
+                return 'Your camera is busy in another app. Close other camera apps and retry.';
+            if (raw.includes('overconstrained') || name === 'overconstrainederror')
+                return 'This camera setup is unsupported. Please try a different camera.';
+            if (raw.includes('secure context') || raw.includes('only secure origins') || raw.includes('insecure'))
+                return 'Camera needs HTTPS. Please open this page on localhost or a secure URL.';
+            if (raw.includes('failed to load face recognition models') || raw.includes('face-api.js failed to load'))
+                return 'Face recognition files failed to load. Please refresh and try again.';
+            if (raw.includes('no face detected'))
+                return 'No face detected. Look directly at the camera and try again.';
 
-            return error?.message || 'Something went wrong while starting face login. Please try again.';
+            return error?.message || 'Something went wrong. Please try again.';
         }
 
+        /* ─── UI helpers ─────────────────────────────────────────── */
         setBusy(isBusy) {
+            if (this.activeOptions?.autoDetect) return; // button hidden; nothing to toggle
             this.captureButton.disabled = isBusy;
             this.captureButton.innerHTML = isBusy
-                ? '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...'
+                ? '<span class="spinner-border spinner-border-sm me-2"></span>Processing...'
                 : (this.activeOptions?.captureLabel || 'Capture Face');
         }
 
         setStatus(message, tone = 'info') {
-            const toneClass = {
-                info: 'alert-light border',
-                success: 'alert-success',
-                danger: 'alert-danger',
-                warning: 'alert-warning',
-            }[tone] || 'alert-light border';
-
-            this.statusElement.className = `alert mb-2 ${toneClass}`;
+            const cls = { info: 'alert-light border', success: 'alert-success', danger: 'alert-danger', warning: 'alert-warning' }[tone] || 'alert-light border';
+            this.statusElement.className = `alert mb-2 ${cls}`;
             this.statusElement.textContent = message;
         }
 
         showMatchInfo(message) {
             if (!message) {
-                this.matchInfoElement.textContent = '';
-                this.matchInfoElement.classList.add('d-none');
+                this.matchInfoEl.textContent = '';
+                this.matchInfoEl.classList.add('d-none');
                 return;
             }
-            this.matchInfoElement.textContent = message;
-            this.matchInfoElement.classList.remove('d-none');
+            this.matchInfoEl.textContent = message;
+            this.matchInfoEl.classList.remove('d-none');
         }
 
-        close() { this.bootstrapModal.hide(); }
+        close()    { this.bootstrapModal.hide(); }
 
         cleanup() {
+            this.stopAutoDetect();
             this.stopCamera();
             this.showMatchInfo('');
-            this.captureButton.textContent = 'Capture Face';
-            this.captureButton.disabled = false;
-        }
-
-        stopCamera() {
-            if (this.stream) {
-                this.stream.getTracks().forEach((track) => track.stop());
-                this.stream = null;
-            }
-            if (this.videoElement) {
-                this.videoElement.pause();
-                this.videoElement.srcObject = null;
-            }
+            this.captureButton.style.display = '';
+            this.captureButton.textContent   = 'Capture Face';
+            this.captureButton.disabled      = false;
         }
     }
 
     window.OmsaiFaceRecognition = {
         instance: null,
         init(config = {}) {
-            if (!this.instance) {
-                this.instance = new FaceRecognitionModal(config);
-            }
+            if (!this.instance) this.instance = new FaceRecognitionModal(config);
             return this.instance;
         }
     };

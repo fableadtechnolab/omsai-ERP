@@ -256,39 +256,41 @@
             $("#faceLoginBtn").on("click", function() {
                 faceRecognition.open({
                     title: 'Staff Face Login',
-                    subtitle: 'Use the front camera to sign in as a staff member.',
-                    captureLabel: 'Capture & Login',
-                    onCapture: async function(descriptor, modal) {
-                        modal.setStatus('Matching your face...', 'info');
+                    subtitle: 'Position your face inside the oval — we\'ll sign you in automatically.',
+                    autoDetect: true,
+                    onCapture: async function(descriptor, modal, imageDataUrl) {
+                        modal.setStatus('✅ Face detected! Matching your identity...', 'success');
 
                         const csrfToken = $('meta[name="csrf-token"]').attr('content');
-                        const response = await $.ajax({
-                            url: "{{ route('auth.face-login') }}",
-                            type: "POST",
-                            contentType: "application/json",
-                            dataType: "json",
-                            headers: {
-                                "X-CSRF-TOKEN": csrfToken,
-                            },
-                            data: JSON.stringify({
-                                face_descriptor: descriptor,
-                            })
-                        }).catch(function(xhr) {
-                            const serverMsg = xhr.responseJSON?.error || xhr.responseJSON?.message || 'Face login failed. Please try again.';
-                            throw new Error(serverMsg);
-                        });
 
-                        if (!(response.status && response.token)) {
-                            throw new Error(response.error || 'Face not recognized. Please try again or use password.');
+                        let response;
+                        try {
+                            response = await $.ajax({
+                                url: "{{ route('auth.face-login') }}",
+                                type: "POST",
+                                contentType: "application/json",
+                                dataType: "json",
+                                headers: { "X-CSRF-TOKEN": csrfToken },
+                                data: JSON.stringify({ face_descriptor: descriptor })
+                            });
+                        } catch (xhr) {
+                            const serverMsg = xhr.responseJSON?.error
+                                || xhr.responseJSON?.message
+                                || 'Face not recognized. Please try again.';
+                            throw new Error(serverMsg);
                         }
 
-                        modal.showMatchInfo(`Recognized ${response.user.name}. Signing you in...`);
-                        modal.setStatus('Face recognized successfully.', 'success');
+                        if (!(response.status && response.token)) {
+                            throw new Error(response.error || 'Face not recognized. Please try again or use your password.');
+                        }
+
+                        modal.showMatchInfo(`✅ Welcome, ${response.user.name}! Redirecting...`);
+                        modal.setStatus('Face recognized! Logging you in...', 'success');
 
                         setTimeout(function() {
                             modal.close();
                             persistLoginContext(response);
-                        }, 500);
+                        }, 800);
                     }
                 });
             });
