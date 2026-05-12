@@ -225,13 +225,16 @@
         .price {
             display: flex;
             flex-direction: column;
-            width: 180px;
+            width: auto;
+            max-width: 180px;
             font-size: 12px;
         }
 
         .price-row {
             display: flex;
-            justify-content: space-between;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
             margin-bottom: 3px;
         }
 
@@ -1288,6 +1291,63 @@
         grid-template-columns: repeat(2, 1fr);
         gap: 15px;
     }
+}
+.start-end-wrapper {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+}
+
+.start-end-date-box {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+    max-width: max-content;
+}
+
+.start-end-date-box > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 0 0 auto;
+}
+
+.start-end-date-box label {
+    font-size: 12px;
+    margin-bottom: 0;
+    white-space: nowrap;
+}
+
+.start-end-date-box input {
+    width: 90px;
+    height: 30px;
+    font-size: 12px;
+    padding: 4px 8px;
+}
+
+.product-lists {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 4px 10px 4px 0;
+    border-bottom: 1px solid #eee;
+    gap: 5px;
+}
+
+.product-lists > li {
+    list-style: none;
+    flex: 0 0 auto;
+}
+
+.product-lists .price {
+    margin-left: auto;
 }
     </style>
     <div class="content">
@@ -2831,12 +2891,10 @@
                 return true;
             }
 
-            Swal.fire({
-                icon: 'warning',
-                title: 'Only One Package Allowed',
-                text: `Only one package can be selected. Remove '${existingPackageItem.name}' first.`
-            });
-            return false;
+            // Automatically remove existing package instead of showing popup
+            selectedItems.delete(String(existingPackageItem.productId));
+            updateTotalItems();
+            return true;
         }
 
         function updatePosPageTitle(isQuotationMode) {
@@ -3657,31 +3715,35 @@
                                                                 min="0"
                                                                 step="0.01">
                                                         </div>
-                                                    </div>
-                                                    ${isPackageItem ? `
-                                                        <div class="package-date-fields" style="margin-top: 8px;">
+                                                    </div>                                                   
+                                                </div>
+                                            </div>
+                                        </li>
+                                        <li>
+                                         ${isPackageItem ? `
+                                                    <div class="start-end-wrapper">
+                                                        <div class="package-date-fields start-end-date-box" style="margin-top: 8px;">
                                                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                                                <div style="flex: 1; min-width: 135px;">
+                                                                <div style="flex: 1; min-width: 0;">
                                                                     <label style="font-size: 12px; margin-bottom: 3px;">Start Date</label>
                                                                     <input type="text" class="form-control form-control-sm package-start-date" data-id="${item.id}" value="${startDateValue}" placeholder="DD/MM/YYYY">
                                                                 </div>
-                                                                <div style="flex: 1; min-width: 135px;">
+                                                                <div style="flex: 1; min-width: 0;">
                                                                     <label style="font-size: 12px; margin-bottom: 3px;">End Date</label>
                                                                     <input type="text" class="form-control form-control-sm package-end-date" data-id="${item.id}" value="${endDateValue}" placeholder="DD/MM/YYYY">
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                    ` : ''}
-                                                </div>
-                                            </div>
-                                        </li>
+                                                        </div>
+                                                    ` : ''}</li>
                                         <li>
                                             <div class="product-discount-box">
-                                                <div class="discount-field">
+                                                
+                                                   <div class="discount-field">
+                                                   <div class="discount-field">
                                                     <label>Disc %</label>
                                                     <input type="text" class="product-discount-percentage" data-id="${item.id}" value="${item.discount_percentage || 0}" min="0" max="100">
                                                 </div>
-                                                   <div class="discount-field">
                                                 <label>Disc Amt</label>
                                                 <input type="text"
                                                     class="product-discount-amount"
@@ -3689,34 +3751,30 @@
                                                     value="${item.discount_amount || 0}"
                                                     min="0"
                                                     step="0.01">
+                                                    <div class="price-row sub-total" style="color:">
+                                                <span>Sub Total:</span>
+                                                <span>${formatCurrency(productTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                            </div>
+
+                                            ${(globalGstOption === "with" && hasProductGST) ? `
+                                                                                <div class="price-row gst-inc">
+                                                                                    <span>GST Inc:</span>
+                                                                                    <span>${formatCurrency(gstIncludedTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                                                                </div>` : ''}
+
+                                            ${discountAmount > 0 ? `
+                                                                                <div class="price-row discount">
+                                                                                    <span>Disc Amt:</span>
+                                                                                    <span>- ${formatCurrency(discountAmount.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                                                                </div>` : ''}
+
+                                            <div class="price-row final-total">
+                                                <span>Final Total:</span>
+                                                <span>${formatCurrency(finalProductTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                            </div>
                                             </div>
                                             </div>
                                         </li>
-                                     <li class="price">
-
-    <div class="price-row sub-total" style="color:">
-        <span>Sub Total:</span>
-        <span>${formatCurrency(productTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-    </div>
-
-    ${(globalGstOption === "with" && hasProductGST) ? `
-                                        <div class="price-row gst-inc">
-                                            <span>GST Inc:</span>
-                                            <span>${formatCurrency(gstIncludedTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-                                        </div>` : ''}
-
-    ${discountAmount > 0 ? `
-                                        <div class="price-row discount">
-                                            <span>Disc Amt:</span>
-                                            <span>- ${formatCurrency(discountAmount.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-                                        </div>` : ''}
-
-    <div class="price-row final-total">
-        <span>Final Total:</span>
-        <span>${formatCurrency(finalProductTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-    </div>
-
-</li>
 
                                         <li class="delete-col">
                                             <a href="javascript:void(0);" class="remove-item" data-id="${item.id}" title="Remove item">
@@ -4742,7 +4800,7 @@
                                 ${product.name}
                             </h4>
                              <h5 class="text-dark" style="text-transform: capitalize; ">${product.unit || ''}</h5>
-                            <h1 class="d-none">${product.categoryId || 'Uncategorized'}</h1>
+                            <h1 class="d-none">${product.categoryId || 0}</h1>
                             <h6>${displayPrice}</h6>
                         </div>
                         <div class="productsetbtn">

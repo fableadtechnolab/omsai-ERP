@@ -2659,12 +2659,6 @@ $('#cash_amount, #online_amount').on('input', function() {
                                     isApplyingPackageLimit = true;
                                     $(this).val(normalizedProducts).trigger('change');
                                     isApplyingPackageLimit = false;
-
-                                    Swal.fire({
-                                        icon: 'warning',
-                                        title: 'Only One Package Allowed',
-                                        text: 'You can select only one package product.'
-                                    });
                                     return;
                                 }
                             }
