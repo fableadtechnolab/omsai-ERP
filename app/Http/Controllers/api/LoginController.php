@@ -326,32 +326,25 @@ class LoginController extends Controller
             return [null, null];
         }
 
-        // ── Determine initial status: P before 09:45 AM, A after (evaluated on checkout)
-        $cutoff = '09:45:00';
-        $status = $currentTime <= $cutoff ? 'P' : 'A';
+        // ── Initial status: always 'P' on check-in ─────────────────
+        // Status is RECALCULATED at checkout based on total hours.
+        // Showing 'A' while staff is actively checked-in is misleading.
+        $initStatus = 'P';
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->where('date', $today)
+        // ── Check for an ACTIVE session via LogAttendance ───────────
+        // (replaces the old Attendance.check_out_time check which broke multi-session)
+        $activeSession = LogAttendance::where('user_id', $user->id)
+            ->where('check_date', $today)
+            ->whereNull('checkout_out')
             ->first();
 
-        // Already checked in and NOT yet checked out → block re-login
-        if ($attendance && empty($attendance->check_out_time)) {
-            return [
-                response()->json([
-                    'status'  => false,
-                    'message' => 'You are already logged in today. Please logout before logging in again.',
-                ], 400),
-                null,
-            ];
-        }
-
-        // Already did a full check-in/out cycle today → warn (non-face logins)
-        if ($attendance && !empty($attendance->check_in_time) && !empty($attendance->check_out_time) && !$force) {
+        if ($activeSession && !$force) {
+            // Staff is already checked in — ask for confirmation
             return [
                 response()->json([
                     'status'           => true,
                     'warning'          => true,
-                    'message'          => 'You have already checked in and checked out once today. Do you still want to log in again?',
+                    'message'          => 'You are already checked in today. Do you want to log in again and start a new session?',
                     'user'             => $user,
                     'token'            => $token,
                     'redirect'         => route('auth.profile'),
@@ -363,37 +356,41 @@ class LoginController extends Controller
             ];
         }
 
-        // ── Record attendance ───────────────────────────────────────
-        $attendanceMessage = null;
-
+        // ── Record a new LogAttendance session ──────────────────────
         LogAttendance::create([
-            'user_id'     => $user->id,
-            'check_date'  => $today,
-            'check_in'    => $currentTime,
-            'checkout_out'=> null,
-            'branch_id'   => $user->branch_id ?? '0',
+            'user_id'      => $user->id,
+            'check_date'   => $today,
+            'check_in'     => $currentTime,
+            'checkout_out' => null,
+            'branch_id'    => $user->branch_id ?? '0',
         ]);
 
+        // ── Update the daily Attendance summary row ─────────────────
+        $attendance = Attendance::where('user_id', $user->id)
+            ->where('date', $today)
+            ->first();
+
         if (!$attendance) {
+            // First check-in of the day → create with status 'P'
             Attendance::create([
                 'user_id'        => $user->id,
                 'branch_id'      => $user->branch_id ?? '0',
                 'date'           => $today,
                 'check_in_time'  => $currentTime,
                 'check_out_time' => null,
-                'status'         => $status,
+                'status'         => $initStatus,   // ✅ Always valid 'P'
             ]);
 
-            $statusLabel = $status === 'P' ? 'Present' : 'Absent (Pending Checkout)';
-            $attendanceMessage = "✅ Welcome, {$user->name}! Checked In successfully.";
+            $attendanceMessage = "✅ Welcome, {$user->name}! Attendance marked as Present.";
         } else {
-            // Re-login after full cycle (force=true)
+            // Re-login / new session: clear check_out so day remains open
             $attendance->update(['check_out_time' => null]);
-            $attendanceMessage = "✅ Welcome back, {$user->name}! Logged in again for today.";
+            $attendanceMessage = "✅ Welcome back, {$user->name}! New session started.";
         }
 
         return [null, $attendanceMessage];
     }
+
 
     protected function logFaceAttempt(
         Request $request,
