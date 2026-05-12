@@ -4,8 +4,8 @@ namespace App\Services;
 
 class FaceRecognitionService
 {
-    public const MATCH_THRESHOLD = 0.5;
-    public const MIN_CONFIDENCE = 80.0;
+    public const MATCH_THRESHOLD = 0.6;
+    public const MIN_CONFIDENCE = 70.0;
 
     public function normalizeDescriptor(array|string|null $descriptor): ?array
     {
