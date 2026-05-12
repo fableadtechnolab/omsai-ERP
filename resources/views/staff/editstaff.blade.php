@@ -25,6 +25,8 @@
             color: #e8892f;
         }
 
+        
+
         .face-recognition-video-shell {
             border: 2px solid #ffedd5;
             border-radius: 18px;

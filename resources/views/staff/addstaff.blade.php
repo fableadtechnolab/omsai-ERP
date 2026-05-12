@@ -73,6 +73,7 @@
             padding-right: 36px;
         }
 
+        
         .staff-submit-loader {
             position: fixed;
             inset: 0;
