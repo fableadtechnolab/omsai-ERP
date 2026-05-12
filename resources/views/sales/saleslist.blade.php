@@ -110,6 +110,13 @@
             height: 32px;
         }
 
+        .order-approved-status-select {
+            min-width: 130px;
+            max-width: 170px;
+            font-size: 12px;
+            height: 32px;
+        }
+
 
         .form-control {
             color: #595b5d !important;
@@ -1215,6 +1222,7 @@
                                 <th>Quotation/Sale</th>
                                 <th>Payment Status</th>
                                 {{-- <th>Return Status</th> --}}
+                                <th>Approved Status</th>
                                 <th>Assign Staff</th>
                                 <th>Total</th>
                                 <th class="text-center">Action</th>
@@ -1592,7 +1600,16 @@
             return matched ? matched.name : '';
         }
 
+        function normalizeApprovedStatus(status) {
+            const normalized = String(status || '').trim().toLowerCase();
+            return normalized === 'approved' ? 'approved' : 'pending';
+        }
+
         function renderStaffSelect(order) {
+            if (String(userRole || '').toLowerCase() === 'staff') {
+                return `<span class="order-staff-text">${escapeHtml(order.staff_name || getStaffNameById(order.staff_id) || 'N/A')}</span>`;
+            }
+
             const currentStaffId = order && order.staff_id ? Number(order.staff_id) : '';
             let optionsHtml = '<option value="">Select Staff</option>';
 
@@ -1605,6 +1622,14 @@
 
             return `<select class="form-select form-select-sm order-staff-select" data-order-id="${order.id}" data-prev-value="${currentStaffId || ''}">
                 ${optionsHtml}
+            </select>`;
+        }
+
+        function renderApprovedStatusSelect(order) {
+            const currentStatus = normalizeApprovedStatus(order?.approved_status);
+            return `<select class="form-select form-select-sm order-approved-status-select" data-order-id="${order.id}" data-prev-value="${currentStatus}">
+                <option value="pending" ${currentStatus === 'pending' ? 'selected' : ''}>Pending</option>
+                <option value="approved" ${currentStatus === 'approved' ? 'selected' : ''}>Approved</option>
             </select>`;
         }
 
@@ -1858,10 +1883,16 @@
                                 <span class="mobile-detail-label">Quotation/Sale:</span>
                                 <span class="mobile-detail-value">${getMobileStatusBadge(order.quotation_status || 'sales', 'quotation')}</span>
                             </div>
-                            <div class="mobile-detail-row">
+            <div class="mobile-detail-row">
                 <span class="mobile-detail-label">Payment Status:</span>
                 <span class="mobile-detail-value">
                     ${getMobileStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
+                </span>
+            </div>
+            <div class="mobile-detail-row">
+                <span class="mobile-detail-label">Approved Status:</span>
+                <span class="mobile-detail-value">
+                    ${renderApprovedStatusSelect(order)}
                 </span>
             </div>
             <div class="mobile-detail-row">
@@ -1999,7 +2030,7 @@
             }
 
             return `
-        <td colspan="9" class="order-details-content">
+        <td colspan="10" class="order-details-content">
             <div class="order-details-list">
                 <div class="order-detail-row-simple">
                     <span class="order-detail-label-simple">Date:</span>
@@ -2013,6 +2044,12 @@
                     <span class="order-detail-label-simple">Payment Status:</span>
                     <span class="order-detail-value-simple">
                         ${getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
+                    </span>
+                </div>
+                <div class="order-detail-row-simple">
+                    <span class="order-detail-label-simple">Approved Status:</span>
+                    <span class="order-detail-value-simple">
+                        ${renderApprovedStatusSelect(order)}
                     </span>
                 </div>
                 <div class="order-detail-row-simple">
@@ -2120,9 +2157,9 @@
                 }
             });
 
-            // If column not found by name, use index 6 as fallback
+            // If column not found by name, use index 8 as fallback
             if (totalColumnIndex === -1) {
-                totalColumnIndex = 6;
+                totalColumnIndex = 8;
             }
 
             table.rows({
@@ -2298,6 +2335,10 @@
             });
 
             $(document).on('change', '.order-staff-select', function() {
+                if (String(userRole || '').toLowerCase() === 'staff') {
+                    return;
+                }
+
                 const $select = $(this);
                 const orderId = $select.data('order-id');
                 const previousValue = String($select.data('prev-value') ?? '');
@@ -2366,6 +2407,76 @@
                     },
                     complete: function() {
                         $select.prop('disabled', false);
+                    }
+                });
+            });
+
+            $(document).on('change', '.order-approved-status-select', function() {
+                const $select = $(this);
+                const orderId = $select.data('order-id');
+                const previousValue = normalizeApprovedStatus($select.data('prev-value'));
+                const selectedValue = normalizeApprovedStatus($select.val());
+
+                $(`.order-approved-status-select[data-order-id="${orderId}"]`).prop('disabled', true);
+
+                $.ajax({
+                    url: `/api/orders/${orderId}/approved-status`,
+                    method: 'POST',
+                    data: {
+                        approved_status: selectedValue,
+                        selectedSubAdminId: selectedSubAdminId || ''
+                    },
+                    headers: {
+                        'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                        "Authorization": "Bearer " + authToken
+                    },
+                    success: function(response) {
+                        if (!response || !response.status) {
+                            $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(function() {
+                                $(this).val(previousValue).data('prev-value', previousValue);
+                            });
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Update Failed',
+                                text: response?.message || 'Failed to update approved status.'
+                            });
+                            return;
+                        }
+
+                        const newStatus = normalizeApprovedStatus(response?.data?.approved_status);
+                        $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(function() {
+                            $(this).val(newStatus).data('prev-value', newStatus);
+                        });
+
+                        if (window.orderDataMap && window.orderDataMap[orderId]) {
+                            window.orderDataMap[orderId].approved_status = newStatus;
+                        }
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: response?.message || 'Approved status updated successfully.',
+                            timer: 1400,
+                            showConfirmButton: false
+                        });
+                    },
+                    error: function(xhr) {
+                        $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(function() {
+                            $(this).val(previousValue).data('prev-value', previousValue);
+                        });
+                        const message = xhr?.responseJSON?.message ||
+                            'Failed to update approved status.';
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Update Failed',
+                            text: message
+                        });
+                    },
+                    complete: function() {
+                        $(`.order-approved-status-select[data-order-id="${orderId}"]`).prop(
+                            'disabled',
+                            false
+                        );
                     }
                 });
             });
@@ -3253,6 +3364,7 @@ $('#paymentHistoryList').html(historyHtml);
                                     getStatusBadge(order.payment_status, 'payment',
                                         order
                                         .extra_paid || 0),
+                                    renderApprovedStatusSelect(order),
                                     renderStaffSelect(order),
                                     displayAmount || '0.00',
                                     actionBtns
@@ -3331,7 +3443,7 @@ $('#paymentHistoryList').html(historyHtml);
                             }, 100);
                         } else {
                             table.clear().draw();
-                            $(".datanew tbody").html('<tr><td colspan="9">No order found</td></tr>');
+                            $(".datanew tbody").html('<tr><td colspan="10">No order found</td></tr>');
                             $('#filtered-total').text('₹0.00');
                             $('#mobile-order-container').html(
                                 '<div class="text-center p-4">No orders found</div>');
@@ -3817,6 +3929,7 @@ $('#paymentHistoryList').html(historyHtml);
                     order.user?.name || 'N/A',
                     getStatusBadge(order.quotation_status || 'sales', 'quotation'),
                     getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
+                    renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
                     displayAmount || '0.00',
                     actionBtns
@@ -3998,6 +4111,7 @@ $('#paymentHistoryList').html(historyHtml);
                     order.user?.name || 'N/A',
                     getStatusBadge(order.quotation_status || 'sales', 'quotation'),
                     getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
+                    renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
                     displayAmount || '0.00',
                     actionBtns

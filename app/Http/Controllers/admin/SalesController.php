@@ -122,8 +122,7 @@ class SalesController extends Controller
             ->get();
 
         $products = Product::where('status', 'active')
-            ->where('availablility', 'in_stock')
-            ->where('branch_id', $branchIdToUse)
+            ->where('isDeleted', 0)
             ->get();
 
         $setting = Setting::where('branch_id', $branchIdToUse)->first();

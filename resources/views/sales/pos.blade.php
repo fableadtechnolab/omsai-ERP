@@ -1781,22 +1781,26 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-md-4 col-6 mt-2">
-                                        <div class="select-split">
-                                            <div class="select-group w-100">
-                                                <label>Staff</label>
-                                                <select id="staff_id" name="staff_id" class="form-control">
-                                                    <option value="">Select Staff</option>
-                                                    @foreach ($staffs as $staff)
-                                                        <option value="{{ $staff->id }}"
-                                                            {{ auth()->id() == $staff->id ? 'selected' : '' }}>
-                                                            {{ $staff->name }}
-                                                        </option>
-                                                    @endforeach
-                                                </select>
+                                    @if (auth()->user()->role !== 'staff')
+                                        <div class="col-md-4 col-6 mt-2">
+                                            <div class="select-split">
+                                                <div class="select-group w-100">
+                                                    <label>Staff</label>
+                                                    <select id="staff_id" name="staff_id" class="form-control">
+                                                        <option value="">Select Staff</option>
+                                                        @foreach ($staffs as $staff)
+                                                            <option value="{{ $staff->id }}"
+                                                                {{ auth()->id() == $staff->id ? 'selected' : '' }}>
+                                                                {{ $staff->name }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    @else
+                                        <input type="hidden" id="staff_id" name="staff_id" value="{{ auth()->id() }}">
+                                    @endif
                                     <div class="col-md-4 col-12 mt-2">
                                         <div class="select-split pos-order-date-group">
                                             <div class="select-group w-100">

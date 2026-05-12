@@ -622,6 +622,10 @@
         padding: 15px 20px;
         border-bottom: 1px solid #e3e6f0;
         background: #f8f9fc;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
     }
 
     .package-table-title {
@@ -1050,6 +1054,7 @@
                         <div class="package-table-card">
                             <div class="package-table-header">
                                 <h4 class="package-table-title">Active Packages</h4>
+                                <a href="{{ url('/sales') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="package-table-body">
                                 <div class="table-responsive">
@@ -1092,6 +1097,7 @@
                         <div class="package-table-card">
                             <div class="package-table-header">
                                 <h4 class="package-table-title">Expired Packages</h4>
+                                <a href="{{ url('/sales') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="package-table-body">
                                 <div class="table-responsive">

@@ -283,6 +283,7 @@ Route::middleware(['auth.api'])->group(function () {
     Route::post('delete/{id}', [SalesController::class, 'delete'])->name('delete');
     Route::post('update_sale', [SalesController::class, 'update_sale'])->name('update_sale');
     Route::post('/orders/{id}/staff', [SalesController::class, 'updateOrderStaff'])->name('orders.update_staff');
+    Route::post('/orders/{id}/approved-status', [SalesController::class, 'updateOrderApprovedStatus'])->name('orders.update_approved_status');
     Route::post('convert-quotation-to-sale/{id}', [SalesController::class, 'convertQuotationToSale'])->name('convert_quotation_to_sale');
     Route::get('/orders/filter', [SalesController::class, 'getFilteredOrders']);
     Route::get('/order/payment-history/{id}', [SalesController::class, 'getHistory1'])->name('order.payment_history');

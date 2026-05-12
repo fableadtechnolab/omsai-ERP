@@ -569,20 +569,25 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-sm-6 col-6">
-                        <div class="form-group">
-                            <label>Staff</label>
-                            <select name="staff_id" id="staff_id" class="form-control">
-                                <option value="">Select Staff</option>
-                                @foreach ($staffs as $staff)
-                                    <option value="{{ $staff->id }}"
-                                        {{ (int) ($sales->staff_id ?? 0) === (int) $staff->id ? 'selected' : '' }}>
-                                        {{ $staff->name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                    @if (auth()->user()->role !== 'staff')
+                        <div class="col-lg-3 col-sm-6 col-6">
+                            <div class="form-group">
+                                <label>Staff</label>
+                                <select name="staff_id" id="staff_id" class="form-control">
+                                    <option value="">Select Staff</option>
+                                    @foreach ($staffs as $staff)
+                                        <option value="{{ $staff->id }}"
+                                            {{ (int) ($sales->staff_id ?? 0) === (int) $staff->id ? 'selected' : '' }}>
+                                            {{ $staff->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
                         </div>
-                    </div>
+                    @else
+                        <input type="hidden" id="staff_id" name="staff_id"
+                            value="{{ (int) ($sales->staff_id ?? 0) > 0 ? $sales->staff_id : auth()->id() }}">
+                    @endif
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
                             <label>Material Date</label>
@@ -1642,7 +1647,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
     $(this).val(val.toFixed(2));
 });
 
-                        function normalizeDiscountInputValue(value) {
+                        function normalizeDiscountInputValue(value, finalize = false) {
                             const normalized = String(value ?? '')
                                 .replace(/[^0-9.]/g, '')
                                 .trim();
@@ -1652,16 +1657,37 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             }
 
                             const parts = normalized.split('.');
-                            const sanitized = parts.length > 2
+                            let sanitized = parts.length > 2
                                 ? `${parts[0]}.${parts.slice(1).join('')}`
                                 : normalized;
-                            const parsed = parseFloat(sanitized);
 
+                            if (sanitized.startsWith('.')) {
+                                sanitized = `0${sanitized}`;
+                            }
+
+                            const parsed = parseFloat(sanitized);
                             if (!Number.isFinite(parsed)) {
                                 return '';
                             }
 
-                            return Math.max(0, Math.min(100, parsed)).toFixed(2);
+                            const clamped = Math.max(0, Math.min(100, parsed));
+
+                            if (!finalize) {
+                                const hasTrailingDot = sanitized.endsWith('.');
+                                const decimalPart = sanitized.includes('.') ? sanitized.split('.')[1] : '';
+
+                                if (hasTrailingDot) {
+                                    return `${clamped}.`;
+                                }
+
+                                if (decimalPart.length > 2) {
+                                    return sanitized.replace(/^(\d+)(\.\d{0,2}).*$/, '$1$2');
+                                }
+
+                                return sanitized;
+                            }
+
+                            return clamped.toFixed(2);
                         }
 
                         function togglePaymentInputLayout() {
@@ -2498,8 +2524,14 @@ $(document).on('input', '#tds-percentage-input', function() {
 });
 
 $(document).on('input', '.discount-input', function() {
-    const normalizedDiscount = normalizeDiscountInputValue($(this).val());
+    const normalizedDiscount = normalizeDiscountInputValue($(this).val(), false);
     $(this).val(normalizedDiscount);
+});
+
+$(document).on('blur', '.discount-input', function() {
+    const normalizedDiscount = normalizeDiscountInputValue($(this).val(), true);
+    $(this).val(normalizedDiscount === '' ? '0.00' : normalizedDiscount);
+    calculateAllTotals();
 });
 
 // Quantity input: validate stock then recalculate
