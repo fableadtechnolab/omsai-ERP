@@ -13,6 +13,46 @@
     background: #ff9f43;
     color: #fff;
 }
+
+        .btn-register-face {
+            border: 1px solid #ff9f43;
+            color: #ff9f43;
+            background: #fff;
+        }
+
+        .btn-register-face:hover {
+            background: #fff7ef;
+            color: #e8892f;
+        }
+
+        .face-recognition-video-shell {
+            border: 2px solid #ffedd5;
+            border-radius: 18px;
+            overflow: hidden;
+            background: linear-gradient(135deg, #111827, #374151);
+        }
+
+        .face-recognition-video {
+            width: 100%;
+            min-height: 340px;
+            object-fit: cover;
+            display: block;
+            background: #111827;
+        }
+
+        .btn-capture-face {
+            background: #1b2850;
+            color: #fff;
+            width: 100%;
+            font-weight: 600;
+            padding: 8px;
+            border-radius: 5px;
+        }
+
+        .btn-capture-face:hover {
+            background: #2a3a6a;
+            color: #fff;
+        }
     </style>
     <div class="content">
         {{-- <div class="page-header">
@@ -26,8 +66,7 @@
                 <h4>Edit Staff</h4>
             </div>
              <div class="back-button">
-                <a href="{{ route('staff.list') }}" class="btn back-button"> <i class="fa-solid fa-arrow-left"></i> Back</a></br>
-                            <span class="success_submit text-danger"></span>
+                <a href="{{ route('staff.list') }}" class="btn back-button"> <i class="fa-solid fa-arrow-left"></i> Back</a>
             </div>
         </div>
 
@@ -111,18 +150,18 @@
 
                         </div>
                     </div>
-                    <div class="col-lg-6 col-12">
+                    <div class="col-lg-4 col-12">
                         <div class="form-group">
                             <label>Address</label>
-                            <textarea id="address" name="address" class="form-control"></textarea>
+                            <textarea id="address" name="address" class="form-control" style="height: 105px;"></textarea>
                             <div class="text-danger error-address"></div>
 
                         </div>
                     </div>
-                    <div class="col-lg-6">
+                    <div class="col-lg-4">
                         <div class="form-group">
                             <label>Photo</label>
-                            <div class="image-upload">
+                            <div class="image-upload" style="margin: 0;">
                                 <input type="file" id="avatar-input" name="avatar" accept="image/*">
                                 <div class="image-uploads">
                                     <img src="{{ env('ImagePath') . '/admin/assets/img/icons/upload.svg' }}"
@@ -137,6 +176,33 @@
                                 <img id="avatar-preview" src="" alt="Profile Image"
                                     style="max-width: 100px; border-radius: 8px;">
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Face Photo Upload/Capture -->
+                    <div class="col-lg-4">
+                        <div class="form-group">
+                            <label>Face Photo <span class="text-muted small">(upload or use camera)</span></label>
+                            <div class="image-upload" id="face-photo-upload-box" style="margin: 0;">
+                                <input type="file" name="face_photo" id="face_photo_input" class="form-control" accept="image/*">
+                                <div class="image-uploads">
+                                    <img src="{{ env('ImagePath') . '/admin/assets/img/icons/upload.svg' }}" alt="Upload Icon">
+                                    <h4 id="face-photo-text">Drag and drop a file to upload</h4>
+                                </div>
+                            </div>
+                            <div class="text-danger error-face_photo"></div>
+                            
+                            <button type="button" class="btn btn-capture-face mt-2" id="captureFaceBtn">
+                                <i class="fa-solid fa-camera me-1"></i>Capture Face via Camera
+                            </button>
+                            
+                            <!-- Face Photo Preview -->
+                            <div id="face-preview-container" style="display: none; margin-top: 10px;">
+                                <img id="face-preview" src="" alt="Face Preview"
+                                    style="max-width: 100px; border-radius: 8px;padding:4px;">
+                            </div>
+                            <input type="hidden" name="face_descriptor" id="face_descriptor">
+                            <input type="hidden" name="captured_photo" id="captured_photo">
                         </div>
                     </div>
                     <div class="col-lg-12">
@@ -207,10 +273,15 @@
         </div>
 
     </div>
+    @include('partials.face-recognition-modal')
 @endsection
 
 @push('js')
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="{{ asset('admin/assets/js/face-recognition.js') }}"></script>
     <script>
+        const IMAGE_PATH = "{{ rtrim(env('ImagePath'), '/') }}";
+
         function togglePasswordVisibility() {
             const passwordInput = document.getElementById('password');
             const icon = document.getElementById('togglePasswordIcon');
@@ -224,27 +295,92 @@
                 icon.classList.add('fa-eye');
             }
         }
-    </script>
-    <script>
-        const IMAGE_PATH = "{{ rtrim(env('ImagePath'), '/') }}";
+
         $(document).ready(function() {
+            const faceRecognition = window.OmsaiFaceRecognition.init();
+            let currentStaff = null;
+            const authToken = localStorage.getItem("authToken");
+            const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
+            const url = window.location.pathname;
+            const customerId = url.split("/").pop();
+
+            function updateFaceRegistrationStatus(hasFaceRegistered) {
+                $('#faceRegistrationStatus').text(
+                    hasFaceRegistered ? 'Face is registered for this staff member.' : 'No face registered yet.'
+                );
+            }
+
             // Show/hide permission section based on radio selection
             $('input[name="permission_type"]').on('change', function() {
                 if ($('#withPermission').is(':checked')) {
                     $('#permissionsSection').slideDown();
                 } else {
                     $('#permissionsSection').slideUp();
-                    // Optional: uncheck all checkboxes when hiding
                     $('#permissionsSection').find('input[type="checkbox"]').prop('checked', false);
                 }
             });
-        });
-        $(document).ready(function() {
-            var authToken = localStorage.getItem("authToken");
-            let url = window.location.pathname;
-            let customerId = url.split("/").pop();
 
-            // AJAX call to get customer data
+            $('#captureFaceBtn').on('click', function() {
+                if (!currentStaff) {
+                    Swal.fire("Please wait", "Staff details are still loading.", "info");
+                    return;
+                }
+
+                faceRecognition.open({
+                    title: `Register Face for ${currentStaff.name}`,
+                    subtitle: 'Ask the staff member to face the camera and capture one clear frame.',
+                    captureLabel: 'Capture & Save',
+                    onCapture: async function(descriptor, modal, imageDataUrl) {
+                        modal.setStatus('Saving face descriptor...', 'info');
+
+                        const response = await $.ajax({
+                            url: "{{ route('staff.register-face') }}",
+                            type: "POST",
+                            dataType: "json",
+                            data: {
+                                staff_id: customerId,
+                                selectedSubAdminId: selectedSubAdminId,
+                                face_descriptor: descriptor,
+                                captured_photo: imageDataUrl,
+                                _token: $('meta[name="csrf-token"]').attr('content'),
+                            }
+                        });
+
+                        if (!response.status) {
+                            throw new Error(response.error || 'Unable to register face.');
+                        }
+
+                        if (imageDataUrl) {
+                            $('#face-preview').attr('src', imageDataUrl);
+                            $('#face-preview-container').show();
+                            $('#face-photo-text').text('Face captured from camera.');
+                        }
+
+                        currentStaff.has_face_registered = true;
+                        updateFaceRegistrationStatus(true);
+                        modal.showMatchInfo(`Face registered for ${currentStaff.name}.`);
+                        modal.setStatus(response.message, 'success');
+
+                        setTimeout(function() {
+                            modal.close();
+                        }, 600);
+                    }
+                });
+            });
+
+            $('#face_photo_input').on('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        $('#face-preview').attr('src', event.target.result);
+                        $('#face-preview-container').show();
+                        $('#face-photo-text').text(file.name);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
             $.ajax({
                 url: `/api/getStaff/${customerId}`,
                 type: "GET",
@@ -254,12 +390,9 @@
                 success: function(response) {
                     if (response.status) {
                         let customer = response.customer;
-
-                        // Populate form fields
-                        $("#role").val(customer.role || "");
-                        // if (customer.haspermission) {
-                        // console.log(customer.haspermission);
-                        // console.log(customer.haspermission);
+                        currentStaff = customer;
+                        currentStaff.has_face_registered = !!response.has_face_registered;
+                        updateFaceRegistrationStatus(response.has_face_registered);
 
                         $('input[name="permission_type"][value="' + String(customer.haspermission) +
                             '"]').prop('checked', true);
@@ -280,7 +413,14 @@
                         // Show profile image if exists
                         if (customer.profile_image) {
                             $("#avatar-preview").attr("src", `${IMAGE_PATH}/storage/${customer.profile_image}`);
-                            $("#avatar-preview-container").show(); // Make sure preview is visible
+                            $("#avatar-preview-container").show();
+                        }
+
+                        // Show face image if exists
+                        if (customer.face_image) {
+                            $("#face-preview").attr("src", `${IMAGE_PATH}/storage/${customer.face_image}`);
+                            $("#face-preview-container").show();
+                            $("#face-photo-text").text('Face photo loaded.');
                         }
 
                         let modules = response.modules;
@@ -474,6 +614,19 @@
                 let avatar = $("#avatar-input")[0].files[0];
                 if (avatar) {
                     formData.append("avatar", avatar);
+                }
+
+                let facePhoto = $('#face_photo_input')[0].files[0];
+                if (facePhoto) {
+                    formData.append("face_photo", facePhoto);
+                }
+
+                if ($('#face_descriptor').val()) {
+                    formData.append("face_descriptor", $('#face_descriptor').val());
+                }
+
+                if ($('#captured_photo').val()) {
+                    formData.append("captured_photo", $('#captured_photo').val());
                 }
 
                 // Collect modules and permissions

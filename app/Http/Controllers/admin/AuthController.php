@@ -13,10 +13,18 @@ use Illuminate\Support\Facades\DB;
 
 class AuthController extends Controller
 {
-    public function signin()
+    public function signin(Request $request)
     {
+        return view('signin', [
+            'loginRole' => $request->query('role'),
+        ]);
+    }
 
-        return view('signin');
+    public function staffSignin()
+    {
+        return view('signin', [
+            'loginRole' => 'staff',
+        ]);
     }
     public function forgetpassword()
     {

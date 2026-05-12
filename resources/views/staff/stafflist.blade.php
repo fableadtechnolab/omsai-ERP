@@ -381,6 +381,49 @@
             width: 18px;
             height: 18px;
         }
+
+        .face-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #b45309;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 999px;
+            padding: 3px 8px;
+            margin-top: 6px;
+        }
+
+        .face-status-badge.is-registered {
+            color: #166534;
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+        }
+
+        .face-register-action {
+            color: #ff9f43;
+        }
+
+        .face-register-action:hover {
+            color: #e8892f;
+        }
+
+        .face-recognition-video-shell {
+            border: 2px solid #ffedd5;
+            border-radius: 18px;
+            overflow: hidden;
+            background: linear-gradient(135deg, #111827, #374151);
+        }
+
+        .face-recognition-video {
+            width: 100%;
+            min-height: 340px;
+            object-fit: cover;
+            display: block;
+            background: #111827;
+        }
          /* ✅ Hide default DataTables search box completely */
         .dataTables_filter,
         .dataTables_length,
@@ -475,9 +518,12 @@
             </div>
         </div>
     </div>
+    @include('partials.face-recognition-modal')
 @endsection
 
 @push('js')
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="{{ env('ImagePath') . 'admin/assets/js/face-recognition.js'}}"></script>
     {{-- <script>
         $(document).ready(function() {
             var authToken = localStorage.getItem("authToken");
@@ -755,6 +801,7 @@
        <script>
         $(document).ready(function() {
             var authToken = localStorage.getItem("authToken");
+            const faceRecognition = window.OmsaiFaceRecognition.init();
             var table = $('.datanew').DataTable({
                 destroy: true,
                 paging: false,
@@ -771,6 +818,41 @@
             let lastPage = 1;
             let perPage = 10;
             let searchQuery = '';
+
+            function openFaceRegistration(staff) {
+                faceRecognition.open({
+                    title: `Register Face for ${staff.name}`,
+                    subtitle: 'Ask the staff member to face the camera and capture one clear frame.',
+                    captureLabel: 'Capture & Save',
+                    onCapture: async function(descriptor, modal) {
+                        modal.setStatus('Saving face descriptor...', 'info');
+
+                        const response = await $.ajax({
+                            url: "{{ route('staff.register-face') }}",
+                            type: "POST",
+                            dataType: "json",
+                            data: {
+                                staff_id: staff.id,
+                                selectedSubAdminId: selectedSubAdminId,
+                                face_descriptor: descriptor,
+                                _token: $('meta[name="csrf-token"]').attr('content'),
+                            }
+                        });
+
+                        if (!response.status) {
+                            throw new Error(response.error || 'Unable to register face.');
+                        }
+
+                        modal.showMatchInfo(`Face registered for ${staff.name}.`);
+                        modal.setStatus(response.message, 'success');
+
+                        setTimeout(function() {
+                            modal.close();
+                            fetchStaff(currentPage);
+                        }, 600);
+                    }
+                });
+            }
 
             // Initial fetch
             fetchStaff(currentPage);
@@ -828,9 +910,7 @@
 
                             staffs.forEach((staff) => {
                                 let staffName = capitalizeWords(staff.name);
-                                let imageUrl = staff.profile_image ?
-                                    '{{ env('ImagePath') . '/storage/' }}' + staff.profile_image :
-                                    '{{ env('ImagePath') . 'admin/assets/img/customer/customer5.jpg' }}';
+                                let imageUrl = staff.profile_image_url;
 
                                 let detailsToggle = `
                                     <a href="#details-${staff.id}" class="toggle-details" data-bs-toggle="collapse">
@@ -854,6 +934,9 @@
                                                 <path d="M15.045 5.401C15.423 5.023 15.631 4.521 15.631 3.987C15.631 3.453 15.423 2.951 15.045 2.573L13.459 0.987001C13.081 0.609001 12.579 0.401001 12.045 0.401001C11.511 0.401001 11.009 0.609001 10.632 0.986001L0 11.585V16H4.413L15.045 5.401ZM12.045 2.401L13.632 3.986L12.042 5.57L10.456 3.985L12.045 2.401ZM2 14V12.415L9.04 5.397L10.626 6.983L3.587 14H2ZM0 18H16V20H0V18Z" fill="#092C4C"></path>
                                             </svg>
                                         </a>
+                                        <a class="me-2 face-register-action register-face-btn" data-id="${staff.id}" data-name="${staff.name}" href="javascript:void(0);" title="${staff.has_face_registered ? 'Update registered face' : 'Register face'}">
+                                            <i class="fa-solid fa-camera"></i>
+                                        </a>
                                     @endif
                                         @if (app('hasPermission')(8, 'delete'))
                                     <a class="me-2 confirm-text delete-staff" data-id="${staff.id}" href="javascript:void(0);">
@@ -870,7 +953,9 @@
     <div>
         <a href="javascript:void(0);" class="d-flex align-items-center">
             <img src="${imageUrl}" alt="staff" class="staff-image">
-            <span class="staff-name">${staffName}</span>
+            <span class="staff-name">
+                ${staffName}
+            </span>
         </a>
         <div class="collapse mt-2 d-lg-none" id="details-${staff.id}">
             <div class="collapse-details">
@@ -912,6 +997,9 @@
                         <svg width="16" height="20" viewBox="0 0 16 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M15.045 5.401C15.423 5.023 15.631 4.521 15.631 3.987C15.631 3.453 15.423 2.951 15.045 2.573L13.459 0.987001C13.081 0.609001 12.579 0.401001 12.045 0.401001C11.511 0.401001 11.009 0.609001 10.632 0.986001L0 11.585V16H4.413L15.045 5.401ZM12.045 2.401L13.632 3.986L12.042 5.57L10.456 3.985L12.045 2.401ZM2 14V12.415L9.04 5.397L10.626 6.983L3.587 14H2ZM0 18H16V20H0V18Z" fill="#092C4C"></path>
                         </svg>
+                    </a>
+                    <a class="register-face-btn" data-id="${staff.id}" data-name="${staff.name}" href="javascript:void(0);" title="${staff.has_face_registered ? 'Update registered face' : 'Register face'}">
+                        <i class="fa-solid fa-camera face-register-action"></i>
                     </a>
                     @endif
                     @if (app('hasPermission')(8, 'delete'))
@@ -1074,6 +1162,15 @@
                 } else {
                     icon.removeClass('fa-minus-circle').addClass('fa-plus-circle').css('color', '#ff9f43');
                 }
+            });
+
+            $(document).on('click', '.register-face-btn', function() {
+                const staff = {
+                    id: $(this).data('id'),
+                    name: $(this).data('name')
+                };
+
+                openFaceRegistration(staff);
             });
 
             // Delete staff (unchanged)

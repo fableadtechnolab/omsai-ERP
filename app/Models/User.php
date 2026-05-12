@@ -32,6 +32,8 @@ class User extends Authenticatable
         'password',
         'isDeleted',
         'profile_image',
+        'face_image',
+        'face_descriptor',
         'haspermission',
         'created_by',
     ];
@@ -44,9 +46,10 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'face_descriptor',
     ];
 
-    protected $appends = ['profile_image_url'];
+    protected $appends = ['profile_image_url', 'face_image_url'];
 
     /**
      * The attributes that should be cast.
@@ -56,6 +59,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
+        'face_descriptor'   => 'array',
     ];
 
     public function details()
@@ -76,6 +80,17 @@ class User extends Authenticatable
 
         // fallback image
         return url($basePath . 'admin/assets/img/customer/customer5.jpg');
+    }
+
+    public function getFaceImageUrlAttribute()
+    {
+        $basePath = env('ImagePath', '/');
+
+        if ($this->face_image) {
+            return url($basePath . 'storage/' . $this->face_image);
+        }
+
+        return null;
     }
     // User.php
     public function permissions()

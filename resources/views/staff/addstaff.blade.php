@@ -15,6 +15,46 @@
             color: #fff;
         }
 
+        .btn-capture-face {
+            background: #1b2850;
+            color: #fff;
+            width: 100%;
+            font-weight: 600;
+            padding: 8px;
+            border-radius: 5px;
+        }
+
+        .btn-capture-face:hover {
+            background: #2a3a6a;
+            color: #fff;
+        }
+
+        .btn-register-face {
+            border: 1px solid #ff9f43;
+            color: #ff9f43;
+            background: #fff;
+        }
+
+        .btn-register-face:hover {
+            background: #fff7ef;
+            color: #e8892f;
+        }
+
+        .face-recognition-video-shell {
+            border: 2px solid #ffedd5;
+            border-radius: 18px;
+            overflow: hidden;
+            background: linear-gradient(135deg, #111827, #374151);
+        }
+
+        .face-recognition-video {
+            width: 100%;
+            min-height: 340px;
+            object-fit: cover;
+            display: block;
+            background: #111827;
+        }
+
         .gst-input-wrap {
             position: relative;
         }
@@ -56,21 +96,13 @@
         }
     </style>
     <div class="content">
-        {{-- <div class="page-header">
-        <div class="page-title">
-            <h4>Add Staff</h4>
-
-            </div>
-        </div>
-    </div> --}}
         <div class="page-header ">
             <div class="page-title">
                 <h4>Add Staff</h4>
             </div>
             <div class="back-button">
                 <a href="{{ route('staff.list') }}" class="btn back-button"> <i class="fa-solid fa-arrow-left"></i>
-                    Back</a></br>
-                <span class="success_submit text-danger"></span>
+                    Back</a>
             </div>
         </div>
 
@@ -78,11 +110,11 @@
             <div class="card-body">
                 <form id="customerForm" method="POST" enctype="multipart/form-data">
                     @csrf
+                    <input type="hidden" name="face_descriptor" id="face_descriptor">
                     <div class="row">
                         <!-- Customer Name -->
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
-                                {{-- <label>Staff Name</label> --}}
                                 <label>Staff Name <span class="text-danger">*</span></label>
                                 <input type="text" name="customer_name" id="customer_name" maxlength="80"
                                     class="form-control">
@@ -168,19 +200,19 @@
                         </div>
 
                         <!-- Address -->
-                        <div class="col-lg-6 col-12">
+                        <div class="col-lg-4 col-12">
                             <div class="form-group">
                                 <label>Address</label>
-                                <textarea name="address" id="address" class="form-control"></textarea>
+                                <textarea name="address" id="address" class="form-control" style="height: 105px;"></textarea>
                                 <div class="text-danger error-address"></div>
                             </div>
                         </div>
 
                         <!-- Avatar Upload -->
-                        <div class="col-lg-6">
+                        <div class="col-lg-4">
                             <div class="form-group">
                                 <label>Photo</label>
-                                <div class="image-upload">
+                                <div class="image-upload" style="margin: 0;">
                                     <input type="file" name="avatar" id="avatar" class="form-control"
                                         accept="image/*">
                                     <div class="image-uploads">
@@ -196,6 +228,33 @@
                                     <img id="avatar-preview" src="" alt="Avatar Preview"
                                         style="max-width: 100px; border-radius: 8px;padding:4px;">
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- Face Photo Upload/Capture -->
+                        <div class="col-lg-4">
+                            <div class="form-group">
+                                <label>Face Photo <span class="text-muted small">(upload or use camera)</span></label>
+                                <div class="image-upload" id="face-photo-upload-box" style="margin: 0;">
+                                    <input type="file" name="face_photo" id="face_photo_input" class="form-control" accept="image/*">
+                                    <div class="image-uploads">
+                                        <img src="{{ env('ImagePath') . '/admin/assets/img/icons/upload.svg' }}" alt="Upload Icon">
+                                        <h4 id="face-photo-text">Drag and drop a file to upload</h4>
+                                    </div>
+                                </div>
+                                <div class="text-danger error-face_photo"></div>
+                                
+                                <button type="button" class="btn btn-capture-face mt-2" id="captureFaceBtn">
+                                    <i class="fa-solid fa-camera me-1"></i>Capture Face via Camera
+                                </button>
+                                
+                                <!-- Face Photo Preview -->
+                                <div id="face-preview-container" style="display: none; margin-top: 10px;">
+                                    <img id="face-preview" src="" alt="Face Preview"
+                                        style="max-width: 100px; border-radius: 8px;padding:4px;">
+                                </div>
+                                <input type="hidden" name="face_descriptor" id="face_descriptor">
+                                <input type="hidden" name="captured_photo" id="captured_photo">
                             </div>
                         </div>
 
@@ -291,10 +350,15 @@
             </div>
         </div>
     </div>
+    @include('partials.face-recognition-modal')
 @endsection
 
 @push('js')
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="{{ asset('admin/assets/js/face-recognition.js') }}"></script>
     <script>
+        const IMAGE_PATH = "{{ env('ImagePath', '') }}";
+
         function togglePasswordVisibility() {
             const passwordInput = document.getElementById('password');
             const icon = document.getElementById('togglePasswordIcon');
@@ -311,6 +375,55 @@
     </script>
     <script>
         $(document).ready(function() {
+            const faceRecognition = window.OmsaiFaceRecognition.init();
+
+            $('#captureFaceBtn').on('click', function() {
+                const staffName = $('#customer_name').val().trim() || 'New Staff';
+
+                faceRecognition.open({
+                    title: `Register Face for ${staffName}`,
+                    subtitle: 'Ask the staff member to face the camera and capture one clear frame.',
+                    captureLabel: 'Capture & Set',
+                    onCapture: async function(descriptor, modal, imageDataUrl) {
+                        $('#face_descriptor').val(JSON.stringify(descriptor));
+                        
+                        if (imageDataUrl) {
+                            // Update preview
+                            $('#face-preview').attr('src', imageDataUrl);
+                            $('#face-preview-container').show();
+                            
+                            // Create a hidden input for the captured photo if it doesn't exist
+                            if ($('#captured_photo').length === 0) {
+                                $('#customerForm').append('<input type="hidden" name="captured_photo" id="captured_photo">');
+                            }
+                            $('#captured_photo').val(imageDataUrl);
+                            $('#face-photo-text').text('Face captured from camera.');
+                        }
+
+                        modal.showMatchInfo('Face captured successfully.');
+
+                        setTimeout(function() {
+                            modal.close();
+                        }, 600);
+                    }
+                });
+            });
+
+            // Face photo file input change
+            $('#face_photo_input').on('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        $('#face-preview').attr('src', event.target.result);
+                        $('#face-preview-container').show();
+                        $('#face-photo-text').text(file.name);
+                        // Optional: Clear captured photo if file is uploaded
+                        $('#captured_photo').val('');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
 
             $('#avatar').on('change', function(e) {
                 const file = e.target.files[0];
@@ -606,20 +719,20 @@
     <script>
         $(document).ready(function() {
             // When 'Select All Module' is clicked
-            $('#select_all_module').on('change', function() {
+            $(document).on('change', '#select_all_module', function() {
                 const isChecked = $(this).is(':checked');
                 $('.permission-checkbox, .check-all-row').prop('checked', isChecked);
             });
 
             // When 'All' checkbox in each row is clicked
-            $('.check-all-row').on('change', function() {
+            $(document).on('change', '.check-all-row', function() {
                 const isChecked = $(this).is(':checked');
                 const row = $(this).closest('tr');
                 row.find('.permission-checkbox').prop('checked', isChecked);
             });
 
             // If any permission checkbox is changed manually, update the 'All' checkbox in that row
-            $('.permission-checkbox').on('change', function() {
+            $(document).on('change', '.permission-checkbox', function() {
                 const row = $(this).closest('tr');
                 const allChecked = row.find('.permission-checkbox').length === row.find(
                     '.permission-checkbox:checked').length;
@@ -634,7 +747,7 @@
             }
 
             // Call sync function when any permission checkbox is changed
-            $('.permission-checkbox, .check-all-row').on('change', syncSelectAllModule);
+            $(document).on('change', '.permission-checkbox, .check-all-row', syncSelectAllModule);
         });
     </script>
 @endpush
