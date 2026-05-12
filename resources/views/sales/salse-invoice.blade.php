@@ -953,7 +953,7 @@
                                 <tr class="heading" style="background: #F8F9FA;">
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return ID</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return Date</td>
-                                    <td style="padding: 10px; font-weight: 600; font-size: 14px;">Product Name</td>
+                                    <td style="padding: 10px; font-weight: 600; font-size: 14px;">Material Name</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return Qty</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Price</td>
                                     ${hasReturnTax ? '<td style="padding: 10px; font-weight: 600; font-size: 14px;">Tax</td>' : ''}

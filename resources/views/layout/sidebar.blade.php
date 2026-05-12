@@ -279,24 +279,13 @@
                 @endif
                 {{-- Quotes --}}
 
-                @php
-
-                    $canViewAttendance = app('hasPermission')(26, 'view');
-
-                @endphp
-
                 @if (auth()->user()->role === 'staff')
-
-                    @if ($canViewAttendance)
-                        @if ($canViewAttendance)
-                            {{-- ✅ Only Attendance permission → show directly --}}
-                            <li>
-                                <a href="{{ route('attendance.list') }}">
-                                    <i class="fa fa-clock"></i><span> Attendance</span>
-                                </a>
-                            </li>
-                        @endif
-                    @endif
+                    {{-- Always show Attendance for staff users --}}
+                    <li>
+                        <a href="{{ route('attendance.list') }}">
+                            <i class="fa fa-clock"></i><span> Attendance</span>
+                        </a>
+                    </li>
                 @endif
 
                 {{-- Staff --}}
