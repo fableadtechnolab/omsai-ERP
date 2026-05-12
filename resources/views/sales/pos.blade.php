@@ -105,7 +105,7 @@
 
         .product-catalog-toolbar .product-type-select {
             min-width: 165px;
-            max-width: 220px;
+            max-width: 161px;
             border: 1px solid #ff9f43;
             border-radius: 6px;
             font-size: 14px;
@@ -225,40 +225,57 @@
         .price {
             display: flex;
             flex-direction: column;
-            width: auto;
-            max-width: 180px;
-            font-size: 12px;
+            width: 100%;
+            min-width: 190px;
+            font-size: 13px;
         }
 
         .price-row {
             display: flex;
             align-items: center;
-            justify-content: flex-start;
-            gap: 8px;
-            margin-bottom: 3px;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 6px;
+            line-height: 1.2;
         }
 
-        .sub-total span {
-            color: #ff9f43;
+        .price-row span:first-child {
+            font-weight: 600;
+            color: #3f3f46;
         }
 
-        .gst-inc span {
-            color: #007bff;
+        .price-row span:last-child {
+            text-align: right;
+            white-space: nowrap;
+            font-weight: 700;
         }
 
-        .discount span {
-            color: red;
+        .sub-total span:last-child {
+            color: #ea580c;
+        }
+
+        .gst-inc span:last-child {
+            color: #2563eb;
+        }
+
+        .discount span:last-child {
+            color: #dc2626;
         }
 
         .final-total {
-            font-weight: bold;
-            margin-top: 4px;
-            padding-top: 3px;
-            border-top: 1px solid #ddd;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #e5e7eb;
         }
 
-        .final-total span {
-            color: green;
+        .final-total span:first-child {
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .final-total span:last-child {
+            color: #15803d;
+            font-size: 18px;
         }
 
         .responsive-mobile-view-1 {
@@ -340,6 +357,37 @@
         .pos-quotation-toggle .form-check-label {
             margin: 0;
             font-weight: 500;
+        }
+
+        .totalitem {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .totalitem h4 {
+            margin: 0;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .totalitem .clear_items {
+            color: #dc2626;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .totalitem .clear_items:hover {
+            color: #b91c1c;
+            text-decoration: underline;
         }
 
         @media screen and (max-width: 992px) {
@@ -510,8 +558,8 @@
                 grid-template-columns: minmax(0, 1fr) auto;
                 grid-template-areas:
                     "details delete"
-                    "discount discount"
-                    "price price";
+                    "package package"
+                    "pricing pricing";
                 align-items: flex-start;
                 position: relative;
                 overflow: hidden;
@@ -524,13 +572,13 @@
                 min-width: 0;
             }
 
-            .product-lists>li:nth-child(2) {
-                grid-area: discount;
+            .product-lists>li.package-col {
+                grid-area: package;
                 width: 100%;
             }
 
-            .product-lists>li.price {
-                grid-area: price;
+            .product-lists>li.pricing-col {
+                grid-area: pricing;
                 width: 100%;
                 margin-top: 0;
                 padding: 8px 10px;
@@ -710,7 +758,7 @@
             }
 
             .setvalue {
-                padding: 0 0 16px 0 !important;
+                padding: 0 0 250px 0 !important;
             }
 
             .setvalue ul li {
@@ -863,7 +911,7 @@
         .product-lists {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: flex-start;
             padding: 4px 10px 4px 0;
             border-bottom: 1px solid #eee;
             /* width: 600px; */
@@ -878,6 +926,100 @@
             width: 40px;
             text-align: center;
             flex-shrink: 0;
+        }
+
+        .product-lists>li.pricing-col {
+            width: 100%;
+            max-width: 390px;
+            margin-left: 0;
+        }
+
+        .product-lists .product-discount-box {
+            display: grid;
+            grid-template-columns: max-content max-content;
+            align-items: start;
+            justify-content: start;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .product-lists .discount-controls {
+            display: flex;
+            flex-direction: column;
+            /* gap: 8px; */
+            padding: 10px 0;
+            /* border: 1px solid #e2e8f0; */
+            /* border-radius: 10px; */
+            /* background: #f8fafc; */
+        }
+
+        .product-lists .discount-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .product-lists .discount-field label {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 0;
+            /* color: #374151; */
+        }
+
+        .product-lists .product-discount-percentage,
+        .product-lists .product-discount-amount {
+            width: 96px;
+            min-width: 0;
+            height: 34px;
+            padding: 6px 8px;
+            /* border: 1px solid #d1d5db; */
+            /* border-radius: 8px; */
+            /* background: #fff; */
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .product-lists .pos-price-summary {
+            width: max-content;
+            min-width: 0;
+            padding: 7px 0;
+            /* border: 1px solid #fed7aa; */
+            /* border-radius: 12px; */
+            /* background: #fff; */
+            /* box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); */
+        }
+
+        .product-lists .pos-price-summary .price-row {
+            display: grid;
+            grid-template-columns: max-content max-content;
+            justify-content: start;
+            column-gap: 10px;
+        }
+
+        .product-lists .pos-price-summary .price-row span:last-child {
+            text-align: left;
+        }
+
+        @media screen and (max-width: 767px) {
+            .product-lists>li.pricing-col {
+                max-width: none;
+            }
+
+            .product-lists .product-discount-box {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .product-lists .discount-controls {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .product-lists .price {
+                min-width: 0;
+            }
         }
 
         .remove-item img {
@@ -1332,23 +1474,6 @@
     padding: 4px 8px;
 }
 
-.product-lists {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 4px 10px 4px 0;
-    border-bottom: 1px solid #eee;
-    gap: 5px;
-}
-
-.product-lists > li {
-    list-style: none;
-    flex: 0 0 auto;
-}
-
-.product-lists .price {
-    margin-left: auto;
-}
     </style>
     <div class="content">
         @php
@@ -1632,7 +1757,8 @@
                                             <div class="select-group w-100">
                                                 <label>Customer Phone</label>
                                                 <input type="tel" id="customer_phone" class="form-control"
-                                                    placeholder="Customer number" name="customer_phone">
+                                                    placeholder="Customer number" name="customer_phone"
+                                                    inputmode="numeric" maxlength="10" pattern="[0-9]{10}">
                                                 <span class="error_customerphone text-danger"></span>
                                             </div>
                                         </div>
@@ -1693,11 +1819,26 @@
                         </div>
 
                         <script>
+                            function normalizeCustomerPhone(phone) {
+                                return String(phone || '').replace(/\D/g, '').slice(0, 10);
+                            }
+
+                            const customerPhoneInput = document.getElementById('customer_phone');
+                            if (customerPhoneInput) {
+                                customerPhoneInput.addEventListener('input', function() {
+                                    this.value = normalizeCustomerPhone(this.value);
+                                    var phoneError = document.querySelector('.error_customerphone');
+                                    if (phoneError) {
+                                        phoneError.textContent = '';
+                                    }
+                                });
+                            }
+
                             document.getElementById('customer_name').addEventListener('change', function() {
                                 var phone = this.options[this.selectedIndex].getAttribute('data-phone');
                                 var username = this.options[this.selectedIndex].getAttribute('data-username');
                                 var address = this.options[this.selectedIndex].getAttribute('data-address');
-                                document.getElementById('customer_phone').value = phone || '';
+                                document.getElementById('customer_phone').value = normalizeCustomerPhone(phone);
                                 document.getElementById('customer_username').value = username || '';
                                 document.getElementById('customer_address').value = address || '';
                             });
@@ -3582,8 +3723,42 @@
                 }
             }
 
+            function syncPackageDatesFromInputs(targetItemId = null) {
+                const selectorSuffix = targetItemId ? `[data-id="${targetItemId}"]` : '';
+                const syncedItemIds = new Set();
+
+                $(`.package-start-date${selectorSuffix}, .package-end-date${selectorSuffix}`).each(function() {
+                    const itemId = String($(this).attr('data-id') || '');
+                    if (itemId) {
+                        syncedItemIds.add(itemId);
+                    }
+                });
+
+                syncedItemIds.forEach(function(itemId) {
+                    if (!selectedItems.has(itemId)) {
+                        return;
+                    }
+
+                    const item = selectedItems.get(itemId);
+                    const startRaw = String($(`.package-start-date[data-id="${itemId}"]`).val() || '').trim();
+                    const endRaw = String($(`.package-end-date[data-id="${itemId}"]`).val() || '').trim();
+                    const normalizedStartDate = normalizeDateInputValue(startRaw);
+                    const normalizedEndDate = normalizeDateInputValue(endRaw);
+
+                    // Keep existing values if a user is mid-typing an invalid date.
+                    if (startRaw === '' || normalizedStartDate) {
+                        item.start_date = normalizedStartDate;
+                    }
+                    if (endRaw === '' || normalizedEndDate) {
+                        item.end_date = normalizedEndDate;
+                    }
+
+                    selectedItems.set(itemId, item);
+                });
+            }
 
             window.updateTotalItems = function() {
+                syncPackageDatesFromInputs();
                 let totalQty = 0;
                 selectedItems.forEach(item => {
                     totalQty += parseQuantityValue(item.quantity);
@@ -3719,8 +3894,8 @@
                                                 </div>
                                             </div>
                                         </li>
-                                        <li>
-                                         ${isPackageItem ? `
+                                        ${isPackageItem ? `
+                                                <li class="package-col">
                                                     <div class="start-end-wrapper">
                                                         <div class="package-date-fields start-end-date-box" style="margin-top: 8px;">
                                                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -3735,44 +3910,48 @@
                                                             </div>
                                                         </div>
                                                         </div>
-                                                    ` : ''}</li>
-                                        <li>
+                                                    </li>
+                                                    ` : ''}
+                                        <li class="pricing-col">
                                             <div class="product-discount-box">
-                                                
-                                                   <div class="discount-field">
-                                                   <div class="discount-field">
-                                                    <label>Disc %</label>
-                                                    <input type="text" class="product-discount-percentage" data-id="${item.id}" value="${item.discount_percentage || 0}" min="0" max="100">
+                                                <div class="discount-controls">
+                                                    <div class="discount-field">
+                                                        <label>Disc %</label>
+                                                        <input type="text" class="product-discount-percentage" data-id="${item.id}" value="${item.discount_percentage || 0}" min="0" max="100">
+                                                    </div>
+                                                    <div class="discount-field">
+                                                        <label>Disc Amt</label>
+                                                        <input type="text"
+                                                            class="product-discount-amount"
+                                                            data-id="${item.id}"
+                                                            value="${item.discount_amount || 0}"
+                                                            min="0"
+                                                            step="0.01">
+                                                    </div>
                                                 </div>
-                                                <label>Disc Amt</label>
-                                                <input type="text"
-                                                    class="product-discount-amount"
-                                                    data-id="${item.id}"
-                                                    value="${item.discount_amount || 0}"
-                                                    min="0"
-                                                    step="0.01">
-                                                    <div class="price-row sub-total" style="color:">
-                                                <span>Sub Total:</span>
-                                                <span>${formatCurrency(productTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-                                            </div>
+                                                <div class="price pos-price-summary">
+                                                    <div class="price-row sub-total">
+                                                        <span>Sub Total:</span>
+                                                        <span>${formatCurrency(productTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                                    </div>
 
-                                            ${(globalGstOption === "with" && hasProductGST) ? `
-                                                                                <div class="price-row gst-inc">
-                                                                                    <span>GST Inc:</span>
-                                                                                    <span>${formatCurrency(gstIncludedTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-                                                                                </div>` : ''}
+                                                    ${(globalGstOption === "with" && hasProductGST) ? `
+                                                        <div class="price-row gst-inc">
+                                                            <span>GST Inc:</span>
+                                                            <span>${formatCurrency(gstIncludedTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                                        </div>` : ''}
 
-                                            ${discountAmount > 0 ? `
-                                                                                <div class="price-row discount">
-                                                                                    <span>Disc Amt:</span>
-                                                                                    <span>- ${formatCurrency(discountAmount.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-                                                                                </div>` : ''}
+                                                    ${discountAmount > 0 ? `
+                                                        <div class="price-row discount">
+                                                            <span>Disc Amt:</span>
+                                                            <span>- ${formatCurrency(discountAmount.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                                        </div>` : ''}
 
-                                            <div class="price-row final-total">
-                                                <span>Final Total:</span>
-                                                <span>${formatCurrency(finalProductTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
-                                            </div>
-                                            </div>
+                                                    <div class="price-row final-total">
+                                                        <span>Final Total:</span>
+                                                        <span>${formatCurrency(finalProductTotal.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')}</span>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </li>
 
@@ -3821,13 +4000,10 @@
 
             $(document).on("change", ".package-start-date, .package-end-date", function() {
                 const itemId = String($(this).attr('data-id'));
+                syncPackageDatesFromInputs(itemId);
                 if (!selectedItems.has(itemId)) return;
 
                 const item = selectedItems.get(itemId);
-                item.start_date = normalizeDateInputValue($(`.package-start-date[data-id="${itemId}"]`).val());
-                item.end_date = normalizeDateInputValue($(`.package-end-date[data-id="${itemId}"]`).val());
-
-                selectedItems.set(itemId, item);
 
                 $(`.package-start-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.start_date));
                 $(`.package-end-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.end_date));
@@ -3836,6 +4012,7 @@
             $(document).on("blur", ".package-start-date, .package-end-date", function() {
                 const normalizedDate = normalizeDateInputValue($(this).val());
                 $(this).val(formatPosOrderDateForDisplay(normalizedDate));
+                syncPackageDatesFromInputs(String($(this).attr('data-id')));
             });
 
             $(document).on("change", ".product-price-field", function() {
@@ -4215,6 +4392,14 @@
 
 
             $(document).on("change", "input[name='gst_option']", function() {
+                syncPackageDatesFromInputs();
+                let gstOption = $("input[name='gst_option']:checked").val();
+
+                if (gstOption === "with") {
+                    $(".taxList").show();
+                } else {
+                    $(".taxList").hide();
+                }
 
                 selectedItems.forEach(function(item, id) {
 
@@ -4230,20 +4415,6 @@
                 });
 
                 updateTotalItems(); // 🔥 re-render + re-calc totals
-            });
-            $(document).on("change", "input[name='gst_option']", function() {
-                let gstOption = $("input[name='gst_option']:checked").val();
-
-
-                if (gstOption === "with") {
-                    $(".taxList").show();
-                } else {
-                    $(".taxList").hide();
-                }
-
-                // Update product display and recalc totals
-                renderSelectedItems();
-                calculateTotals();
             });
             $(".btn-totallabel").click(function(event) {
                 // ================= LABOUR ITEMS =================
@@ -4286,7 +4457,8 @@
                 // Get form values
                 // let name = $("input[name='customer_name']").val().trim();
                 let name = $("#customer_name option:selected").val();
-                let phone = $("input[name='customer_phone']").val().trim();
+                let phone = normalizeCustomerPhone($("input[name='customer_phone']").val());
+                $("input[name='customer_phone']").val(phone);
                 let customerUsername = $("input[name='customer_username']").val().trim();
                 let customerAddress = $("input[name='customer_address']").val().trim();
                 let staffId = $("#staff_id").val();
@@ -4576,7 +4748,7 @@
                                 if (result.isConfirmed) {
                                     window.open("/sales/invoice/pdf/" + orderId,
                                         "_blank");
-                                    window.location.href = "/sales-invoice/" + orderId;
+                                    window.location.href = "/sales-details/" + orderId;
                                 }
                             });
                             // Reset form
@@ -4852,7 +5024,7 @@
             var phone = $(this).find(':selected').data('phone');
             var username = $(this).find(':selected').data('username');
             var address = $(this).find(':selected').data('address');
-            $('#customer_phone').val(phone || '');
+            $('#customer_phone').val(normalizeCustomerPhone(phone));
             $('#customer_username').val(username || '');
             $('#customer_address').val(address || '');
         });

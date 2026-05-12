@@ -1,6 +1,6 @@
 ﻿@extends('layout.app')
 
-@section('title', 'Sale Invoice')
+@section('title', 'Material Out Invoice')
 
 @section('content')
     <style>
@@ -114,7 +114,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Sale Invoice</h4>
+                <h4>Material Out Invoice</h4>
             </div>
 
             <div class="page-btn d-flex gap-2">
@@ -269,7 +269,7 @@
                                         @endphp
 
                                         <li>
-                                            <h4>Total (Product)</h4>
+                                            <h4>Total (Material)</h4>
                                             <h5>{{ formatCurrency($subtotal, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}
                                             </h5>
                                         </li>
@@ -429,10 +429,10 @@
                     },
                     success: function(response) {
                         if (response.sales.quotation_status === 'quotation') {
-                            $(".page-title h4").text("Sale Quotation Invoice");
+                            $(".page-title h4").text("Material Out Quotation Invoice");
 
                         } else {
-                            $(".page-title h4").text("Sale Invoice");
+                            $(".page-title h4").text("Material Out Invoice");
                         }
 
                         let labourSubTotal = 0;
@@ -597,6 +597,7 @@
                                 (Array.isArray(item.product_tax) && item.product_tax.length > 0);
                         });
                         let hasDiscount = items.some(item => parseFloat(item.discount_amount || 0) > 0);
+                        let hasPlanDates = items.some(item => item.start_date || item.end_date);
                         $("#discountAmountSummaryRow, #priceAfterDiscountSummaryRow").toggle(hasDiscount);
                         $("#totalGstSummaryRow").toggle(hasGst);
 
@@ -610,6 +611,20 @@
                             `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; ">
                                                         Discount Amount
                                                     </td>` : '';
+                        const startDateHeaderColumn = hasPlanDates ?
+                            `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; ">Start Date</td>` : '';
+                        const endDateHeaderColumn = hasPlanDates ?
+                            `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; ">End Date</td>` : '';
+                        const formatPlanDate = (dateValue) => {
+                            if (!dateValue) return '-';
+                            const parsedDate = new Date(dateValue);
+                            if (isNaN(parsedDate.getTime())) return dateValue;
+                            return parsedDate.toLocaleDateString('en-GB', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric'
+                            });
+                        };
                         let productRows = `
                                                 <tr class="top col-12">
                                                     <td colspan="12" style="padding: 10px;vertical-align: top;">
@@ -721,7 +736,7 @@
 
                                                                    <td style="padding:5px;vertical-align:top;text-align:left;padding-bottom:20px; width: 45%;" colspan="2">
                                                                         <font style="vertical-align: inherit;margin-bottom:25px;">
-                                                                            <font style="vertical-align: inherit;font-size:14px;color:#7367F0;font-weight:600;line-height: 35px; ">${isQuotation ? 'Quotation Info' : 'Order Info'}</font>
+                                                                            <font style="vertical-align: inherit;font-size:14px;color:#7367F0;font-weight:600;line-height: 35px; ">${isQuotation ? 'Quotation Info' : 'Material Out Info'}</font>
                                                                         </font><br>
                                                                      <table style="width: 100%; border-collapse: collapse;">
 
@@ -745,7 +760,7 @@
                                                                                                                                 ` : `
                                                                                                                                     <tr>
                                                                                                                                         <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">
-                                                                                                                                            Order Number
+                                                                                                                                            Material Out Number
                                                                                                                                         </td>
                                                                                                                                         <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;" class="invoice-id">
                                                                                                                                             ${sale.order_number}
@@ -753,7 +768,7 @@
                                                                                                                                     </tr>
                                                                                                                                     <tr>
                                                                                                                                         <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">
-                                                                                                                                            Order Date
+                                                                                                                                            Material Out Date
                                                                                                                                         </td>
                                                                                                                                         <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;">
                                                                                                                                             ${sale.created_at}
@@ -781,11 +796,10 @@
                                                 </tr>
                                                 <tr class="heading " style="background: #F3F2F7;">
                                                     <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; ">
-                                                        Product Name
+                                                        Material Name
                                                     </td>
-                                                      <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; ">
-                                                        Unit
-                                                    </td>
+                                                    ${startDateHeaderColumn}
+                                                    ${endDateHeaderColumn}
                                                     <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; ">
                                                         Qty
                                                     </td>
@@ -891,6 +905,12 @@
                                                             : ''
                                                         }
                                                 </td>` : '';
+                            const startDateBodyColumn = hasPlanDates
+                                ? `<td style="padding: 10px;vertical-align: top;">${formatPlanDate(item.start_date)}</td>`
+                                : '';
+                            const endDateBodyColumn = hasPlanDates
+                                ? `<td style="padding: 10px;vertical-align: top;">${formatPlanDate(item.end_date)}</td>`
+                                : '';
                             productRows += `
                                                 <tr class="product-row">
                                                <td class="text-capitalize" style="padding: 10px; align:left; vertical-align: top;">
@@ -899,7 +919,8 @@
                                                     ${product.name}
                                                 </a>
                                                 </td>
-                                                <td class="text-capitalize" style="padding: 10px;vertical-align: top;">  ${item.product?.unit?.unit_name ?? 'N/A'}</td>
+                                                ${startDateBodyColumn}
+                                                ${endDateBodyColumn}
                                                 <td style="padding: 10px;vertical-align: top;">${item.quantity}</td>
                                                     <td style="padding: 10px;vertical-align: top;">${unitPrice}</td>
                                                ${discountBodyColumn}

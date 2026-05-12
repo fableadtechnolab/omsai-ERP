@@ -1746,4 +1746,70 @@ class ProductController extends Controller
 
         return $pdf->download('Profit_Loss_Report.pdf');
     }
+
+    /**
+     * Get product by barcode/QR code
+     * Supports multiple barcode formats: QR, EAN, UPC, CODE128, etc.
+     */
+    public function getProductByBarcode($barcode)
+    {
+        try {
+            // Clean and validate barcode input
+            $barcode = trim($barcode);
+            if (empty($barcode)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Barcode cannot be empty'
+                ], 400);
+            }
+
+            // Search for product by barcode
+            $product = Product::with(['category', 'unit', 'brand'])
+                ->where('barcode', $barcode)
+                ->first();
+
+            if (!$product) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Product not found',
+                    'barcode' => $barcode
+                ], 404);
+            }
+
+            // Prepare response with all required fields
+            return response()->json([
+                'status' => true,
+                'message' => 'Product found successfully',
+                'product' => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'SKU' => $product->SKU,
+                    'barcode' => $product->barcode,
+                    'price' => (float) $product->price,
+                    'quantity' => (int) $product->quantity,
+                    'hsn_code' => $product->hsn_code,
+                    'description' => $product->description,
+                    'image' => $product->images,
+                    'category_id' => $product->category_id,
+                    'category_name' => $product->category ? $product->category->name : null,
+                    'brand_id' => $product->brand_id,
+                    'brand_name' => $product->brand ? $product->brand->name : null,
+                    'unit_id' => $product->unit_id,
+                    'unit_name' => $product->unit ? $product->unit->unit_name : null,
+                    'gst_option' => $product->gst_option,
+                    'product_gst' => $product->product_gst,
+                    'status' => $product->status,
+                    'availablility' => $product->availablility,
+                    'created_at' => $product->created_at,
+                    'updated_at' => $product->updated_at
+                ]
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

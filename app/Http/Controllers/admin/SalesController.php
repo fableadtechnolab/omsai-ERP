@@ -48,7 +48,13 @@ class SalesController extends Controller
         $setting = Setting::where('branch_id', $branchIdToUse)->first();
         $financialYearEnabled = (bool) ($setting->financial_year ?? true);
 
-        return view('sales/saleslist', compact('years', 'banks', 'financialYearEnabled'));
+        $staffs = User::where('role', 'staff')
+            ->where('branch_id', $branchIdToUse)
+            ->where('isDeleted', 0)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('sales/saleslist', compact('years', 'banks', 'financialYearEnabled', 'staffs'));
     }
 
     public function add_sales(Request $request)

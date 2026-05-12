@@ -42,6 +42,66 @@
             color: #dc3545;
             margin-left: 2px;
         }
+
+        .barcode-input-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .barcode-input-group input {
+            flex: 1;
+        }
+
+        .scan-barcode-btn {
+            width: 42px;
+            height: 42px;
+            border: 1px solid #dee2e6;
+            background: #f8f9fa;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #ff9f43;
+            cursor: pointer;
+        }
+
+        .scan-barcode-btn:hover {
+            background: #fff3e8;
+        }
+
+        /* Mobile responsive scanner */
+        @media (max-width: 768px) {
+            #barcodeScannerModal .modal-dialog {
+                margin: 10px;
+                max-width: 100%;
+            }
+            
+            #qr-reader {
+                min-height: 200px !important;
+            }
+            
+            .scan-barcode-btn {
+                width: 38px;
+                height: 38px;
+            }
+        }
+
+        /* Scanner status messages */
+        .scanner-success {
+            color: #28a745 !important;
+            font-weight: 600;
+        }
+        
+        .scanner-error {
+            color: #dc3545 !important;
+            font-weight: 600;
+        }
+        
+        .scanner-warning {
+            color: #ffc107 !important;
+            font-weight: 600;
+        }
     </style>
     <div class="content">
         {{-- <div class="page-header">
@@ -206,7 +266,12 @@
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label class="form-label-icon"><i class="fa-solid fa-qrcode"></i> Barcode</label>
-                                <input type="text" name="barcode" id="barcode" class="form-control">
+                                <div class="barcode-input-group">
+                                    <input type="text" name="barcode" id="barcode" class="form-control">
+                                    <button type="button" id="scanBarcodeBtn" class="scan-barcode-btn" title="Scan Barcode">
+                                        <i class="fa-solid fa-camera"></i>
+                                    </button>
+                                </div>
                                 <span class="error_barcode text-danger"></span>
                             </div>
                         </div>
@@ -267,6 +332,23 @@
                         <button type="button" class="btn btn-primary" id="saveCustomBtn">Save</button>
                     </div>
                     <span class="text-danger error_model"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="barcodeScannerModal" tabindex="-1" aria-labelledby="barcodeScannerModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="barcodeScannerModalLabel">Scan Barcode</h5>
+                        <button type="button" class="btn-close bg-white text-black" data-bs-dismiss="modal"
+                            aria-label="Close">x</button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="qr-reader" style="width: 100%; min-height: 260px;"></div>
+                        <div id="scan-message" class="text-center mt-2 small text-muted">Initializing camera...</div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -892,6 +974,272 @@
                         }
                     });
                 }
+
+            // Barcode Scanner Functions
+            if (typeof Html5Qrcode === 'undefined') {
+                var scannerScript = document.createElement('script');
+                scannerScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.4/html5-qrcode.min.js';
+                document.head.appendChild(scannerScript);
+            }
+
+            let html5QrCode = null;
+
+            function playScanBeep() {
+                try {
+                    const audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.value = 1400;
+                    gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.2, audioCtx.currentTime + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.18);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.18);
+                } catch (e) {
+                    console.debug('Beep unavailable', e);
+                }
+            }
+
+            function applyScannedProduct(product) {
+                if (!product) return;
+
+                $('#barcode').val(product.barcode || '');
+                $('#name').val(product.name || '');
+                $('#quantity').val(product.quantity ?? '');
+                $('#price').val(product.price ?? '');
+                $('#hsn_code').val(product.hsn_code || '');
+                $('#description').val(product.description || '');
+
+                if (product.category_id) {
+                    $('#category_id').val(String(product.category_id)).trigger('change');
+                }
+
+                if (product.brand_id) {
+                    $('#brand_id').val(String(product.brand_id)).trigger('change');
+                }
+
+                if (product.unit_id) {
+                    $('#unit_id').val(String(product.unit_id)).trigger('change');
+                }
+
+                if (product.gst_option) {
+                    $('#gst_option').val(product.gst_option).trigger('change');
+                }
+
+                if (product.gst_option === 'with_gst' && product.product_gst) {
+                    try {
+                        const parsedGst = typeof product.product_gst === 'string' ? JSON.parse(product.product_gst) : product.product_gst;
+                        const gstIds = Array.isArray(parsedGst) ? parsedGst.map(item => String(item.tax_id)).filter(Boolean) : [];
+                        if (gstIds.length) {
+                            setTimeout(function() {
+                                $('#product_gst').val(gstIds).trigger('change');
+                            }, 400);
+                        }
+                    } catch (e) {
+                        console.debug('Failed to parse GST data', e);
+                    }
+                }
+
+                const qty = parseInt(product.quantity, 10);
+                $('#availablility').val(!isNaN(qty) && qty === 0 ? 'out_stock' : 'in_stock').trigger('change');
+
+                // Display product image if available
+                if (product.image) {
+                    displayScannedProductImage(product.image);
+                }
+            }
+
+            function displayScannedProductImage(images) {
+                try {
+                    const imageArray = typeof images === 'string' ? JSON.parse(images) : images;
+                    const imagePath = "{{ env('ImagePath') }}/storage/";
+                    
+                    $('.image-preview').empty();
+                    
+                    if (Array.isArray(imageArray) && imageArray.length > 0) {
+                        imageArray.forEach(img => {
+                            const imgContainer = $(`
+                                <div style="position: relative; display: inline-block; margin: 5px;">
+                                    <img src="${imagePath}${img}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 5px; box-shadow: 2px 2px 10px rgba(0,0,0,0.1);">
+                                    <div style="position: absolute; top: 5px; right: 5px; background: #28a745; color: white; padding: 2px 6px; border-radius: 3px; font-size: 11px;">Scanned</div>
+                                </div>
+                            `);
+                            $('.image-preview').append(imgContainer);
+                        });
+                    } else if (imageArray) {
+                        const imgContainer = $(`
+                            <div style="position: relative; display: inline-block; margin: 5px;">
+                                <img src="${imagePath}${imageArray}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 5px; box-shadow: 2px 2px 10px rgba(0,0,0,0.1);">
+                                <div style="position: absolute; top: 5px; right: 5px; background: #28a745; color: white; padding: 2px 6px; border-radius: 3px; font-size: 11px;">Scanned</div>
+                            </div>
+                        `);
+                        $('.image-preview').append(imgContainer);
+                    }
+                } catch (e) {
+                    console.debug('Failed to display product image', e);
+                }
+            }
+
+            function fetchProductByBarcode(barcode) {
+                const authToken = localStorage.getItem("authToken");
+                return $.ajax({
+                    url: `/api/products/barcode/${encodeURIComponent(barcode)}`,
+                    type: 'GET',
+                    headers: {
+                        "Authorization": "Bearer " + authToken,
+                    }
+                });
+            }
+
+            async function handleBarcodeDetected(barcode) {
+                if (!barcode) {
+                    return;
+                }
+
+                $('#barcode').val(barcode);
+
+                try {
+                    const response = await fetchProductByBarcode(barcode);
+                    if (response.status && response.product) {
+                        applyScannedProduct(response.product);
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Material Found',
+                            text: 'Material fields filled automatically.',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Barcode Scanned',
+                            text: 'Barcode filled. No matching material found.',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                    }
+                } catch (xhr) {
+                    const message = xhr?.responseJSON?.message || 'Barcode filled. No matching material found.';
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Barcode Scanned',
+                        text: message,
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+                }
+            }
+
+            function stopScanner() {
+                if (!html5QrCode) return;
+
+                if (html5QrCode.isScanning) {
+                    html5QrCode.stop().then(() => {
+                        html5QrCode = null;
+                    }).catch(() => {
+                        html5QrCode = null;
+                    });
+                } else {
+                    html5QrCode = null;
+                }
+
+                $('#scan-message').text('Initializing camera...').removeClass('scanner-success scanner-error scanner-warning');
+            }
+
+            function waitForScannerLibrary(callback, retries = 20) {
+                if (typeof Html5Qrcode !== 'undefined') {
+                    callback();
+                } else if (retries > 0) {
+                    setTimeout(() => waitForScannerLibrary(callback, retries - 1), 200);
+                } else {
+                    $('#scan-message').text('Scanner library failed to load. Please refresh.').addClass('scanner-error');
+                }
+            }
+
+            function startScanner() {
+                waitForScannerLibrary(function() {
+                    if (html5QrCode) {
+                        stopScanner();
+                    }
+
+                    try {
+                        html5QrCode = new Html5Qrcode("qr-reader");
+                    } catch (e) {
+                        $('#scan-message').text('Failed to initialize scanner.').addClass('scanner-error');
+                        return;
+                    }
+
+                    const config = {
+                        fps: 10,
+                        qrbox: {
+                            width: 250,
+                            height: 250
+                        },
+                        // Support multiple barcode formats
+                        formatsToSupport: [
+                            Html5QrcodeScanType.QR_CODE,
+                            Html5QrcodeScanType.AZTEC,
+                            Html5QrcodeScanType.CODABAR,
+                            Html5QrcodeScanType.CODE_39,
+                            Html5QrcodeScanType.CODE_93,
+                            Html5QrcodeScanType.CODE_128,
+                            Html5QrcodeScanType.EAN_8,
+                            Html5QrcodeScanType.EAN_13,
+                            Html5QrcodeScanType.ITF,
+                            Html5QrcodeScanType.MAXICODE,
+                            Html5QrcodeScanType.PDF_417,
+                            Html5QrcodeScanType.RSS_14,
+                            Html5QrcodeScanType.RSS_EXPANDED,
+                            Html5QrcodeScanType.UPC_A,
+                            Html5QrcodeScanType.UPC_E,
+                            Html5QrcodeScanType.UPC_EAN_EXTENSION
+                        ]
+                    };
+
+                    $('#scan-message').text('Starting camera...').removeClass('scanner-success scanner-error scanner-warning');
+
+                    html5QrCode.start({
+                            facingMode: "environment"
+                        },
+                        config,
+                        function(decodedText) {
+                            playScanBeep();
+                            stopScanner();
+                            $('#barcodeScannerModal').modal('hide');
+                            handleBarcodeDetected((decodedText || '').trim());
+                        },
+                        function() {}
+                    ).then(function() {
+                        $('#scan-message').text('Point camera at barcode').addClass('scanner-success');
+                    }).catch(function() {
+                        $('#scan-message').text('Unable to access camera.').addClass('scanner-error');
+                    });
+                });
+            }
+
+            // Barcode Scanner Event Handlers
+            $('#scanBarcodeBtn').on('click', function() {
+                $('#barcodeScannerModal').modal('show');
+            });
+
+            $('#barcodeScannerModal').on('shown.bs.modal', function() {
+                setTimeout(startScanner, 300);
+            });
+
+            $('#barcodeScannerModal').on('hidden.bs.modal', function() {
+                stopScanner();
+                $('#qr-reader').html('').css('min-height', '260px');
+                $('#scan-message').text('Initializing camera...').show().removeClass('scanner-success scanner-error scanner-warning');
+            });
+
+            $('#barcode').on('change', function() {
+                const barcode = ($(this).val() || '').trim();
+                if (!barcode) return;
+                handleBarcodeDetected(barcode);
+            });
 
             });
         </script>

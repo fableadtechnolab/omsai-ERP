@@ -4560,7 +4560,7 @@ span.select2-container.select2-container--default.select2-container--open {
 }
 
 .sidebar .sidebar-menu>ul>li {
-    margin-bottom: 10px
+    margin-bottom: 8px
 }
 
 .sidebar .sidebar-menu>ul>li.active a {
@@ -4568,7 +4568,7 @@ span.select2-container.select2-container--default.select2-container--open {
 }
 
 .sidebar .sidebar-menu>ul>li>a {
-    padding: 10px 15px;
+    padding: 6px 15px;
     position: relative;
     color: #212b36
 }

@@ -891,7 +891,21 @@ class SalesController extends Controller
                 foreach ($request->items as $item) {
                     $product = $products->get($item['product_id']);
 
-                    if (!$product || $product->quantity < $item['quantity']) {
+                    if (!$product) {
+                        DB::rollBack();
+                        return response()->json([
+                            'status' => false,
+                            'message' => "Insufficient stock for product: " .
+                                ($product->name ?? "ID: {$item['product_id']}"),
+                        ], 400);
+                    }
+
+                    // Package plans are not stock-managed.
+                    if ((int) ($product->is_plan ?? 0) === 1) {
+                        continue;
+                    }
+
+                    if ($product->quantity < $item['quantity']) {
                         DB::rollBack();
                         return response()->json([
                             'status' => false,
@@ -1111,11 +1125,12 @@ class SalesController extends Controller
                 $resolvedEndDate = !empty($item['end_date'])
                     ? $item['end_date']
                     : ((int) ($product->is_plan ?? 0) === 1 ? $product->end_date : null);
+                $isPackageProduct = ((int) ($product->is_plan ?? 0) === 1);
 
                 $newQuantity = $product->quantity - $quantity;
 
                 // ✅ Reduce stock ONLY for SALES
-                if (!$isQuotation) {
+                if (!$isQuotation && !$isPackageProduct) {
                     $productUpdates[$product->id] = ['quantity' => $newQuantity];
                 }
 
@@ -1140,7 +1155,7 @@ class SalesController extends Controller
                 ];
 
                 // ✅ Inventory ONLY for SALES
-                if (!$isQuotation) {
+                if (!$isQuotation && !$isPackageProduct) {
                     $lastInventory = $lastInventories->get($product->id);
 
                     $inventoryData[] = [
@@ -1395,6 +1410,7 @@ class SalesController extends Controller
                 'user:id,name,phone',
                 'orderItems:id,order_id',
                 'creator:id,name,role',
+                'staff:id,name',
             ])
             ->where('isDeleted', 0)
 
@@ -1455,6 +1471,9 @@ class SalesController extends Controller
                     })
                     ->orWhereHas('creator', function ($creatorQuery) use ($search) {
                         $creatorQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('staff', function ($staffQuery) use ($search) {
+                        $staffQuery->where('name', 'like', "%{$search}%");
                     });
             });
         }
@@ -1515,6 +1534,7 @@ class SalesController extends Controller
 
             // Add biller name from creator relationship
             $order->biller = $order->creator->name ?? 'Admin';
+            $order->staff_name = $order->staff->name ?? null;
 
             return $order;
         });
@@ -1537,6 +1557,94 @@ class SalesController extends Controller
     }
 
     public function get_salse_detail(Request $request) {}
+
+    public function updateOrderStaff(Request $request, $id)
+    {
+        $user = Auth::guard('api')->user();
+
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unauthenticated access',
+            ], 401);
+        }
+
+        $selectedSubAdminID = $request->input('selectedSubAdminId');
+        $order = Order::where('isDeleted', 0)->find($id);
+
+        if (!$order) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Order not found.',
+            ], 404);
+        }
+
+        $role = $user->role;
+        $hasAccess = false;
+
+        if ($role === 'sub-admin') {
+            $hasAccess = (int) $order->branch_id === (int) $user->id;
+        } elseif ($role === 'admin' && !empty($selectedSubAdminID)) {
+            $hasAccess = (int) $order->branch_id === (int) $selectedSubAdminID;
+        } elseif ($role === 'staff') {
+            $hasAccess = (int) $order->created_by === (int) $user->id;
+        } else {
+            $hasAccess = (int) $order->branch_id === (int) $user->id;
+        }
+
+        if (!$hasAccess) {
+            return response()->json([
+                'status' => false,
+                'message' => 'You are not authorized to update this order.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'staff_id' => ['nullable', 'integer', 'exists:users,id'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $branchId = (int) $order->branch_id;
+        $staffId = $request->filled('staff_id') ? (int) $request->staff_id : null;
+        $staffName = null;
+
+        if ($staffId !== null) {
+            $staff = User::where('id', $staffId)
+                ->where('role', 'staff')
+                ->where('isDeleted', 0)
+                ->where('branch_id', $branchId)
+                ->first();
+
+            if (!$staff) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Selected staff is not valid for this branch.',
+                ], 422);
+            }
+
+            $staffName = $staff->name;
+        }
+
+        $order->staff_id = $staffId;
+        $order->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Staff updated successfully.',
+            'data' => [
+                'order_id' => (int) $order->id,
+                'staff_id' => $staffId,
+                'staff_name' => $staffName,
+            ],
+        ]);
+    }
 
     public function getsalseById($id, Request $request)
     {
@@ -2200,11 +2308,12 @@ public function update_sale(Request $request)
             if ($product) {
                 $quantity = $request->quantities[$productId] ?? 0;
                 $oldQty = $oldQuantities[$productId] ?? 0;
+                $isPackageProduct = ((int) ($product->is_plan ?? 0) === 1);
 
                 $difference = $quantity - $oldQty;
 
                 // Stock adjustment (ONLY if NOT quotation)
-                if ($isConvertingQuotationToSale) {
+                if ($isConvertingQuotationToSale && !$isPackageProduct) {
                     if ($quantity > 0 && $product->quantity < $quantity) {
                         DB::rollBack();
                         return response()->json([
@@ -2216,7 +2325,7 @@ public function update_sale(Request $request)
                     if ($quantity > 0) {
                         $product->decrement('quantity', $quantity);
                     }
-                } elseif ($order->quotation_status !== 'quotation') {
+                } elseif ($order->quotation_status !== 'quotation' && !$isPackageProduct) {
                     // Check if stock is available for increment
                     if ($difference > 0 && $product->quantity < $difference) {
                         DB::rollBack();
@@ -2571,7 +2680,7 @@ public function update_sale(Request $request)
                     'created_by'          => $userData->id,
                 ]);
 
-                if ($order->quotation_status !== 'quotation') {
+                if ($order->quotation_status !== 'quotation' && (int) ($product->is_plan ?? 0) !== 1) {
                     $lastInventory = ProductInventory::where('product_id', $productId)
                         ->orderBy('id', 'desc')
                         ->first();
@@ -2662,6 +2771,10 @@ public function update_sale(Request $request)
                 }
 
                 $requiredQty = (float) ($item->quantity ?? 0);
+                if ((int) ($product->is_plan ?? 0) === 1) {
+                    continue;
+                }
+
                 if ($requiredQty > (float) $product->quantity) {
                     DB::rollBack();
                     return response()->json([
@@ -2674,6 +2787,10 @@ public function update_sale(Request $request)
             foreach ($order->orderItems as $item) {
                 $product = Product::findOrFail($item->product_id);
                 $deductQty = (float) ($item->quantity ?? 0);
+
+                if ((int) ($product->is_plan ?? 0) === 1) {
+                    continue;
+                }
 
                 if ($deductQty <= 0) {
                     continue;
@@ -2923,6 +3040,7 @@ public function update_sale(Request $request)
                 'user:id,name,phone',
                 'orderItems:id,order_id',
                 'creator:id,name,role',
+                'staff:id,name',
             ])
             ->where('isDeleted', 0)
 
@@ -3010,6 +3128,7 @@ public function update_sale(Request $request)
 
                 // ✅ Invoice URL
                 $order->invoice_pdf_url = url("/sales/invoice/pdf/" . $order->id);
+                $order->staff_name = $order->staff->name ?? null;
 
                 return $order;
             });

@@ -282,12 +282,14 @@ Route::middleware(['auth.api'])->group(function () {
     Route::get('getsalseById/{id}', [SalesController::class, 'getsalseById'])->name('getsalseById');
     Route::post('delete/{id}', [SalesController::class, 'delete'])->name('delete');
     Route::post('update_sale', [SalesController::class, 'update_sale'])->name('update_sale');
+    Route::post('/orders/{id}/staff', [SalesController::class, 'updateOrderStaff'])->name('orders.update_staff');
     Route::post('convert-quotation-to-sale/{id}', [SalesController::class, 'convertQuotationToSale'])->name('convert_quotation_to_sale');
     Route::get('/orders/filter', [SalesController::class, 'getFilteredOrders']);
     Route::get('/order/payment-history/{id}', [SalesController::class, 'getHistory1'])->name('order.payment_history');
     Route::get('/pdf-orders', [SalesController::class, 'exportOrdersPDF'])->name('pdf.export');
     Route::get('/export-order', [SalesController::class, 'exportOrders']);
     Route::get('/product-by-barcode/{barcode}', [SalesController::class, 'getByBarcode'])->name('getByBarcode');
+    Route::get('/products/barcode/{barcode}', [ProductController::class, 'getProductByBarcode'])->name('products.getByBarcode');
 
     Route::get('/purchase-product-chart', [PurchaseController::class, 'purchaseProductChart']);
 
