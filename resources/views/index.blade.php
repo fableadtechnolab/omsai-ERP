@@ -1290,7 +1290,7 @@
                                                 </td>
 
                                                 <td class="d-none d-md-table-cell">
-                                                    {{ Carbon::parse($item->order_date)->format('d F Y h:i A') }}
+                                                    {{ Carbon::parse($item->order_date)->format('d F Y h') }}
                                                 </td>
                                             </tr>
                                         @empty
@@ -1412,7 +1412,7 @@
                                                 </td>
 
                                                 <td class="d-none d-md-table-cell">
-                                                    {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y h:i A') }}
+                                                    {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y h') }}
                                                 </td>
                                             </tr>
                                         @empty

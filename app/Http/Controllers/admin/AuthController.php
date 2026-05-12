@@ -241,6 +241,10 @@ class AuthController extends Controller
             ->where('oi.isDeleted', '!=', 1)
             ->where('p.is_plan', 1)
             ->where('o.isDeleted', '!=', 1)
+            ->where(function ($query) {
+                $query->whereNull('o.quotation_status')
+                    ->orWhere('o.quotation_status', '!=', 'quotation');
+            })
             ->where('oi.branch_id', $BranchID)
             ->where('oi.start_date', '<=', $today)
             ->where('oi.end_date', '>=', $today);
@@ -271,6 +275,10 @@ class AuthController extends Controller
             ->where('oi.isDeleted', '!=', 1)
             ->where('p.is_plan', 1)
             ->where('o.isDeleted', '!=', 1)
+            ->where(function ($query) {
+                $query->whereNull('o.quotation_status')
+                    ->orWhere('o.quotation_status', '!=', 'quotation');
+            })
             ->where('oi.branch_id', $BranchID)
             ->where('oi.end_date', '<', $today);
 
