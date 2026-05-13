@@ -49,7 +49,7 @@
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label>Start Date</label>
-                                <input type="date" class="form-control" name="start_date" id="start_date">
+                                <input type="text" class="form-control" name="start_date" id="start_date" placeholder="dd/mm/yyyy" autocomplete="off">
                                 <span class="error_start_date text-danger"></span>
                             </div>
                         </div>
@@ -57,7 +57,7 @@
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label>End Date</label>
-                                <input type="date" class="form-control" name="end_date" id="end_date">
+                                <input type="text" class="form-control" name="end_date" id="end_date" placeholder="dd/mm/yyyy" autocomplete="off">
                                 <span class="error_end_date text-danger"></span>
                             </div>
                         </div>
@@ -120,6 +120,105 @@
                 ? rawSelectedSubAdminId
                 : '';
             const planId = $("#plan_id").val();
+            const $durationInput = $("#plan_duration_days");
+            const $startDateInput = $("#start_date");
+            const $endDateInput = $("#end_date");
+
+            function parsePlanDate(value) {
+                if (!value) return null;
+                const parsed = moment(value, ['DD/MM/YYYY', 'YYYY-MM-DD', moment.ISO_8601], true);
+                return parsed.isValid() ? parsed : null;
+            }
+
+            function formatDateForDisplay(value) {
+                const parsed = parsePlanDate(value);
+                return parsed ? parsed.format('DD/MM/YYYY') : '';
+            }
+
+            function formatDateForApi(value) {
+                const parsed = parsePlanDate(value);
+                return parsed ? parsed.format('YYYY-MM-DD') : '';
+            }
+
+            function setDateInputValue($input, dateValue) {
+                const formatted = formatDateForDisplay(dateValue);
+                if (!formatted) {
+                    $input.val('');
+                    if ($input.data('DateTimePicker')) {
+                        $input.data('DateTimePicker').clear();
+                    }
+                    return;
+                }
+
+                const parsedDate = parsePlanDate(formatted);
+                if ($input.data('DateTimePicker') && parsedDate) {
+                    $input.data('DateTimePicker').date(parsedDate);
+                }
+                $input.val(formatted);
+            }
+
+            function initializePlanDatePickers() {
+                if (typeof $.fn.datetimepicker !== 'function') {
+                    return;
+                }
+
+                const pickerOptions = {
+                    format: 'DD/MM/YYYY',
+                    useCurrent: false,
+                    showTodayButton: true,
+                    icons: {
+                        date: 'fa fa-calendar',
+                        previous: 'fa fa-chevron-left',
+                        next: 'fa fa-chevron-right',
+                        today: 'fa fa-crosshairs',
+                        clear: 'fa fa-trash',
+                        close: 'fa fa-times'
+                    }
+                };
+
+                [$startDateInput, $endDateInput].forEach(($input) => {
+                    if (!$input.data('DateTimePicker')) {
+                        $input.datetimepicker(pickerOptions);
+                    }
+
+                    const currentDate = parsePlanDate($input.val());
+                    if (currentDate) {
+                        $input.data('DateTimePicker').date(currentDate);
+                        $input.val(currentDate.format('DD/MM/YYYY'));
+                    }
+
+                    $input.on('dp.change', function(e) {
+                        if (e.date) {
+                            $(this).val(e.date.format('DD/MM/YYYY'));
+                        }
+                        $(this).trigger('change');
+                    });
+                });
+            }
+
+            function setStartAndEndDateFromDuration() {
+                const duration = parseInt($durationInput.val(), 10);
+                if (!Number.isFinite(duration) || duration <= 0) {
+                    setDateInputValue($endDateInput, '');
+                    return;
+                }
+
+                let startDate = parsePlanDate($startDateInput.val());
+                if (!startDate) {
+                    startDate = moment();
+                    setDateInputValue($startDateInput, startDate);
+                }
+
+                const endDate = startDate.clone().add(duration, 'days');
+                setDateInputValue($endDateInput, endDate);
+            }
+
+            $durationInput.on('input change', setStartAndEndDateFromDuration);
+            $startDateInput.on('change', function() {
+                if ($durationInput.val()) {
+                    setStartAndEndDateFromDuration();
+                }
+            });
 
             function parsePlanImages(images) {
                 if (!images) return [];
@@ -278,8 +377,8 @@
                         $("#name").val(plan.name || '');
                         $("#plan_duration_days").val(plan.plan_duration_days || '');
                         $("#price").val(plan.price || '');
-                        $("#start_date").val(plan.start_date || '');
-                        $("#end_date").val(plan.end_date || '');
+                        setDateInputValue($startDateInput, plan.start_date || '');
+                        setDateInputValue($endDateInput, plan.end_date || '');
                         $("#gst_option").val(plan.gst_option || 'without_gst').trigger('change');
                         renderExistingImages(parsePlanImages(plan.images));
                         loadTaxes(parsePlanTaxIds(plan.product_gst));
@@ -308,6 +407,19 @@
 
                 if ($('#gst_option').val() !== 'with_gst') {
                     formData.delete('product_gst[]');
+                }
+
+                const startDateForApi = formatDateForApi($startDateInput.val());
+                const endDateForApi = formatDateForApi($endDateInput.val());
+                if (startDateForApi) {
+                    formData.set('start_date', startDateForApi);
+                } else {
+                    formData.delete('start_date');
+                }
+                if (endDateForApi) {
+                    formData.set('end_date', endDateForApi);
+                } else {
+                    formData.delete('end_date');
                 }
 
                 $('.error_name, .error_plan_duration_days, .error_price, .error_start_date, .error_end_date, .error_gst_option, .error_product_gst, .error_images').text('');
@@ -347,6 +459,7 @@
             });
 
             $(".select").select2({ tags: true });
+            initializePlanDatePickers();
             loadPlan();
         });
     </script>
