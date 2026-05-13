@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,17 @@ use App\Models\Unit;
 
 class SalesController extends Controller
 {
+    private function filterOrderPayloadByExistingColumns(array $payload): array
+    {
+        static $orderColumns = null;
+
+        if ($orderColumns === null) {
+            $orderColumns = Schema::getColumnListing((new Order())->getTable());
+        }
+
+        return array_intersect_key($payload, array_flip($orderColumns));
+    }
+
     private function resolveFinancialYearRange(?string $financialYear): ?array
     {
         if (empty($financialYear)) {
@@ -449,6 +461,7 @@ class SalesController extends Controller
                     'product_gst' => $product->product_gst,
                     'unit' => $product->unit ? $product->unit->unit_name : null,
                     'is_plan' => (int) ($product->is_plan ?? 0),
+                    'located_in' => $product->located_in,
                     'start_date' => $product->start_date,
                     'end_date' => $product->end_date,
                 ];
@@ -785,8 +798,10 @@ class SalesController extends Controller
     // }
     public function order_sale(Request $request)
     {
+        // dd($request->all());
         // ✅ Detect quotation
         $isQuotation = $request->quotation_status === 'quotation';
+        $entryType = in_array($request->entry_type, ['material', 'package'], true) ? $request->entry_type : 'material';
         $indiaNow = now('Asia/Kolkata');
 
         // ✅ Validation (payment required ONLY for sales)
@@ -817,6 +832,7 @@ class SalesController extends Controller
             'customer_phone' => 'nullable|string|max:255',
             'customer_username' => 'nullable|string|max:255',
             'customer_address' => 'nullable|string|max:500',
+            'entry_type' => 'nullable|in:material,package',
             'order_date' => 'nullable|date',
             'pending_date' => 'nullable|date',
             'customer_email' => 'nullable|email|max:255',
@@ -1109,6 +1125,7 @@ class SalesController extends Controller
                 'remaining_amount' => $remain,
                 'payment_status' => $payment_status,
                 'quotation_status' => $isQuotation ? 'quotation' : 'sales',
+                'entry_type'       => $entryType,
                 'shipping'         => $request->shipping ?? 0,
                 'tds_percentage'   => $tdsPercentage,
                 'tds_amount'       => $tdsAmount,
@@ -1484,6 +1501,11 @@ class SalesController extends Controller
 
         if ($request->filled('customerId')) {
             $query->where('user_id', $request->customerId);
+        }
+
+        $entryType = strtolower(trim((string) $request->input('entry_type', '')));
+        if (in_array($entryType, ['material', 'package'], true)) {
+            $query->where('entry_type', $entryType);
         }
 
         if ($request->filled('search')) {
@@ -2301,6 +2323,7 @@ public function update_sale(Request $request)
         'customer_phone' => 'nullable|string|max:255',
         'customer_username' => 'nullable|string|max:255',
         'customer_address' => 'nullable|string|max:500',
+        'entry_type' => 'nullable|in:material,package',
         'staff_id' => [
             'nullable',
             'integer',
@@ -2369,6 +2392,9 @@ public function update_sale(Request $request)
         $order = Order::findOrFail($request->update_id);
         $products = Product::whereIn('id', $request->product_ids)->get();
         $updatedQuotationStatus = $request->quotation_status ?? $order->quotation_status;
+        $resolvedEntryType = in_array($request->entry_type, ['material', 'package'], true)
+            ? $request->entry_type
+            : (($order->entry_type && in_array($order->entry_type, ['material', 'package'], true)) ? $order->entry_type : 'material');
         $isConvertingQuotationToSale = ($order->quotation_status ?? '') === 'quotation'
             && $updatedQuotationStatus === 'sales';
         $orderUpdatedAt = now('Asia/Kolkata');
@@ -2422,6 +2448,24 @@ public function update_sale(Request $request)
         // Fetch old order items
         $oldItems = OrderItem::where('order_id', $order->id)->get();
         $oldQuantities = $oldItems->pluck('quantity', 'product_id')->toArray();
+        $oldPrices = $oldItems->pluck('price', 'product_id')->toArray();
+
+        $resolveSubmittedPrice = function ($productId, $product) use ($request, $oldPrices) {
+            $submittedPrice = $request->prices[$productId] ?? null;
+
+            if ($submittedPrice !== null && trim((string) $submittedPrice) !== '') {
+                $normalizedSubmittedPrice = (float) $submittedPrice;
+                if ($normalizedSubmittedPrice > 0) {
+                    return $normalizedSubmittedPrice;
+                }
+            }
+
+            if (array_key_exists($productId, $oldPrices) && $oldPrices[$productId] !== null) {
+                return (float) $oldPrices[$productId];
+            }
+
+            return (float) ($product->price ?? 0);
+        };
 
         // Calculate subtotal & product-wise GST & adjust stock
         $subtotal = 0;
@@ -2471,7 +2515,7 @@ public function update_sale(Request $request)
                 $quantity = $request->quantities[$productId] ?? 0;
                 $discountPercent = $request->discounts[$productId] ?? 0;
 
-                $price = floatval($request->prices[$productId] ?? $product->price);
+                $price = $resolveSubmittedPrice($productId, $product);
                 $baseProductTotal = $price * $quantity;
 
                 // Calculate product-wise GST if global option is with_gst
@@ -2507,7 +2551,7 @@ public function update_sale(Request $request)
             if ($product) {
                 $quantity = $request->quantities[$productId] ?? 0;
                 $discountPercent = $request->discounts[$productId] ?? 0;
-                $price = floatval($request->prices[$productId] ?? $product->price);
+                $price = $resolveSubmittedPrice($productId, $product);
                 $baseProductTotal = $price * $quantity;
 
                 $itemGst = 0;
@@ -2656,12 +2700,11 @@ public function update_sale(Request $request)
                 : $order->next_pending_date;
         }
 
-        $order->update([
+        $orderPayload = [
             'user_id' => $resolvedCustomerId,
             'staff_id' => $request->filled('staff_id')
                 ? (int) $request->staff_id
                 : ($userRole === 'staff' ? (int) $userData->id : $order->staff_id),
-            'user_phone' => $request->customer_phone,
             'payment_method' => $storedPaymentMethod,
             'discount' => $request->discount,
             'discount_amount' => $totalItemDiscounts + $discountAmount,
@@ -2673,6 +2716,7 @@ public function update_sale(Request $request)
             'remaining_amount' => $remainingAmount,
             'payment_status'   => $paymentStatus,
             'quotation_status' => $updatedQuotationStatus,
+            'entry_type'       => $resolvedEntryType,
             'order_number'     => $updatedOrderNumber,
             'shipping'         => $request->shipping ?? 0,
             'tds_percentage'   => $tdsPercentage,
@@ -2680,7 +2724,9 @@ public function update_sale(Request $request)
             'next_pending_date' => $nextPendingDate,
             'remarks'          => $request->remarks ?? $order->remarks,
             'created_at'       => $orderCreatedAt,
-        ]);
+        ];
+
+        $order->update($this->filterOrderPayloadByExistingColumns($orderPayload));
 
         if (!$isQuotationOrder && $paymentMethodForOrder !== 'pending' && $additionalPaidAmount > 0) {
             $paymentTypeForStore = $paymentStatus === 'completed' ? 'fully' : 'partially';
@@ -2754,7 +2800,7 @@ public function update_sale(Request $request)
             if ($product) {
                 $quantity     = $request->quantities[$productId] ?? 0;
                 $discountPercentage = $request->discounts[$productId] ?? 0;
-                $price        = floatval($request->prices[$productId] ?? $product->price);
+                $price        = $resolveSubmittedPrice($productId, $product);
 
                 $baseProductTotal = $price * $quantity;
 

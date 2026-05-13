@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Material Out Details')
+@section('title', 'Sales Details')
 
 @section('content')
     <style>
@@ -111,7 +111,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Material Out Details</h4>
+                <h4>Sales Details</h4>
             </div>
 
             <div class="page-btn d-flex gap-2">
@@ -232,7 +232,7 @@
                                         @endphp
 
                                         <li>
-                                            <h4>Total (Material)</h4>
+                                            <h4 id="summaryTotalLabel">Total (Material)</h4>
                                             <h5>{{ formatCurrency($subtotal, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}</h5>
                                         </li>
                                           @foreach ($taxDetails as $tax)
@@ -367,12 +367,6 @@
                     success: function (response) {
 
                         // ── Page title ───────────────────────────────────────
-                        if (response.sales.quotation_status === 'quotation') {
-                            $(".page-title h4").text("Material Out Quotation Details");
-                        } else {
-                            $(".page-title h4").text("Material Out Details");
-                        }
-
                         const currSym = response.currency_symbol;
                         const currPos = response.currency_position;
 
@@ -515,6 +509,7 @@
                         if (response.error) return;
 
                         const company_info = response.company_info;
+                        const entryType = String(sale.entry_type || '').toLowerCase();
 
                         let hasGst = items.some(item =>
                             parseFloat(item.product_gst_total || 0) > 0 ||
@@ -524,9 +519,28 @@
                         let hasPlanDates = items.some(item => item.start_date || item.end_date);
                         const hasPackageItems = items.some(item => Number(item?.product?.is_plan ?? 0) === 1);
                         const hasMaterialItems = items.some(item => Number(item?.product?.is_plan ?? 0) !== 1);
+                        const isPackageView = entryType === 'package' || (hasPackageItems && !hasMaterialItems);
+                        const detailsTitle = isQuotation
+                            ? (isPackageView ? 'Package Quotation Details' : 'Material Out Quotation Details')
+                            : (isPackageView ? 'Package Details' : 'Material Out Details');
+                        const infoTitle = isQuotation
+                            ? 'Quotation Info'
+                            : (isPackageView ? 'Package Info' : 'Material Out Info');
+                        const numberLabel = isQuotation
+                            ? 'Quotation Number'
+                            : (isPackageView ? 'Package Number' : 'Material Out Number');
+                        const dateLabel = isQuotation
+                            ? 'Quotation Date'
+                            : (isPackageView ? 'Package Date' : 'Material Out Date');
+                        const statusLabel = isPackageView ? 'Package Status' : 'Material Out Status';
+                        const totalSummaryLabel = isPackageView ? 'Total (Package)' : 'Total (Material)';
+                        const startDateLabel = isPackageView ? 'Package Start Date' : 'Start Date';
+                        const endDateLabel = isPackageView ? 'Package End Date' : 'End Date';
                         const itemNameColumnLabel = hasPackageItems && !hasMaterialItems
                             ? 'Package Name'
                             : (hasMaterialItems && !hasPackageItems ? 'Material Name' : 'Item Name');
+                        $(".page-title h4").text(detailsTitle);
+                        $("#summaryTotalLabel").text(totalSummaryLabel);
                         $("#discountAmountSummaryRow, #priceAfterDiscountSummaryRow").toggle(hasDiscount);
                         $("#totalGstSummaryRow").toggle(hasGst);
 
@@ -537,10 +551,10 @@
                             ? `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Discount Amount</td>`
                             : '';
                         const startDateHeaderColumn = hasPlanDates
-                            ? `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Start Date</td>`
+                            ? `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">${startDateLabel}</td>`
                             : '';
                         const endDateHeaderColumn = hasPlanDates
-                            ? `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">End Date</td>`
+                            ? `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">${endDateLabel}</td>`
                             : '';
 
                         const formatPlanDate = (dateValue) => {
@@ -596,31 +610,31 @@
                                                 </td>
                                                 <td style="padding:5px;vertical-align:top;text-align:left;padding-bottom:20px; width: 45%;" colspan="2">
                                                     <font style="vertical-align: inherit;margin-bottom:25px;">
-                                                        <font style="vertical-align: inherit;font-size:14px;color:#7367F0;font-weight:600;line-height: 35px;">${isQuotation ? 'Quotation Info' : 'Material Out Info'}</font>
+                                                        <font style="vertical-align: inherit;font-size:14px;color:#7367F0;font-weight:600;line-height: 35px;">${infoTitle}</font>
                                                     </font><br>
                                                     <table style="width: 100%; border-collapse: collapse;">
                                                         ${isQuotation ? `
                                                             <tr>
-                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">Quotation Number</td>
+                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">${numberLabel}</td>
                                                                 <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;">#${sale.order_number}</td>
                                                             </tr>
                                                             <tr>
-                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">Quotation Date</td>
+                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">${dateLabel}</td>
                                                                 <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;">${sale.created_at}</td>
                                                             </tr>
                                                         ` : `
                                                             <tr>
-                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">Material Out Number</td>
+                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">${numberLabel}</td>
                                                                 <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;" class="invoice-id">#${sale.order_number}</td>
                                                             </tr>
                                                             <tr>
-                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">Material Out Date</td>
+                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">${dateLabel}</td>
                                                                 <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;">${sale.created_at}</td>
                                                             </tr>
 
                                                             ${allItemsFullyReturned ? `
                                                                 <tr>
-                                                                    <td style="padding: 2px 0; font-size: 14px; color: #ea5455;">Material Out Status</td>
+                                                                    <td style="padding: 2px 0; font-size: 14px; color: #ea5455;">${statusLabel}</td>
                                                                     <td style="padding: 2px 0; font-weight: bold; text-align: right; color: #ea5455;">Fully Returned</td>
                                                                 </tr>
                                                             ` : ''}

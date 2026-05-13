@@ -3,6 +3,19 @@
 @section('title', 'Edit Material Out')
 
 @section('content')
+    @php
+        $resolvedSalesEntryType = $sales->entry_type;
+        if (!in_array($resolvedSalesEntryType, ['material', 'package'], true)) {
+            $resolvedSalesEntryType = $sales->order_items->count() > 0 &&
+                $sales->order_items->every(fn($item) => (int) ($item->product->is_plan ?? 0) === 1)
+                ? 'package'
+                : 'material';
+        }
+        $isSalesQuotation = ($sales->quotation_status ?? 'sales') === 'quotation';
+        $editPageTitle = $isSalesQuotation ? 'Edit Quotation' : ($resolvedSalesEntryType === 'package' ? 'Edit Bill' : 'Edit Material Out');
+        $lockedEditProductType = $resolvedSalesEntryType === 'package' ? '1' : '0';
+        $productEntityLabel = $resolvedSalesEntryType === 'package' ? 'Package' : 'Material';
+    @endphp
     <style>
         .d-none {
             display: none !important;
@@ -425,8 +438,9 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Edit Material Out</h4>
+                <h4 id="editOrderPageTitle">{{ $editPageTitle }}</h4>
             </div>
+            <input type="hidden" id="quotation_status" value="{{ $sales->quotation_status ?? 'sales' }}">
             @php
                 $user = auth()->user();
             @endphp
@@ -434,15 +448,8 @@
                 $subAdminId = session('selectedSubAdminId');
                 $role = Auth::user()->role;
             @endphp
-            @if ($role == 'admin' || $role == 'staff' || $role == 'sub-admin')
-                <div class="form-check ms-3">
-                    <input class="form-check-input me-2" type="checkbox" id="quotationToggle" value="quotation"
-                        {{ ($sales->quotation_status ?? 'sales') === 'quotation' ? 'checked' : '' }}>
-                    <label class="form-check-label" for="quotationToggle">Quotation</label>
-                </div>
-            @endif
             <div class="gst-header mb-4" style="display: flex; align-items: center; justify-content: space-between;">
-                <div class="d-flex">
+                <div class="d-flex" id="editSalesGstOptions">
                     <label class="custom-radio-label" style="margin-right: 1rem;">
                         <input type="radio" name="gst_option" id="without_gst" value="without_gst"
                             {{ $sales->gst_option === 'without_gst' ? 'checked' : '' }} />
@@ -546,6 +553,7 @@
                     @endphp
                     <div class="col-lg-3 col-sm-6 col-6">
                         <input type="hidden" name="update_selse_id" id="update_selse_id" value="{{ $update_id }}">
+                        <input type="hidden" name="entry_type" id="order_entry_type_edit" value="{{ $resolvedSalesEntryType }}">
                         <div class="form-group">
                             <label>Customer</label>
                             <select name="customer_id" id="customer_id" class="form-control select2">
@@ -603,7 +611,7 @@
                         </div>
                     </div>
                     @if (auth()->user()->role !== 'staff')
-                        <div class="col-lg-3 col-sm-6 col-6">
+                        <div class="col-lg-3 col-sm-6 col-6" id="editStaffField">
                             <div class="form-group">
                                 <label>Staff</label>
                                 <select name="staff_id" id="staff_id" class="form-control">
@@ -634,16 +642,42 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-lg-6 col-sm-12 col-12" id="editPackageDateSection" style="display:none;">
+                        <div class="form-group">
+                            <div id="editPackageDateSectionContent"></div>
+                        </div>
+                    </div>
                     <div class="col-lg-12 col-sm-12 col-12">
                         <div class="form-group">
-                            <label>Material Name</label>
+                            <label>{{ $productEntityLabel }} Name </label>
                             <div class="material-selection-row">
                                 <div class="material-type-col">
                                     <div class="mb-0">
-                                        <select id="productTypeFilterEdit" class="form-control form-select">
-                                            <option value="all">All (Material + Package)</option>
-                                            <option value="0" selected>Material</option>
-                                            <option value="1">Package</option>
+                                        <select id="productTypeFilterEdit" class="form-control form-select ">
+                                            @if ($lockedEditProductType === '1')
+                                                <option value="1" selected>Package</option>
+                                            @else
+                                                <option value="0" selected>Material</option>
+                                            @endif
+                                        </select>
+                                    </div>
+                                </div>
+                                @php
+                                    $packageLocationOptions = collect($products ?? [])
+                                        ->pluck('located_in')
+                                        ->filter(fn($value) => filled($value))
+                                        ->map(fn($value) => trim((string) $value))
+                                        ->filter()
+                                        ->unique(fn($value) => strtolower($value))
+                                        ->values();
+                                @endphp
+                                <div class="material-type-col" id="productLocationFilterEditWrap" style="display: none;">
+                                    <div class="mb-0">
+                                        <select id="productLocationFilterEdit" class="form-control form-select">
+                                            <option value="">All Locations</option>
+                                            @foreach ($packageLocationOptions as $locationOption)
+                                                <option value="{{ strtolower($locationOption) }}">{{ ucfirst($locationOption) }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -697,6 +731,7 @@
     data-start-date="{{ !empty($product->start_date) ? \Carbon\Carbon::parse($product->start_date)->format('Y-m-d') : '' }}"
     data-end-date="{{ !empty($product->end_date) ? \Carbon\Carbon::parse($product->end_date)->format('Y-m-d') : '' }}"
     data-discount="{{ $product->discount ?? 0 }}"
+    data-located-in="{{ strtolower(trim((string) ($product->located_in ?? ''))) }}"
     data-stock="{{ $product->quantity ?? 999999 }}"
     {{ in_array((string) $product->id, $selectedProductIds) ? 'selected' : '' }}>
                                             {{ $product->name }} - {{ $displayPrice }}
@@ -725,14 +760,14 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Material Name</th>
+                                    <th>{{ $productEntityLabel }} Name</th>
                                     <th>Unit</th>
                                     <th>QTY</th>
-                                    <th>Price</th>
+                                    <th class="material-mode-hide-column">Price</th>
                                     <th class="package-date-column-header">Package Date</th>
-                                    <th>Discount %</th>
-                                    <th>GST Details</th>
-                                    <th>Total</th>
+                                    <th class="material-mode-hide-column">Discount %</th>
+                                    <th class="material-mode-hide-column">GST Details</th>
+                                    <th class="material-mode-hide-column">Total</th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -803,6 +838,7 @@ $gstDataForAttribute = '[]';
                                     <tr data-product-id="{{ $item->product_id }}" data-gst-option="{{ $gstOption }}"
     data-product-gst="{{ $gstDataForAttribute }}"
     data-is-plan="{{ (int) ($item->product->is_plan ?? 0) }}"
+    data-default-price="{{ number_format($item->price, 2, '.', '') }}"
     data-start-date="{{ !empty($item->start_date) ? \Carbon\Carbon::parse($item->start_date)->format('Y-m-d') : (!empty($item->product->start_date) ? \Carbon\Carbon::parse($item->product->start_date)->format('Y-m-d') : '') }}"
     data-end-date="{{ !empty($item->end_date) ? \Carbon\Carbon::parse($item->end_date)->format('Y-m-d') : (!empty($item->product->end_date) ? \Carbon\Carbon::parse($item->product->end_date)->format('Y-m-d') : '') }}"
     data-stock="{{ $item->product->quantity ?? 999999 }}">
@@ -834,7 +870,7 @@ $gstDataForAttribute = '[]';
                                                 value="{{ number_format($item->quantity, 2, '.', '') }}" step="1"
                                                 min="0" style="width: 80px;">
                                         </td>
-                                        <td data-label="Price">
+                                        <td class="material-mode-hide-column" data-label="Price">
                                             <input type="text" name="prices[{{ $item->product_id }}]"
                                                 class="form-control price-input"
                                                 value="{{ number_format($item->price, 2, '.', '') }}" min="0"
@@ -845,6 +881,9 @@ $gstDataForAttribute = '[]';
                                                 <div class="package-date-container">
                                                     <div>
                                                         <label>Start Date</label>
+                                                <div style="display: flex; gap: 8px; flex-wrap: wrap; min-width: 250px;">
+                                                    <div style="flex: 1; min-width: 0;">
+                                                        <label style="font-size: 16px;">Start Date</label>
                                                         <input type="text" name="start_dates[{{ $item->product_id }}]"
                                                             class="form-control form-control-sm start-date-input package-date-input package-start-date"
                                                             value="{{ !empty($item->start_date) ? \Carbon\Carbon::parse($item->start_date)->format('d/m/Y') : (!empty($item->product->start_date) ? \Carbon\Carbon::parse($item->product->start_date)->format('d/m/Y') : '') }}"
@@ -852,6 +891,8 @@ $gstDataForAttribute = '[]';
                                                     </div>
                                                     <div>
                                                         <label>End Date</label>
+                                                    <div style="flex: 1; min-width: 0;">
+                                                        <label style="font-size: 16px; ">End Date</label>
                                                         <input type="text" name="end_dates[{{ $item->product_id }}]"
                                                             class="form-control form-control-sm end-date-input package-date-input package-end-date"
                                                             value="{{ !empty($item->end_date) ? \Carbon\Carbon::parse($item->end_date)->format('d/m/Y') : (!empty($item->product->end_date) ? \Carbon\Carbon::parse($item->product->end_date)->format('d/m/Y') : '') }}"
@@ -860,13 +901,13 @@ $gstDataForAttribute = '[]';
                                                 </div>
                                             @endif
                                         </td>
-                                        <td data-label="Discount %">
+                                        <td class="material-mode-hide-column" data-label="Discount %">
                                             <input type="text" name="discounts[{{ $item->product_id }}]"
                                                 class="form-control discount-input"
                                                 value="{{ number_format($item->discount_percentage ?? 0, 2, '.', '') }}"
                                                 min="0" max="100" step="0.01" style="width: 80px;">
                                         </td>
-                                        <td class="gst-details-cell" data-label="GST Details">
+                                        <td class="gst-details-cell material-mode-hide-column" data-label="GST Details">
                                             @if ($gstDetails && is_array($gstDetails))
                                                 <div class="product-gst-details">
                                                     @foreach ($gstDetails as $tax)
@@ -888,7 +929,7 @@ $gstDataForAttribute = '[]';
                                                 <span class="text-muted">No GST</span>
                                             @endif
                                         </td>
-                                        <td data-label="Total">
+                                        <td class="material-mode-hide-column" data-label="Total">
                                             <span class="total-amount">
                                                 <div style="color:#ff9f43;">
                                                     <strong>Sub Total:</strong>
@@ -955,12 +996,8 @@ $gstDataForAttribute = '[]';
                         </table>
                     </div>
                 </div>
-
-
-
                 <div class="row">
-
-                    <div class="col-lg-3 col-sm-6 col-12">
+                    <div class="col-lg-3 col-sm-6 col-12" id="shipping_input_col">
                         <div class="form-group">
                             <label>Shipping</label>
                             <input type="number" class="form-control" name="shipping" id="shipping-input"
@@ -1260,7 +1297,7 @@ $gstDataForAttribute = '[]';
 
                             <div class="total-order w-100 max-widthauto m-auto mb-4">
                                 <ul>
-                                    <li class="subtotal">
+                                    <li class="subtotal material-mode-hide-summary">
                                         <h4>Total (Materials)</h4>
                                         <h5>
                                             @if ($setting->currency_position === 'right')
@@ -1273,7 +1310,7 @@ $gstDataForAttribute = '[]';
                                         </h5>
                                     </li>
 
-                                    <li class="total-gst" style="display: none;">
+                                    <li class="total-gst material-mode-hide-summary" style="display: none;">
                                         <h4>Total GST</h4>
                                         <h5>
                                             @if ($setting->currency_position === 'right')
@@ -1285,7 +1322,7 @@ $gstDataForAttribute = '[]';
                                             @endif
                                         </h5>
                                     </li>
-                                    <li class="product-discount"
+                                    <li class="product-discount material-mode-hide-summary"
                                         @if ($totalProductDiscounts <= 0) style="display:none;" @endif>
                                         <h4>Discounts</h4>
                                         <h5>
@@ -1316,7 +1353,7 @@ $gstDataForAttribute = '[]';
                                                     </h5>
                                                 </li> -->
 
-                                    <li class="after-discount"
+                                    <li class="after-discount material-mode-hide-summary"
                                         @if ($totalProductDiscounts <= 0) style="display:none;" @endif>
                                         <h4>Sub Total</h4>
                                         <h5 id="after-discount-display">
@@ -1367,7 +1404,7 @@ $gstDataForAttribute = '[]';
                                         </h5>
                                     </li>
 
-                                    <li class="shipping-cost"
+                                    <li class="shipping-cost material-mode-hide-summary"
                                         @if ($shippingCost <= 0) style="display:none;" @endif>
                                         <h4>Shipping Cost</h4>
                                         <h5>
@@ -1397,8 +1434,6 @@ $gstDataForAttribute = '[]';
                                         </h5>
                                     </li>
 
-
-
                                     <li class="round-off d-none">
                                         <h4>Round Off</h4>
                                         <h5>
@@ -1411,7 +1446,7 @@ $gstDataForAttribute = '[]';
                                             @endif
                                         </h5>
                                     </li>
-                                    <li class="total">
+                                    <li class="total" id="edit-sales-grand-total-row">
                                         <h4>Grand Total</h4>
                                         <h5>
                                             @if ($setting->currency_position === 'right')
@@ -1723,15 +1758,38 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             return clamped.toFixed(2);
                         }
 
-                        function togglePaymentInputLayout() {
-                            const isQuotation = $('#quotationToggle').is(':checked');
-                            const method = normalizePaymentMethod($('#payment_method').val());
-                            const $paymentColumns = $('#payment_details_row > .col-lg-12 > .row').children();
-                            const shouldShowPaymentRow = !isQuotation && method !== 'pending';
-                            const shouldShowPendingDate = !isQuotation && method === 'pending';
+                        function isEditMaterialModeEnabled() {
+                            return String($('#productTypeFilterEdit').val() || '0') === '0';
+                        }
 
-                            $('#payment_method_col').toggle(!isQuotation);
-                            $('#payment_status_col').show();
+                        function applyEditMaterialModeUi() {
+                            const isMaterialMode = isEditMaterialModeEnabled();
+
+                            $('#editSalesGstOptions').toggle(!isMaterialMode);
+                            $('#shipping_input_col').toggle(!isMaterialMode);
+                            $('#payment_method_col').toggle(!isMaterialMode);
+                            $('#edit-sales-grand-total-row').toggle(!isMaterialMode);
+                            $('#editStaffField').toggle(isMaterialMode);
+                            $('.material-mode-hide-column').toggle(!isMaterialMode);
+                            $('.material-mode-hide-summary').toggle(!isMaterialMode);
+
+                            if (isMaterialMode) {
+                                $('#payment_status_col, #pending_date_col, #payment_details_row').hide();
+                            } else {
+                                togglePaymentInputLayout();
+                            }
+                        }
+
+                        function togglePaymentInputLayout() {
+                            const isQuotation = ($('#quotation_status').val() || '').toLowerCase() === 'quotation';
+                            const method = normalizePaymentMethod($('#payment_method').val());
+                            const isMaterialMode = isEditMaterialModeEnabled();
+                            const $paymentColumns = $('#payment_details_row > .col-lg-12 > .row').children();
+                            const shouldShowPaymentRow = !isQuotation && !isMaterialMode && method !== 'pending';
+                            const shouldShowPendingDate = !isQuotation && !isMaterialMode && method === 'pending';
+
+                            $('#payment_method_col').toggle(!isQuotation && !isMaterialMode);
+                            $('#payment_status_col').toggle(!isMaterialMode);
                             $('#pending_date_col').toggle(shouldShowPendingDate);
                             $('#payment_details_row').toggle(shouldShowPaymentRow);
                             $('#paid_type_col').toggle(shouldShowPaymentRow);
@@ -1767,7 +1825,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         }
 
                         function calculatePaymentBreakdown() {
-                            const isQuotation = $('#quotationToggle').is(':checked');
+                            const isQuotation = ($('#quotation_status').val() || '').toLowerCase() === 'quotation';
+                            const isMaterialMode = isEditMaterialModeEnabled();
                             const method = normalizePaymentMethod($('#payment_method').val());
                             const paidType = $('#paid_type').val();
                             const grandTotal = getGrandTotalValue();
@@ -1782,7 +1841,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             let paidAmount = historicalPaidAmount;
                             let pendingAmount = outstandingAmount;
 
-                            if (isQuotation) {
+                            if (isQuotation || isMaterialMode) {
                                 cashAmount = 0;
                                 onlineAmount = 0;
                                 pendingAmount = grandTotal;
@@ -1927,8 +1986,47 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         }
 
                         function normalizeProductPrice(price) {
-                            const normalizedPrice = parseFloat(price);
+                            const rawPrice = String(price ?? '').trim();
+                            if (rawPrice === '') {
+                                return null;
+                            }
+
+                            const normalizedPrice = parseMoney(rawPrice);
                             return Number.isFinite(normalizedPrice) ? normalizedPrice : null;
+                        }
+
+                        function resolveRowPrice($row) {
+                            const $priceInput = $row.find('.price-input');
+                            const inputValue = $priceInput.val();
+                            const normalizedInputPrice = normalizeProductPrice(inputValue);
+                            const productId = String($row.data('product-id') || '').trim();
+
+                            if (normalizedInputPrice !== null && normalizedInputPrice >= 0) {
+                                const formattedPrice = normalizedInputPrice.toFixed(2);
+                                if (String(inputValue ?? '').trim() !== formattedPrice) {
+                                    $priceInput.val(formattedPrice);
+                                }
+                                return normalizedInputPrice;
+                            }
+
+                            const fallbackPrice = normalizeProductPrice($row.attr('data-default-price'));
+                            if (fallbackPrice !== null && fallbackPrice >= 0) {
+                                $priceInput.val(fallbackPrice.toFixed(2));
+                                return fallbackPrice;
+                            }
+
+                            if (productId) {
+                                const $productOption = $('.product-select').find(`option[value="${productId}"]`);
+                                const optionPrice = normalizeProductPrice(getOptionData($productOption, 'price'));
+                                if (optionPrice !== null && optionPrice >= 0) {
+                                    $row.attr('data-default-price', optionPrice.toFixed(2));
+                                    $priceInput.val(optionPrice.toFixed(2));
+                                    return optionPrice;
+                                }
+                            }
+
+                            $priceInput.val('0.00');
+                            return 0;
                         }
 
                         function normalizeDateInputValue(value) {
@@ -2115,9 +2213,52 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         }
 
                         function updatePackageDateColumnVisibility() {
-                            const shouldShowDateColumns = shouldShowPackageDateColumns();
-                            $('.package-date-column-header, td.package-date-column').toggleClass('d-none', !shouldShowDateColumns);
+                            $('.package-date-column-header, td.package-date-column').addClass('d-none');
                             updateNoProductsRowColspan();
+                        }
+
+                        function renderEditPackageDateSection() {
+                            let packageDateHtml = '';
+
+                            $('#product-table-body tr[data-product-id]').each(function() {
+                                const $row = $(this);
+                                if (Number($row.data('is-plan') || 0) !== 1) {
+                                    return;
+                                }
+
+                                const productId = String($row.data('product-id') || '');
+                                const existingStart = String($row.attr('data-start-date') || '').trim();
+                                const existingEnd = String($row.attr('data-end-date') || '').trim();
+
+                                packageDateHtml += `
+                                    <div class="package-date-fields start-end-date-box mb-2">
+                                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%;">
+                                            <div style="min-width: 0;">
+                                                <label style="font-size: 16px; margin-bottom: 3px;">Start Date</label>
+                                                <input type="text"
+                                                       name="start_dates[${productId}]"
+                                                       class="form-control form-control-sm start-date-input package-date-input package-start-date"
+                                                       data-product-id="${productId}"
+                                                       value="${formatDateForDisplay(existingStart)}"
+                                                       placeholder="DD/MM/YYYY">
+                                            </div>
+                                            <div style="min-width: 0;">
+                                                <label style="font-size: 16px; margin-bottom: 3px;">End Date</label>
+                                                <input type="text"
+                                                       name="end_dates[${productId}]"
+                                                       class="form-control form-control-sm end-date-input package-date-input package-end-date"
+                                                       data-product-id="${productId}"
+                                                       value="${formatDateForDisplay(existingEnd)}"
+                                                       placeholder="DD/MM/YYYY">
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+
+                            $('#editPackageDateSectionContent').html(packageDateHtml);
+                            $('#editPackageDateSection').toggle(packageDateHtml.trim().length > 0);
+                            initPackageDatePickers($('#editPackageDateSection'));
                         }
 
                         function applyProductTypeFilterSelection() {
@@ -2138,6 +2279,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             }
 
                             updatePackageDateColumnVisibility();
+                            renderEditPackageDateSection();
 
                             return removedCount;
                         }
@@ -2154,6 +2296,9 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('.product-select').select2('close');
                             const removedCount = applyProductTypeFilterSelection();
                             $('.product-select').trigger('change.select2');
+                            applyEditMaterialModeUi();
+                            calculateAllTotals();
+                            calculatePaymentBreakdown();
 
                             if (removedCount > 0) {
                                 Swal.fire({
@@ -2249,7 +2394,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const normalizedEndDate = normalizeDateInputValue(endDate);
 
                             const newRow = `
-<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${Number(isPlan) === 1 ? 1 : 0}" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
+<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${Number(isPlan) === 1 ? 1 : 0}" data-default-price="${resolvedPrice.toFixed(2)}" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
                 <td>${rowCount}</td>
                 <td class="">
                     <a class="product-img">
@@ -2268,7 +2413,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                            min="0"
                            style="width: 80px;">
                 </td>
-                <td data-label="Price">
+                <td class="material-mode-hide-column" data-label="Price">
                     <input type="text"
                            name="prices[${productId}]"
                            class="form-control price-input"
@@ -2282,6 +2427,9 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         <div class="package-date-container">
                             <div>
                                 <label>Start Date</label>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; min-width: 250px;">
+                            <div style="flex: 1; min-width: 0;">
+                                <label style="font-size: 16px; margin-bottom: 3px;">Start Date</label>
                                 <input type="text"
                                        name="start_dates[${productId}]"
                                        class="form-control form-control-sm start-date-input package-date-input package-start-date"
@@ -2290,6 +2438,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             </div>
                             <div>
                                 <label>End Date</label>
+                            <div style="flex: 1; min-width: 0;">
+                                <label style="font-size: 16px; margin-bottom: 3px;">End Date</label>
                                 <input type="text"
                                        name="end_dates[${productId}]"
                                        class="form-control form-control-sm end-date-input package-date-input package-end-date"
@@ -2299,7 +2449,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         </div>
                     ` : ''}
                 </td>
-                <td data-label="Discount %">
+                <td class="material-mode-hide-column" data-label="Discount %">
                     <input type="text"
                            name="discounts[${productId}]"
                            class="form-control discount-input"
@@ -2309,10 +2459,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
                            max="100"
                            style="width: 80px;">
                 </td>
-                <td class="gst-details-cell" data-label="GST Details">
+                <td class="gst-details-cell material-mode-hide-column" data-label="GST Details">
                     ${gstDetailsHtml || '<span class="text-muted">No GST</span>'}
                 </td>
-                <td data-label="Total">
+                <td class="material-mode-hide-column" data-label="Total">
                     <span class="total-amount">${formatNumber(resolvedPrice)}</span>
                 </td>
                 <td data-label="Action">
@@ -2327,6 +2477,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('tbody').append(newRow);
                             initPackageDatePickers($('tbody tr[data-product-id="' + productId + '"]'));
                             updatePackageDateColumnVisibility();
+                            renderEditPackageDateSection();
+                            applyEditMaterialModeUi();
 
                             // Add event listeners
                             $('tbody tr[data-product-id="' + productId + '"] .quantity-input').on('input', calculateAllTotals);
@@ -2337,6 +2489,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 updateProductSelection();
                                 toggleNoProductsMessage();
                                 updatePackageDateColumnVisibility();
+                                renderEditPackageDateSection();
                                 calculateAllTotals();
                             });
                         }
@@ -2371,7 +2524,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('tbody tr[data-product-id]').each(function() {
                                 const $row = $(this);
                                 const quantity = parseFloat($row.find('.quantity-input').val()) || 0;
-                                const price = parseFloat($row.find('.price-input').val()) || 0;
+                                const price = resolveRowPrice($row);
                                 const discountPercent = Math.max(0, Math.min(100, parseFloat($row.find('.discount-input').val()) || 0));
                                 const productGstOption = $row.data('gst-option');
                                 let productGstData = $row.data('product-gst') || [];
@@ -2470,7 +2623,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             // Total Discounts
                             $('#product-discount-total-display').text(formatNumber(totalPerItemDiscount));
                             const hasDiscounts = totalPerItemDiscount > 0;
-                            $('.product-discount, .after-discount').toggle(hasDiscounts);
+                            const isMaterialMode = isEditMaterialModeEnabled();
+                            $('.product-discount, .after-discount').toggle(!isMaterialMode && hasDiscounts);
 
                             // After discount (Total with GST - Discount)
                             const afterDiscount = (grossSubtotal + totalGst) - totalPerItemDiscount;
@@ -2491,7 +2645,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             // Shipping cost
                             const shippingCost = parseFloat($('#shipping-input').val()) || 0;
                             $('#shipping-cost-display').text(formatNumber(shippingCost));
-                            $('.shipping-cost').toggle(shippingCost > 0);
+                            $('.shipping-cost').toggle(!isMaterialMode && shippingCost > 0);
 
                             // TDS (applies only when enabled in settings)
                             const tdsPercentageInput = isTdsEnabled ? (parseFloat($('#tds-percentage-input').val()) || 0) : 0;
@@ -2514,7 +2668,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                             // Show/hide GST total
                             const $gstTotalLi = $('.total-gst');
-                            if (hasGlobalGst && totalGst > 0) {
+                            if (!isMaterialMode && hasGlobalGst && totalGst > 0) {
                                 $gstTotalLi.show();
                                 $('#total-gst-amount').text(formatNumber(totalGst));
                             } else {
@@ -2654,13 +2808,22 @@ $(document).on('input', '.quantity-input', function() {
                             calculateAllTotals();
                         });
 
-                        // Handle Quotation Toggle
-                        function togglePaymentFields() {
-                            togglePaymentInputLayout();
-                            calculatePaymentBreakdown();
+                        function updateEditOrderPageTitle() {
+                            const isQuotationMode = ($('#quotation_status').val() || '').toLowerCase() === 'quotation';
+                            const entryType = String($('#order_entry_type_edit').val() || 'material');
+                            const titleText = isQuotationMode ? 'Edit Quotation' : (entryType === 'package' ? 'Edit Package' : 'Edit Material Out');
+                            $('#editOrderPageTitle').text(titleText);
+                            document.title = titleText;
                         }
 
-                        $('#quotationToggle').on('change', togglePaymentFields);
+                        // Handle Quotation Toggle
+                        function togglePaymentFields() {
+                            updateEditOrderPageTitle();
+                            togglePaymentInputLayout();
+                            calculatePaymentBreakdown();
+                            applyEditMaterialModeUi();
+                        }
+
                         togglePaymentFields(); // Initial call
 
                         $('#payment_method').on('change', function() {
@@ -2920,6 +3083,7 @@ addProductToTable(
 
                             toggleNoProductsMessage();
                             updatePackageDateColumnVisibility();
+                            renderEditPackageDateSection();
                             if (addProductPromises.length) {
                                 $.when.apply($, addProductPromises).always(calculateAllTotals);
                             } else {
@@ -2932,6 +3096,17 @@ addProductToTable(
                         $(document).on('blur', '.package-date-input', function() {
                             const normalizedDate = normalizeDateInputValue($(this).val());
                             $(this).val(formatDateForDisplay(normalizedDate));
+                            const productId = String($(this).data('product-id') || '').trim();
+                            if (productId) {
+                                const $row = $(`#product-table-body tr[data-product-id="${productId}"]`);
+                                if ($row.length) {
+                                    if ($(this).hasClass('start-date-input')) {
+                                        $row.attr('data-start-date', normalizedDate);
+                                    } else {
+                                        $row.attr('data-end-date', normalizedDate);
+                                    }
+                                }
+                            }
                         });
 
                         // Initialize existing rows with their GST details from order_items
@@ -2963,11 +3138,13 @@ addProductToTable(
                                 updateProductSelection();
                                 toggleNoProductsMessage();
                                 updatePackageDateColumnVisibility();
+                                renderEditPackageDateSection();
                                 calculateAllTotals();
                             });
                         });
 
                         updatePackageDateColumnVisibility();
+                        renderEditPackageDateSection();
 
 
 
@@ -3201,6 +3378,7 @@ addProductToTable(
                                 customer_phone: normalizeCustomerPhone($('#customer_phone').val()),
                                 customer_username: $('#customer_username').val(),
                                 customer_address: $('#customer_address').val(),
+                                entry_type: $('#order_entry_type_edit').val() || 'material',
                                 staff_id: $('#staff_id').val() ? parseInt($('#staff_id').val(), 10) : null,
                                 order_number: $('#order_number').val(),
                                 order_date: $('input[name="order_date"]').val(),
@@ -3233,7 +3411,7 @@ addProductToTable(
                                 tds_percentage: $('#tds-percentage-input').val() || 0,
                                 tds_amount: $('#tds-amount-input').val() || 0,
                                 pending_date: $('#pending_date').val() || null,
-                                quotation_status: $('#quotationToggle').is(':checked') ? 'quotation' : 'sales',
+                                quotation_status: ($('#quotation_status').val() || 'sales').toLowerCase() === 'quotation' ? 'quotation' : 'sales',
                                 labour_item_ids: [],
                                 labour_qtys: [],
                                 labour_prices: []
@@ -3262,7 +3440,7 @@ addProductToTable(
 
                                 formData.product_ids.push(productId.toString());
                                 formData.quantities[productId] = $row.find('.quantity-input').val();
-                                formData.prices[productId] = $row.find('.price-input').val();
+                                formData.prices[productId] = resolveRowPrice($row).toFixed(2);
                                 formData.discounts[productId] = $row.find('.discount-input').val();
                                 formData.start_dates[productId] = normalizeDateInputValue($row.find('.start-date-input').val()) || null;
                                 formData.end_dates[productId] = normalizeDateInputValue($row.find('.end-date-input').val()) || null;

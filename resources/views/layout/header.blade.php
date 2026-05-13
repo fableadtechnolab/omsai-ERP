@@ -1351,13 +1351,21 @@
                 </a>
             </div>
                 <div class="dropdown me-3">
-                    <button
+                    {{-- <button
                         class="btn btn-sm d-flex align-items-center justify-content-center header-new-order-button dropdown-toggle"
                         type="button" data-bs-toggle="dropdown" aria-expanded="false"
                         style="height: 38px; background-color: #ff9f43; color: white; border-radius: 6px; border: none;">
                         <i class="fa fa-plus me-1"></i> Material Out
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        <i class="fa fa-plus me-1"></i> New Material Out
+                    </button> --}}
+                    <a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'material']) }}"
+                    class="btn btn-sm d-flex align-items-center justify-content-center"
+                    style="height: 38px; background-color: #ff9f43; color: white; border-radius: 6px; border: none;">
+                    <i class="fa fa-plus me-1"></i> New Material Out
+                </a>
+                    {{-- <ul class="dropdown-menu dropdown-menu-end">
                         <li>
                             <a class="dropdown-item" href="{{ route('sales.add', ['sale_type' => 'sales']) }}">
                                 New Sales
@@ -1368,7 +1376,7 @@
                                 New Quotation
                             </a>
                         </li>
-                    </ul>
+                    </ul> --}}
                 </div>
             @endif
         </div>{{-- END .tab-view --}}

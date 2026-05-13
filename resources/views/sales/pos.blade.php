@@ -935,8 +935,8 @@
         }
 
         .product-lists .product-discount-box {
-            display: grid;
-            grid-template-columns: max-content max-content;
+            /* display: grid; */
+            /* grid-template-columns: max-content max-content; */
             align-items: start;
             justify-content: start;
             gap: 12px;
@@ -944,10 +944,11 @@
         }
 
         .product-lists .discount-controls {
-            display: flex;
-            flex-direction: column;
-            /* gap: 8px; */
+            display: grid;
+            /* grid-template-columns: repeat(2, minmax(76px, 1fr)); */
+            gap: 8px;
             padding: 10px 0;
+            max-width: 130px;
             /* border: 1px solid #e2e8f0; */
             /* border-radius: 10px; */
             /* background: #f8fafc; */
@@ -957,6 +958,7 @@
             display: flex;
             flex-direction: column;
             gap: 4px;
+            align-items: center;
         }
 
         .product-lists .discount-field label {
@@ -968,7 +970,7 @@
 
         .product-lists .product-discount-percentage,
         .product-lists .product-discount-amount {
-            width: 70px;
+            width: 50%;
             min-width: 0;
             height: 34px;
             padding: 6px 8px;
@@ -1013,7 +1015,7 @@
 
             .product-lists .discount-controls {
                 display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                /* grid-template-columns: repeat(2, minmax(86px, 1fr)); */
                 gap: 8px;
             }
 
@@ -1444,48 +1446,89 @@
 }
 
 .start-end-date-box {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 8px;
-    width: auto;
+    width: 100%;
     min-width: 0;
-    max-width: max-content;
+    max-width: 100%;
+    padding: 10px 12px;
+    /* border: 1px solid #e5e7eb; */
+    /* border-radius: 10px;
+    background: #f8fafc; */
 }
 
-.start-end-date-box > div {
+.start-end-date-box .package-date-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 8px;
+}
+
+.start-end-date-box .package-date-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+
+.start-end-date-box .package-date-item {
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    flex: 0 0 auto;
+    font-size: 16px;
 }
 
 .start-end-date-box label {
-    font-size: 12px;
+    font-size: 16px;
     margin-bottom: 0;
     white-space: nowrap;
+    font-weight: 600;
+    color: #4b5563;
 }
 
 .start-end-date-box input {
-    width: 79px;
-    height: 30px;
+    width: 100%;
+    height: 34px;
     font-size: 12px;
-    padding: 4px 8px;
+    padding: 6px 8px;
+}
+
+#posPackageDateSectionContent {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+@media screen and (max-width: 767px) {
+    .start-end-date-box .package-date-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
 }
 
     </style>
     <div class="content">
         @php
             $isQuotationMode = request('sale_type') === 'quotation';
+            $entryType = request('entry_type');
+            $resolvedEntryType = in_array($entryType, ['material', 'package'], true) ? $entryType : null;
+            $lockedProductType = match ($resolvedEntryType) {
+                'package' => '1',
+                'material' => '0',
+                default => null,
+            };
             $showNewBillModal = request('new_bill') == 1 && !request()->has('sale_type');
+            $posPageTitle = $isQuotationMode
+                ? 'Add Quotation'
+                : ($resolvedEntryType === 'package' ? 'Add Package' : 'Add Material Out');
+            $isMaterialEntryMode = !$isQuotationMode && $resolvedEntryType === 'material';
         @endphp
         <input type="hidden" id="quotation_status" name="quotation_status"
             value="{{ $isQuotationMode ? 'quotation' : 'sales' }}">
+        <input type="hidden" id="order_entry_type" name="entry_type" value="{{ $resolvedEntryType ?? 'material' }}">
 
         <div class="page-header">
             <div class="page-title">
-                <h4 id="posPageTitle">{{ $isQuotationMode ? 'Add Quotation' : 'Add Material Out' }}</h4>
+                <h4 id="posPageTitle">{{ $posPageTitle }}</h4>
             </div>
             <div class="page-btn">
                  <a href="{{ route('sales.list') }}" class="pos-back-btn">
@@ -1508,10 +1551,10 @@
                                 Choose bill type for this new entry.
                             </p>
                             <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap">
-                                <a href="{{ route('sales.add', ['sale_type' => 'sales']) }}"
+                                <a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}"
                                     class="btn px-4 py-2 text-white"
                                     style="background-color:#22c55e; border-color:#22c55e;">Sales</a>
-                                <a href="{{ route('sales.add', ['sale_type' => 'quotation']) }}"
+                                <a href="{{ route('sales.add', ['sale_type' => 'quotation', 'entry_type' => 'package']) }}"
                                     class="btn px-4 py-2 text-white"
                                     style="background-color:#ff9f43; border-color:#ff9f43;">Quotation</a>
                             </div>
@@ -1590,12 +1633,7 @@
 
             <div class=" d-flex justify-content-between ">
 
-                <div class="form-check m-0">
-                    <input class="form-check-input quotationToggle" type="checkbox" id="quotationToggle1" value="quotation"
-                        {{ $isQuotationMode ? 'checked' : '' }}>
-                    <label class="form-check-label" for="quotationToggle1">Quotation</label>
-                </div>
-                <div class="d-flex gap-3">
+                <div class="d-flex gap-3" id="mobileGstOptions">
     <label class="custom-radio-label m-0">
         <input type="radio" name="gst_option_mobile" id="without_gst_mobile" value="without" checked>
         Without GST
@@ -1615,10 +1653,31 @@
 
 
                 <div class="product-catalog-toolbar">
-                    <select id="productTypeFilter" class="form-select product-type-select">
-                        <option value="all">All (Material + Package)</option>
-                        <option value="0" selected>Material</option>
-                        <option value="1">Package</option>
+                    @php
+                        $packageLocationOptions = collect($products ?? [])
+                            ->pluck('located_in')
+                            ->filter(fn($value) => filled($value))
+                            ->map(fn($value) => trim((string) $value))
+                            ->filter()
+                            ->unique(fn($value) => strtolower($value))
+                            ->values();
+                    @endphp
+                    <select id="productTypeFilter" class="form-select product-type-select d-none">
+                        @if ($lockedProductType === '1')
+                            <option value="1" selected>Package</option>
+                        @elseif ($lockedProductType === '0')
+                            <option value="0" selected>Material</option>
+                        @else
+                            <option value="all">All (Material + Package)</option>
+                            <option value="0" selected>Material</option>
+                            <option value="1">Package</option>
+                        @endif
+                    </select>
+                    <select id="productLocationFilter" class="form-select product-type-select">
+                        <option value="">All Locations</option>
+                        @foreach ($packageLocationOptions as $locationOption)
+                            <option value="{{ strtolower($locationOption) }}">{{ ucfirst($locationOption) }}</option>
+                        @endforeach
                     </select>
                     <div class="product-catalog-search">
                         <img src="{{ env('ImagePath') . '/admin/assets/img/icons/search.svg' }}" alt="Search">
@@ -1646,14 +1705,7 @@
                         @endphp
                         <div class="pos-top-controls responsive-mobile-view">
                             <div class="pos-top-controls-left">
-                                @if ($role == 'admin' || $role == 'staff' || $role == 'sub-admin')
-                                    <div class="form-check pos-quotation-toggle">
-                                        <input class="form-check-input quotationToggle" type="checkbox" id="quotationToggle2"
-                                            value="quotation" {{ $isQuotationMode ? 'checked' : '' }}>
-                                        <label class="form-check-label" for="quotationToggle2">Quotation</label>
-                                    </div>
-                                @endif
-                                <div class="pos-gst-options">
+                                <div class="pos-gst-options" id="desktopGstOptions">
                                     <label class="custom-radio-label">
                                         <input type="radio" name="gst_option" id="without_gst" value="without" checked />
                                         Without GST
@@ -1782,7 +1834,7 @@
                                         </div>
                                     </div>
                                     @if (auth()->user()->role !== 'staff')
-                                        <div class="col-md-4 col-6 mt-2">
+                                        <div class="col-md-4 col-6 mt-2" id="posStaffField">
                                             <div class="select-split">
                                                 <div class="select-group w-100">
                                                     <label>Staff</label>
@@ -1884,7 +1936,14 @@
                             <div class="row">
 
                             </div>
-                            <div class="row ">
+                            <div class="row mb-2" id="posPackageDateSection" style="display:none;">
+                                <div class="col-lg-12">
+                                    <div class="select-split">
+                                        <div class="select-group w-100" id="posPackageDateSectionContent"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row " id="materialShippingSection">
                                 <div class="col-lg-12">
                                     <div class="select-split ">
                                         <div class="select-group w-100">
@@ -1897,7 +1956,7 @@
                                 </div>
                             </div>
                             @if ((bool) ($setting->tds_apply ?? false))
-                                <div class="row mt-2">
+                                <div class="row mt-2" id="materialTdsSection">
                                     <div class="col-lg-6 col-6">
                                         <div class="select-group w-100">
                                             <label for="tds_percentage">TDS Percentage (%)</label>
@@ -1924,7 +1983,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="setvalue">
+                        <div class="setvalue" id="posCalculationSummary">
                             <ul>
                                 <li>
 
@@ -2054,7 +2113,7 @@
                                 </li>
                             </ul>
                         </div>
-                        <div class="payment_panel">
+                        <div class="payment_panel" id="posPaymentPanel">
                             <div class="setvaluecash" id="paymentSection">
                                 <ul>
                                     <li>
@@ -2183,7 +2242,7 @@
                             </div>
 
                             <div class="btn-totallabel">
-                                <h6>Total Amount : 60.00$</h6>
+                                <h6 id="posBottomTotalLabel">Total Amount : 60.00$</h6>
                                 <h5>Generate Bill <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                         fill="currentColor" class="bi bi-arrow-right" viewBox="0 0 16 16"
                                         style="margin-bottom: 0.1rem;">
@@ -2549,7 +2608,7 @@
         }
 
         function isQuotationModeEnabled() {
-            return $('.quotationToggle:checked').length > 0 ||
+            return ($('#quotation_status').val() || '').toLowerCase() === 'quotation' ||
                 new URLSearchParams(window.location.search).get('sale_type') === 'quotation';
         }
 
@@ -3000,6 +3059,8 @@
         let selectedItems = new Map();
         const isTdsEnabled = @json((bool) ($setting->tds_apply ?? false));
         const PACKAGE_PLAN_TYPE = '1';
+        const LOCKED_PRODUCT_TYPE = @json($lockedProductType);
+        const IS_MATERIAL_ENTRY_MODE = @json($isMaterialEntryMode);
 
         function isPackagePlan(planValue) {
             return String(planValue ?? '0') === PACKAGE_PLAN_TYPE;
@@ -3007,6 +3068,10 @@
 
         function getCurrentProductTypeFilter() {
             return String($('#productTypeFilter').val() || '0');
+        }
+
+        function isMaterialEntryModeEnabled() {
+            return IS_MATERIAL_ENTRY_MODE === true;
         }
 
         function findExistingPackageItem(excludeProductId = null) {
@@ -3043,9 +3108,35 @@
         }
 
         function updatePosPageTitle(isQuotationMode) {
-            const titleText = isQuotationMode ? 'Add Quotation' : 'Add Material Out';
+            const entryType = String($('#order_entry_type').val() || 'material');
+            const titleText = isQuotationMode ? 'Add Quotation' : (entryType === 'package' ? 'Add Package' : 'Add Material Out');
             $('#posPageTitle').text(titleText);
             document.title = titleText;
+        }
+
+        function applyEntryTypeModeUi() {
+            const isMaterialMode = isMaterialEntryModeEnabled();
+
+            $('#mobileGstOptions').toggle(!isMaterialMode);
+            $('#desktopGstOptions').toggle(!isMaterialMode);
+            $('#productLocationFilter').toggle(!isMaterialMode);
+            $('#materialShippingSection').toggle(!isMaterialMode);
+            $('#materialTdsSection').toggle(!isMaterialMode);
+            $('#posCalculationSummary').toggle(!isMaterialMode);
+            $('#paymentSection').toggle(!isMaterialMode);
+            $('#posBottomTotalLabel').toggle(!isMaterialMode);
+            $('#posStaffField').toggle(isMaterialMode);
+
+            if (isMaterialMode) {
+                $('input[name="gst_option"][value="without"]').prop('checked', true);
+                $('input[name="gst_option_mobile"][value="without"]').prop('checked', true);
+                $('#shipping').val('0');
+                $("input[name='payment_method']").prop('checked', false);
+                $('.paymentmethod').removeClass('active');
+                if (typeof window.resetPosPaymentUi === "function") {
+                    window.resetPosPaymentUi();
+                }
+            }
         }
 
         function resetPosAddBankForm() {
@@ -3776,6 +3867,7 @@
                 try {
                     var $productTable = $(".product-table");
                     var productHtml = "";
+                    var packageDateSectionHtml = "";
 
                     // Get the global GST option
                     const globalGstOption = $("input[name='gst_option']:checked").val();
@@ -3885,6 +3977,7 @@
                                                             <input type="text" name="quantity" value="${formatQuantityValue(item.quantity)}" class="quantity-field" data-id="${item.id}" data-stock="${item.stock}" inputmode="decimal" style="width: 50px;">
                                                             <input type="button" value="+" class="button-plus inc button" data-id="${item.id}">
                                                         </div>
+                                                        ${!isMaterialEntryModeEnabled() ? `
                                                         <div style="font-size: 14px; color: #333; margin-bottom: 5px; margin-top:5px;">
                                                             <input
                                                                 type="text"
@@ -3893,29 +3986,12 @@
                                                                 value="${price.toFixed(2)}"
                                                                 min="0"
                                                                 step="0.01">
-                                                        </div>
-                                                    </div>                                                   
+                                                        </div>` : ''}
+                                                    </div>
                                                 </div>
                                             </div>
                                         </li>
-                                        ${isPackageItem ? `
-                                                <li class="package-col">
-                                                    <div class="start-end-wrapper">
-                                                        <div class="package-date-fields start-end-date-box" style="margin-top: 8px;">
-                                                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                                                <div style="flex: 1; min-width: 0;">
-                                                                    <label style="font-size: 12px; margin-bottom: 3px;">Start Date</label>
-                                                                    <input type="text" class="form-control form-control-sm package-start-date" data-id="${item.id}" value="${startDateValue}" placeholder="DD/MM/YYYY">
-                                                                </div>
-                                                                <div style="flex: 1; min-width: 0;">
-                                                                    <label style="font-size: 12px; margin-bottom: 3px;">End Date</label>
-                                                                    <input type="text" class="form-control form-control-sm package-end-date" data-id="${item.id}" value="${endDateValue}" placeholder="DD/MM/YYYY">
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        </div>
-                                                    </li>
-                                                    ` : ''}
+                                        ${!isMaterialEntryModeEnabled() ? `
                                         <li class="pricing-col">
                                             <div class="product-discount-box">
                                                 <div class="discount-controls">
@@ -3958,6 +4034,7 @@
                                                 </div>
                                             </div>
                                         </li>
+                                        ` : ''}
 
                                         <li class="delete-col">
                                             <a href="javascript:void(0);" class="remove-item" data-id="${item.id}" title="Remove item">
@@ -3966,9 +4043,29 @@
                                         </li>
                                     </ul>
                                 `;
+
+                        if (isPackageItem) {
+                            packageDateSectionHtml += `
+                                <div class="package-date-fields start-end-date-box">
+
+                                    <div class="package-date-grid">
+                                        <div class="package-date-item">
+                                            <label class="fs-6" style="font-size: 16px;">Start Date</label>
+                                            <input type="text" class="form-control form-control-sm package-start-date" data-id="${item.id}" value="${startDateValue}" placeholder="DD/MM/YYYY">
+                                        </div>
+                                        <div class="package-date-item">
+                                            <label class="fs-6" style="font-size: 16px;">End Date</label>
+                                            <input type="text" class="form-control form-control-sm package-end-date" data-id="${item.id}" value="${endDateValue}" placeholder="DD/MM/YYYY">
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }
                     });
 
                     $productTable.html(productHtml);
+                    $("#posPackageDateSectionContent").html(packageDateSectionHtml);
+                    $("#posPackageDateSection").toggle(packageDateSectionHtml.trim().length > 0);
                     initPackageDatePickersPos();
                 } catch (e) {
                     console.error("Error in renderSelectedItems:", e);
@@ -4397,7 +4494,8 @@
 
             $(document).on("change", "input[name='gst_option']", function() {
                 syncPackageDatesFromInputs();
-                let gstOption = $("input[name='gst_option']:checked").val();
+                const isMaterialMode = isMaterialEntryModeEnabled();
+                let gstOption = isMaterialMode ? "without" : $("input[name='gst_option']:checked").val();
 
                 if (gstOption === "with") {
                     $(".taxList").show();
@@ -4423,6 +4521,11 @@
             $(".btn-totallabel").click(function(event) {
                 // ================= LABOUR ITEMS =================
                 let labourItems = [];
+
+                syncPackageDatesFromInputs();
+                if (typeof window.calculateTotals === "function") {
+                    window.calculateTotals();
+                }
 
                 $(".labour-row").each(function() {
 
@@ -4456,7 +4559,7 @@
                     .text(
                         "");
                 $(".error_pendingdate").text("");
-                $(".total-value .error_total").remove();
+                $(".error_total").hide().text("");
 
                 // Get form values
                 // let name = $("input[name='customer_name']").val().trim();
@@ -4479,6 +4582,47 @@
                 let tds_amount = parseFloat($("#tds_amount").val()) || 0;
                 let posPaymentMeta = (typeof window.getPosPaymentMeta === "function") ? window
                     .getPosPaymentMeta() : null;
+                const isMaterialMode = isMaterialEntryModeEnabled();
+
+                if (isMaterialMode && (subtotal <= 0 || total <= 0)) {
+                    let materialSubtotal = 0;
+                    let labourTotal = 0;
+
+                    selectedItems.forEach(function(item) {
+                        const price = parseItemPriceValue(item.price);
+                        const quantity = parseQuantityValue(item.quantity);
+                        materialSubtotal += price * quantity;
+                    });
+
+                    labourItems.forEach(function(item) {
+                        labourTotal += parseFloat(item.total || 0);
+                    });
+
+                    subtotal = materialSubtotal;
+                    total = Math.round(materialSubtotal + labourTotal);
+                    discount_amount = 0;
+                    shipping = 0;
+                    tds_percentage = 0;
+                    tds_amount = 0;
+
+                    $("input[name='subtotal']").val(subtotal.toFixed(2));
+                    $("input[name='total']").val(total.toFixed(0));
+                }
+
+                if (isMaterialMode) {
+                    selectedPayment = 'pending';
+                    shipping = 0;
+                    paymentRemarks = '';
+                    bank_id = '';
+                    posPaymentMeta = {
+                        paidType: '',
+                        paidAmount: 0,
+                        pendingAmount: total,
+                        cashAmount: 0,
+                        onlineAmount: 0,
+                        pendingDate: orderDate
+                    };
+                }
                 // Validation
                 let isValid = true;
 
@@ -4497,18 +4641,18 @@
                 }
 
                 // Determine if this is a quotation or a sale
-                const quotationStatus = $(".quotationToggle:checked").length > 0 ? 'quotation' : 'sales';
+                const quotationStatus = ($('#quotation_status').val() || 'sales').toLowerCase() === 'quotation'
+                    ? 'quotation'
+                    : 'sales';
 
-                // only require a payment method for actual sales
-                if (quotationStatus !== 'quotation') {
-                    if (!selectedPayment) {
-                        $(".error_peymentmethod").text("Please select a payment method").css("color",
-                            "red");
-                        isValid = false;
-                    }
+                // Require a payment method for actual sales so the form does not fail silently.
+                if (!isMaterialMode && quotationStatus !== 'quotation' && !selectedPayment) {
+                    $(".error_peymentmethod").text("Please select a payment method").css("color",
+                        "red");
+                    isValid = false;
                 }
 
-                if (quotationStatus !== 'quotation' && selectedPayment && selectedPayment !== "pending") {
+                if (!isMaterialMode && quotationStatus !== 'quotation' && selectedPayment && selectedPayment !== "pending") {
                     if (!posPaymentMeta || !posPaymentMeta.paidType) {
                         $(".error_paidtype").text("Please select paid type.");
                         isValid = false;
@@ -4536,7 +4680,7 @@
                     }
                 }
 
-                if (quotationStatus !== 'quotation' && selectedPayment === "pending") {
+                if (!isMaterialMode && quotationStatus !== 'quotation' && selectedPayment === "pending") {
                     const pendingDate = (posPaymentMeta?.pendingDate || '').trim();
                     if (!pendingDate) {
                         $(".error_pendingdate").text("Please select pending date.");
@@ -4548,7 +4692,7 @@
                 // so do not run the unconditional validation block
 
 
-                if (quotationStatus !== 'quotation' &&
+                if (!isMaterialMode && quotationStatus !== 'quotation' &&
                     (selectedPayment === "debit card" || selectedPayment === "scan" || selectedPayment ===
                         "cash+online") &&
                     !bank_id) {
@@ -4561,14 +4705,15 @@
                 //     $(".total-value").append("<span class='error_total' style='color:red; display:block;'>Please select at least one product</span>");
                 //     isValid = false;
                 // }
-                if (subtotal <= 0) {
-                    $(".error_total")
-                        .text("Please select at least one product")
-                        .show();
-                    isValid = false;
-                } else {
-                    $(".error_total").hide().text("");
-                }
+                // if (subtotal <= 0) {
+                //     $(".error_total")
+                //         .text("Please select at least one product")
+                //         .show();
+                //     isValid = false;
+                //     isValid = false;
+                // } else {
+                //     $(".error_total").hide().text("");
+                // }
 
 
                 // if (!isValid) return;
@@ -4580,7 +4725,7 @@
 
                 // Prepare tax data
                 let taxes = [];
-                let gstOption = $("input[name='gst_option']:checked").val();
+                let gstOption = isMaterialMode ? "without" : ($("input[name='gst_option']:checked").val() || "without");
 
                 // Prepare order items data
                 // In the order submission section
@@ -4673,6 +4818,7 @@
                     customer_phone: phone,
                     customer_username: customerUsername,
                     customer_address: customerAddress,
+                    entry_type: $('#order_entry_type').val() || (LOCKED_PRODUCT_TYPE === '1' ? 'package' : 'material'),
                     staff_id: staffId ? parseInt(staffId, 10) : null,
                     order_date: orderDate,
                     subtotal: subtotal,
@@ -4715,6 +4861,21 @@
                         orderData.cash_amount = posPaymentMeta ? posPaymentMeta.cashAmount : 0;
                         orderData.online_amount = posPaymentMeta ? posPaymentMeta.onlineAmount : 0;
                     }
+                }
+
+                if (isMaterialMode) {
+                    orderData.payment_method = 'pending';
+                    orderData.bank_id = null;
+                    orderData.payment_amount = 0;
+                    orderData.pending_amount = total;
+                    orderData.payment_remarks = '';
+                    orderData.pending_date = orderDate;
+                    delete orderData.paid_type;
+                    delete orderData.online_type;
+                    delete orderData.cash_online_type;
+                    delete orderData.amount;
+                    delete orderData.cash_amount;
+                    delete orderData.online_amount;
                 }
 
 
@@ -4787,12 +4948,23 @@
                         const customerError = response && response.errors && response.errors
                             .customer_id && response.errors.customer_id.length ? response
                             .errors.customer_id[0] : null;
+                        const paymentMethodError = response && response.errors && response.errors
+                            .payment_method && response.errors.payment_method.length ? response
+                            .errors.payment_method[0] : null;
 
                         if (customerError) {
                             $(".error_customername").text(customerError).css("color", "red");
                             Swal.fire({
                                 title: "Error",
                                 text: customerError,
+                                icon: "error",
+                                confirmButtonColor: "#ff9f43"
+                            });
+                        } else if (paymentMethodError) {
+                            $(".error_peymentmethod").text(paymentMethodError).css("color", "red");
+                            Swal.fire({
+                                title: "Error",
+                                text: paymentMethodError,
                                 icon: "error",
                                 confirmButtonColor: "#ff9f43"
                             });
@@ -4824,9 +4996,13 @@
             });
 
             const $productTypeFilter = $('#productTypeFilter');
+            const $productLocationFilter = $('#productLocationFilter');
             const $productCatalogSearch = $('#productCatalogSearch');
             const $productCatalogContainer = $('#productCatalogContainer');
+            const $orderEntryType = $('#order_entry_type');
             let catalogSearchDebounceTimer = null;
+
+            applyEntryTypeModeUi();
 
             function pruneSelectedItemsByType(selectedType) {
                 if (selectedType !== '0' && selectedType !== '1') {
@@ -4896,13 +5072,21 @@
             function renderCatalogProducts(products, currencySymbol, currencyPosition) {
                 var productsHtml = '';
                 const selectedType = String($productTypeFilter.val() || '0');
+                const selectedLocation = String($productLocationFilter.val() || '').trim().toLowerCase();
                 const emptyLabel = selectedType === '1' ? 'package' : (selectedType === '0' ? 'material' : 'product');
+                const filteredProducts = products.filter(function(product) {
+                    if (selectedType !== '1' || !selectedLocation) {
+                        return true;
+                    }
 
-                if (products.length === 0) {
+                    return String(product.located_in || '').trim().toLowerCase() === selectedLocation;
+                });
+
+                if (filteredProducts.length === 0) {
                     productsHtml =
                         `<div class="col-12"><p>No ${emptyLabel}s found for the selected filter. <a href="{{ url('add-product') }}">Add Product</a></p></div>`;
                 } else {
-                    products.forEach(function(product) {
+                    filteredProducts.forEach(function(product) {
                         let productImage =
                             '{{ env('ImagePath') . '/admin/assets/img/product/noimage.png' }}';
 
@@ -4970,6 +5154,7 @@
                     <div class="productset flex-fill text-center ${disabledClass}"
                          data-id="${product.id}"
                          data-stock="${product.quantity}"
+                         data-located-in="${String(product.located_in || '').trim().toLowerCase()}"
                          data-is-plan="${product.is_plan ?? 0}"
                          data-start-date="${normalizeDateInputValue(product.start_date)}"
                          data-end-date="${normalizeDateInputValue(product.end_date)}"
@@ -4986,9 +5171,9 @@
                             <h4 style="font-size: 14px;text-transform: capitalize; font-weight: 600; margin: 0.5rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                 ${product.name}
                             </h4>
-                             <h5 class="text-dark" style="text-transform: capitalize; ">${product.unit || ''}</h5>
+                             ${!isMaterialEntryModeEnabled() ? `<h5 class="text-dark" style="text-transform: capitalize; ">${product.unit || ''}</h5>` : ''}
                             <h1 class="d-none">${product.categoryId || 0}</h1>
-                            <h6>${displayPrice}</h6>
+                            ${!isMaterialEntryModeEnabled() ? `<h6>${displayPrice}</h6>` : ''}
                         </div>
                         <div class="productsetbtn">
                             <button class="btn btn-added" ${addButtonDisabled}>+ Add</button>
@@ -5005,6 +5190,14 @@
 
             $productTypeFilter.on('change', function() {
                 const selectedType = String($(this).val() || '0');
+                if (selectedType === '0') {
+                    $orderEntryType.val('material');
+                } else if (selectedType === '1') {
+                    $orderEntryType.val('package');
+                }
+                if (selectedType !== '1') {
+                    $productLocationFilter.val('');
+                }
                 const removedCount = pruneSelectedItemsByType(selectedType);
                 if (removedCount > 0) {
                     Swal.fire({
@@ -5013,6 +5206,11 @@
                         text: 'Previously selected items from another type were removed automatically.'
                     });
                 }
+                loadCatalogProducts();
+                applyEntryTypeModeUi();
+            });
+
+            $productLocationFilter.on('change', function() {
                 loadCatalogProducts();
             });
 
@@ -5311,7 +5509,6 @@
             });
 
             function syncQuotationMode(isChecked) {
-                $('.quotationToggle').prop('checked', isChecked);
                 $('#quotation_status').val(isChecked ? 'quotation' : 'sales');
                 updatePosPageTitle(isChecked);
 
@@ -5338,14 +5535,10 @@
                 }
 
                 window.refreshProductAvailabilityUI();
+                applyEntryTypeModeUi();
             }
 
-            syncQuotationMode(new URLSearchParams(window.location.search).get('sale_type') === 'quotation' ||
-                $('.quotationToggle:checked').length > 0);
-
-            $(document).on('change', '.quotationToggle', function() {
-                syncQuotationMode($(this).is(':checked'));
-            });
+            syncQuotationMode(new URLSearchParams(window.location.search).get('sale_type') === 'quotation');
             // Optional: Hide dropdown on outside click
             $(document).on('click', function(e) {
                 if (!$(e.target).closest($searchInput).length && !$(e.target).closest($resultBox).length) {
