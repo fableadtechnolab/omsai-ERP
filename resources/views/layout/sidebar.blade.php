@@ -189,24 +189,6 @@
                     </li>
                 @endif
 
-                {{-- Invoices --}}
-                <!-- @if (app('hasPermission')(4, 'view') || app('hasPermission')(4, 'add'))
-                {{-- @if (app('hasPermission')(4, 'view') || app('hasPermission')(4, 'add'))
-                    <li class="submenu">
-                        <a href="javascript:void(0);">
-                            <i class="fa fa-clipboard"></i>
-                            <span>Invoices</span> <span class="menu-arrow"></span></a>
-                        <ul>
-                            @if (app('hasPermission')(4, 'view'))
-                                <li><a href="{{ route('custom_invoice.lists') }}">All Invoices</a></li>
-                            @endif
-                            @if (app('hasPermission')(4, 'add'))
-                                <li><a href="{{ route('custom_invoice.add') }}">New Invoice</a></li>
-                            @endif
-                        </ul>
-                    </li>
-                @endif -->
-                @endif --}}
                 {{-- Expenses --}}
                 @if (app('hasPermission')(5, 'view') || app('hasPermission')(5, 'add'))
                     <li class="submenu">
