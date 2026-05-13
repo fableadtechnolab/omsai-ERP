@@ -4482,10 +4482,10 @@
                 // Validation
                 let isValid = true;
 
-                // if (name === "") {
-                //     $(".error_customername").text("Customer name is required").css("color", "red");
-                //     isValid = false;
-                // }
+                if (!name) {
+                    $(".error_customername").text("Please select a customer").css("color", "red");
+                    isValid = false;
+                }
 
                 if (phone === "") {
                     // $(".error_customerphone").text("Customer number is required").css("color", "red");
@@ -4784,8 +4784,19 @@
 
                         // Try to extract error message from response
                         let response = xhr.responseJSON;
+                        const customerError = response && response.errors && response.errors
+                            .customer_id && response.errors.customer_id.length ? response
+                            .errors.customer_id[0] : null;
 
-                        if (response && response.message && response.message.includes(
+                        if (customerError) {
+                            $(".error_customername").text(customerError).css("color", "red");
+                            Swal.fire({
+                                title: "Error",
+                                text: customerError,
+                                icon: "error",
+                                confirmButtonColor: "#ff9f43"
+                            });
+                        } else if (response && response.message && response.message.includes(
                                 "Duplicate entry")) {
                             // Detect duplicate phone number error
                             $(".error_customerphone").text(

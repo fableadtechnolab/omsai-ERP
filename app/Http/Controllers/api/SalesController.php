@@ -791,7 +791,29 @@ class SalesController extends Controller
 
         // ✅ Validation (payment required ONLY for sales)
         $request->validate([
-            'customer_id' => 'nullable|string|max:255',
+            'customer_id' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) {
+                    $customerValue = trim((string) $value);
+                    if ($customerValue === '') {
+                        $fail('Please select a customer.');
+                        return;
+                    }
+
+                    if (is_numeric($customerValue)) {
+                        $exists = User::where('id', (int) $customerValue)
+                            ->where('role', 'customer')
+                            ->where('isDeleted', 0)
+                            ->exists();
+
+                        if (!$exists) {
+                            $fail('Please select a valid customer.');
+                        }
+                    }
+                },
+            ],
             'customer_phone' => 'nullable|string|max:255',
             'customer_username' => 'nullable|string|max:255',
             'customer_address' => 'nullable|string|max:500',
@@ -832,6 +854,8 @@ class SalesController extends Controller
             'total' => 'required|numeric|min:0',
             'tds_percentage' => 'nullable|numeric|min:0|max:100',
             'tds_amount' => 'nullable|numeric|min:0',
+        ], [
+            'customer_id.required' => 'Please select a customer.',
         ]);
 
 
@@ -959,11 +983,14 @@ class SalesController extends Controller
                     );
                 }
             } else {
-
-                $customer_id = User::where('role', 'customer')
-                    ->where('name', 'Default Customer')
-                    ->where('branch_id', $branchIdToUse)
-                    ->value('id');
+                DB::rollBack();
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Please select a customer.',
+                    'errors' => [
+                        'customer_id' => ['Please select a customer.'],
+                    ],
+                ], 422);
             }
 
             /*
@@ -2248,7 +2275,29 @@ public function update_sale(Request $request)
 
     $validator = Validator::make($request->all(), [
         'update_id' => 'required|exists:orders,id',
-        'customer_id' => 'nullable',
+        'customer_id' => [
+            'required',
+            'string',
+            'max:255',
+            function ($attribute, $value, $fail) {
+                $customerValue = trim((string) $value);
+                if ($customerValue === '') {
+                    $fail('Please select a customer.');
+                    return;
+                }
+
+                if (is_numeric($customerValue)) {
+                    $exists = User::where('id', (int) $customerValue)
+                        ->where('role', 'customer')
+                        ->where('isDeleted', 0)
+                        ->exists();
+
+                    if (!$exists) {
+                        $fail('Please select a valid customer.');
+                    }
+                }
+            },
+        ],
         'customer_phone' => 'nullable|string|max:255',
         'customer_username' => 'nullable|string|max:255',
         'customer_address' => 'nullable|string|max:500',
@@ -2303,6 +2352,7 @@ public function update_sale(Request $request)
         'tds_amount'      => 'nullable|numeric|min:0',
     ], [
         'order_number.unique' => 'This order number already exists.',
+        'customer_id.required' => 'Please select a customer.',
     ]);
 
     if ($validator->fails()) {
