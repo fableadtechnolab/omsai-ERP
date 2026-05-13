@@ -54,7 +54,7 @@
                     </div>
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
-                            <label>Company Name <span class="text-danger">*</span></label>
+                            <label>Company Name</label>
                             <input type="text" id="company_name" maxlength="80" class="form-control">
                             <div class="text-danger error-company_name"></div>
 

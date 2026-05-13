@@ -736,7 +736,7 @@
                             <span class="detail-value">${(data.type_id == 2 || data.type_id == 'payment') ? (data.purchase_invoice?.bill_no || 'N/A') : (data.order?.order_number || 'N/A')}</span>
                         </div>
                         <div class="detail-item">
-                            <span class="detail-label">${(data.type_id == 2 || data.type_id == 'payment') ? 'Vendor Name:' : 'Hospital Name:'}</span>
+                            <span class="detail-label">${(data.type_id == 2 || data.type_id == 'payment') ? 'Vendor Name:' : 'Customer Name:'}</span>
                             <span class="detail-value">${(data.type_id == 2 || data.type_id == 'payment') ? (data.purchase_invoice?.vendor?.name || 'N/A') : (data.order?.user?.name || 'N/A')}</span>
                         </div>
                         <div class="detail-item">
