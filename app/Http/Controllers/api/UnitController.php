@@ -99,54 +99,34 @@ class UnitController extends Controller
     //     ], 200);
     // }
     public function index(Request $request)
-{
-    $authUser = Auth::guard('api')->user();
+    {
+        // Pagination and search parameters
+        $perPage = $request->input('per_page', 10);
+        $page = $request->input('page', 1);
+        $search = $request->input('search');
 
-    // Determine branchId (same logic as before)
-    if ($authUser->role === 'staff' && !empty($authUser->branch_id)) {
-        $branchId = $authUser->branch_id;
-    } elseif ($authUser->role === 'sub-admin') {
-        $branchId = $authUser->id;
-    } elseif ($authUser->role === 'admin') {
-        if (!empty($request->selectedSubAdminId)) {
-            $branchId = (int) $request->selectedSubAdminId;
-        } else {
-            return response()->json([
-                'status' => false,
-                'message' => 'Please select branch'
-            ], 400);
+        // Shared unit list for all branches
+        $query = Unit::where('is_delete', 0);
+
+        if (!empty($search)) {
+            $query->where('unit_name', 'LIKE', "%{$search}%");
         }
-    } else {
-        $branchId = $authUser->id;
+
+        $units = $query->latest('id')->paginate($perPage, ['*'], 'page', $page);
+
+        return response()->json([
+            'status' => true,
+            'data' => $units->items(),
+            'pagination' => [
+                'current_page' => $units->currentPage(),
+                'last_page' => $units->lastPage(),
+                'per_page' => $units->perPage(),
+                'total' => $units->total(),
+                'next_page_url' => $units->nextPageUrl(),
+                'prev_page_url' => $units->previousPageUrl(),
+            ]
+        ], 200);
     }
-
-    // Pagination and search parameters
-    $perPage = $request->input('per_page', 10);
-    $page = $request->input('page', 1);
-    $search = $request->input('search');
-
-    $query = Unit::where('is_delete', 0)
-        ->where('created_by', $branchId);
-
-    if (!empty($search)) {
-        $query->where('unit_name', 'LIKE', "%{$search}%");
-    }
-
-    $units = $query->latest('id')->paginate($perPage, ['*'], 'page', $page);
-
-    return response()->json([
-        'status' => true,
-        'data' => $units->items(),
-        'pagination' => [
-            'current_page' => $units->currentPage(),
-            'last_page' => $units->lastPage(),
-            'per_page' => $units->perPage(),
-            'total' => $units->total(),
-            'next_page_url' => $units->nextPageUrl(),
-            'prev_page_url' => $units->previousPageUrl(),
-        ]
-    ], 200);
-}
 
     public function update(Request $request, $id)
     {
