@@ -320,10 +320,21 @@
                     },
                     error: function(xhr) {
                         if (xhr.status === 422) {
-                            let errors = xhr.responseJSON.errors;
+                            let response = xhr.responseJSON || {};
+                            let errors = response.errors || {};
+
+                            if (response.message) {
+                                Swal.fire({
+                                    title: "Notice",
+                                    text: response.message,
+                                    icon: "warning",
+                                    confirmButtonText: "OK",
+                                    confirmButtonColor: "#ff9f43",
+                                });
+                            }
+
                             $.each(errors, function(key, value) {
-                                $(".error-" + key).html(value[
-                                    0]); // Show error below each field
+                                $(".error-" + key).html(value[0]);
                             });
                         } else {
                             Swal.fire({

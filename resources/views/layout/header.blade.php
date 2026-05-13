@@ -1347,7 +1347,7 @@
                 <a href="{{ route('purchase.add') }}"
                     class="btn btn-sm d-flex align-items-center justify-content-center"
                     style="height: 38px; background-color: #ff9f43; color: white; border-radius: 6px; border: none;">
-                    <i class="fa fa-plus me-1"></i> New Material In
+                    <i class="fa fa-plus me-1"></i> Material In
                 </a>
             </div>
                 <div class="dropdown me-3">
@@ -1355,7 +1355,7 @@
                         class="btn btn-sm d-flex align-items-center justify-content-center header-new-order-button dropdown-toggle"
                         type="button" data-bs-toggle="dropdown" aria-expanded="false"
                         style="height: 38px; background-color: #ff9f43; color: white; border-radius: 6px; border: none;">
-                        <i class="fa fa-plus me-1"></i> New Material Out
+                        <i class="fa fa-plus me-1"></i> Material Out
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>

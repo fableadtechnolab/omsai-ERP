@@ -88,6 +88,24 @@
             line-height: 1.4;
         }
 
+        .package-date-container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-width: 250px;
+        }
+
+        .package-date-container > div {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .package-date-container label {
+            font-size: 12px;
+            margin-bottom: 3px;
+            display: block;
+        }
+
         .bank-label-row {
             display: flex;
             align-items: center;
@@ -386,6 +404,21 @@
                 justify-content: center;
                 width: 26px;
                 height: 26px;
+            }
+
+            .package-date-container {
+                flex-direction: column;
+                min-width: 0 !important;
+                gap: 10px !important;
+            }
+
+            .package-date-container > div {
+                width: 100%;
+                text-align: right;
+            }
+
+            .package-date-container label {
+                text-align: right;
             }
         }
     </style>
@@ -809,16 +842,16 @@ $gstDataForAttribute = '[]';
                                         </td>
                                         <td class="package-date-column" data-label="Package Date">
                                             @if ((int) ($item->product->is_plan ?? 0) === 1)
-                                                <div style="display: flex; gap: 8px; flex-wrap: wrap; min-width: 250px;">
-                                                    <div style="flex: 1; min-width: 0;">
-                                                        <label style="font-size: 12px; margin-bottom: 3px;">Start Date</label>
+                                                <div class="package-date-container">
+                                                    <div>
+                                                        <label>Start Date</label>
                                                         <input type="text" name="start_dates[{{ $item->product_id }}]"
                                                             class="form-control form-control-sm start-date-input package-date-input package-start-date"
                                                             value="{{ !empty($item->start_date) ? \Carbon\Carbon::parse($item->start_date)->format('d/m/Y') : (!empty($item->product->start_date) ? \Carbon\Carbon::parse($item->product->start_date)->format('d/m/Y') : '') }}"
                                                             placeholder="DD/MM/YYYY">
                                                     </div>
-                                                    <div style="flex: 1; min-width: 0;">
-                                                        <label style="font-size: 12px; margin-bottom: 3px;">End Date</label>
+                                                    <div>
+                                                        <label>End Date</label>
                                                         <input type="text" name="end_dates[{{ $item->product_id }}]"
                                                             class="form-control form-control-sm end-date-input package-date-input package-end-date"
                                                             value="{{ !empty($item->end_date) ? \Carbon\Carbon::parse($item->end_date)->format('d/m/Y') : (!empty($item->product->end_date) ? \Carbon\Carbon::parse($item->product->end_date)->format('d/m/Y') : '') }}"
@@ -2246,17 +2279,17 @@ $(document).on('blur', '#tds-percentage-input', function() {
                 </td>
                 <td class="package-date-column" data-label="Package Date">
                     ${canEditPackageDates ? `
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap; min-width: 250px;">
-                            <div style="flex: 1; min-width: 0;">
-                                <label style="font-size: 12px; margin-bottom: 3px;">Start Date</label>
+                        <div class="package-date-container">
+                            <div>
+                                <label>Start Date</label>
                                 <input type="text"
                                        name="start_dates[${productId}]"
                                        class="form-control form-control-sm start-date-input package-date-input package-start-date"
                                        value="${formatDateForDisplay(normalizedStartDate)}"
                                        placeholder="DD/MM/YYYY">
                             </div>
-                            <div style="flex: 1; min-width: 0;">
-                                <label style="font-size: 12px; margin-bottom: 3px;">End Date</label>
+                            <div>
+                                <label>End Date</label>
                                 <input type="text"
                                        name="end_dates[${productId}]"
                                        class="form-control form-control-sm end-date-input package-date-input package-end-date"
