@@ -278,10 +278,6 @@
             const IMAGE_PATH = "{{ rtrim(env('ImagePath', '/'), '/') }}";
             const NO_IMAGE = "{{ env('ImagePath') . 'admin/assets/img/product/noimage.png' }}";
             const authToken = localStorage.getItem("authToken");
-            const rawSelectedSubAdminId = localStorage.getItem("selectedSubAdminId");
-            const selectedSubAdminId = rawSelectedSubAdminId && rawSelectedSubAdminId !== 'null' && rawSelectedSubAdminId !== 'undefined'
-                ? rawSelectedSubAdminId
-                : null;
             let currentPage = 1;
             let lastPage = 1;
             let perPage = 10;
@@ -418,10 +414,6 @@
 
             function fetchPlans(page = 1) {
                 let url = `/api/plans?page=${page}&per_page=${perPage}`;
-
-                if (selectedSubAdminId) {
-                    url += `&selectedSubAdminId=${encodeURIComponent(selectedSubAdminId)}`;
-                }
 
                 if (searchQuery) {
                     url += `&search=${encodeURIComponent(searchQuery)}`;
