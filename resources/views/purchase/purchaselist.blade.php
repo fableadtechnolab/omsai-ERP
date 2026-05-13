@@ -45,6 +45,14 @@
             background-color: #28c76f !important;
         }
 
+        .mobile-customer-name-list {
+            display: none;
+            font-size: 11px;
+            color: #6c757d;
+            margin-top: 2px;
+            font-weight: normal;
+        }
+
         /* Vendor Name column - word wrap */
         .datanew td:nth-child(4) {
             white-space: normal !important;
@@ -149,6 +157,10 @@
                 padding: 6px 3px;
             }
 
+            .mobile-customer-name-list {
+                display: block;
+            }
+
             .datanew th:nth-child(3),
             .datanew td:nth-child(3),
             .datanew th:nth-child(4),
@@ -191,8 +203,12 @@
 
             .filter-row .export-buttons-row button {
                 flex: 1;
-                font-size: 9px;
-                padding: 5px 50px;
+                min-height: 28px;
+                font-size: 12px;
+                padding: 5px 12px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
             }
 
             .filter-total-box {
@@ -267,6 +283,10 @@
             .datanew th,
             .datanew td {
                 padding: 8px 4px;
+            }
+
+            .mobile-customer-name-list {
+                display: block;
             }
 
             .datanew th:nth-child(3),
@@ -654,13 +674,53 @@
             .filter-row .col-6 {
                 flex: 0 0 50% !important;
                 max-width: 50% !important;
+                padding-left: 4px !important;
+                padding-right: 4px !important;
+            }
+
+            .filter-row .filter-field {
+                margin-bottom: 4px !important;
+            }
+
+            .filter-row input.form-control-sm,
+            .filter-row select.form-control-sm,
+            .filter-row .select2-container--default .select2-selection--single {
+                height: 28px !important;
+                min-height: 28px !important;
+                font-size: 12px !important;
+            }
+
+            .filter-row .select2-container--default .select2-selection--single {
+                padding: 0 6px !important;
+            }
+
+            .filter-row .select2-selection__rendered {
+                line-height: 26px !important;
+                padding-left: 0 !important;
+                padding-right: 18px !important;
+                font-size: 12px !important;
+            }
+
+            .filter-row .select2-selection__arrow {
+                height: 26px !important;
+            }
+
+            .filter-row .mb-1 {
+                margin-bottom: 2px !important;
+            }
+
+            .filter-total-box {
+                min-height: 28px !important;
+                height: 28px !important;
+                font-size: 12px !important;
+                padding: 0 6px !important;
             }
 
             #filter-date,
             .datetimepicker,
             input.datetimepicker {
-                width: 95% !important;
-                min-width: 90% !important;
+                width: 100% !important;
+                min-width: 100% !important;
                 display: block !important;
                 box-sizing: border-box !important;
             }
@@ -2904,7 +2964,8 @@
                                     window.purchaseDataMap[o.id] = purchaseData;
 
                                     rows.push([
-                                        `<a href="/print-purchase/${o.id}" style="text-decoration: none;">${o.bill_no || o.invoice_number || ''}</a>`,
+                                        `<a href="/print-purchase/${o.id}" style="text-decoration: none;">${o.bill_no || o.invoice_number || ''}</a>
+                                        <div class="mobile-customer-name-list">${o.vendor_name || ''}</div>`,
                                         `<button class="mobile-toggle-btn-table" onclick="togglePurchaseRowDetails('${o.id}')" data-purchase-id="${o.id}">
                             <span class="toggle-icon">+</span>
                         </button>`,

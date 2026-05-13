@@ -466,6 +466,7 @@ class ProductController extends Controller
             'name' => 'required|string|max:255',
             'plan_duration_days' => 'nullable|integer|min:1',
             'price' => 'required|numeric|gt:0',
+            'located_in' => 'nullable|in:village,city',
             'gst_option' => 'nullable|in:with_gst,without_gst',
             'product_gst' => 'nullable|array',
             'product_gst.*' => 'nullable|numeric|exists:taxes,id',
@@ -475,6 +476,7 @@ class ProductController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ], [], [
             'plan_duration_days' => 'duration',
+            'located_in' => 'located in',
             'gst_option' => 'GST option',
             'product_gst' => 'GST rates',
             'start_date' => 'start date',
@@ -526,6 +528,7 @@ class ProductController extends Controller
             'images' => json_encode($imagePaths),
             'is_plan' => 1,
             'plan_duration_days' => $validated['plan_duration_days'] ?? null,
+            'located_in' => $validated['located_in'] ?? null,
             'start_date' => $validated['start_date'] ?? null,
             'end_date' => $validated['end_date'] ?? null,
             'created_by' => $user->id,
@@ -582,6 +585,7 @@ class ProductController extends Controller
             'name' => 'required|string|max:255',
             'plan_duration_days' => 'nullable|integer|min:1',
             'price' => 'required|numeric|gt:0',
+            'located_in' => 'nullable|in:village,city',
             'gst_option' => 'nullable|in:with_gst,without_gst',
             'product_gst' => 'nullable|array',
             'product_gst.*' => 'nullable|numeric|exists:taxes,id',
@@ -591,6 +595,7 @@ class ProductController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ], [], [
             'plan_duration_days' => 'duration',
+            'located_in' => 'located in',
             'gst_option' => 'GST option',
             'product_gst' => 'GST rates',
             'start_date' => 'start date',
@@ -640,6 +645,7 @@ class ProductController extends Controller
             'images' => json_encode($existingImages),
             'is_plan' => 1,
             'plan_duration_days' => $validated['plan_duration_days'] ?? null,
+            'located_in' => $validated['located_in'] ?? null,
             'start_date' => $validated['start_date'] ?? null,
             'end_date' => $validated['end_date'] ?? null,
         ]);

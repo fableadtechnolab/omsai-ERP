@@ -91,6 +91,14 @@
             text-align: center;
         }
 
+        .mobile-customer-name-list {
+            display: none;
+            font-size: 11px;
+            color: #6c757d;
+            margin-top: 2px;
+            font-weight: normal;
+        }
+
         .table-scroll-top {
             display: none;
         }
@@ -198,6 +206,10 @@
                 padding: 6px 3px;
             }
 
+            .mobile-customer-name-list {
+                display: block;
+            }
+
             .datanew th:nth-child(1),
             .datanew td:nth-child(1) {
                 width: calc(100% - 56px) !important;
@@ -273,6 +285,10 @@
             .datanew th,
             .datanew td {
                 padding: 8px 4px;
+            }
+
+            .mobile-customer-name-list {
+                display: block;
             }
 
             .datanew th:nth-child(1),
@@ -953,11 +969,20 @@
             .sales-filter-toolbar .row {
                 margin-left: 0 !important;
                 margin-right: 0 !important;
+                row-gap: 8px;
             }
 
             .sales-filter-toolbar .filter-field {
                 padding-left: 6px;
                 padding-right: 6px;
+            }
+
+            .sales-filter-toolbar .filter-field .custom-select2,
+            .sales-filter-toolbar .filter-field .form-group,
+            .sales-filter-toolbar .filter-field .search-set,
+            .sales-filter-toolbar .filter-field .filter-date-input,
+            .sales-filter-toolbar .filter-field .filter-total-box {
+                margin-bottom: 0 !important;
             }
 
             .download-loader-box h4 {
@@ -1863,7 +1888,9 @@
                 const cardHtml = `
                     <div class="mobile-order-item" data-order-id="${order.id}">
                         <div class="mobile-order-row">
-                            <div class="mobile-order-cell mobile-order-number">${order.order_number || 'N/A'}</div>
+                            <div class="mobile-order-cell mobile-order-number">${order.order_number || 'N/A'}
+                                <div class="mobile-customer-name-list" style="display:block;">${order.user?.name || ''}</div>
+                            </div>
                             <div class="mobile-order-cell mobile-order-details-cell">
                                 <button class="mobile-toggle-btn" onclick="toggleMobileDetails('${order.id}')" data-order-id="${order.id}">
                                     <span class="toggle-icon">+</span>
@@ -3353,7 +3380,8 @@ $('#paymentHistoryList').html(historyHtml);
                                 };
 
                                 tableBody.push([
-                                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
+                                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
+                                     <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
                                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                                     <span class="toggle-icon">+</span>
                                 </button>`,
@@ -3921,7 +3949,8 @@ $('#paymentHistoryList').html(historyHtml);
                 };
 
                 tableBody.push([
-                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
+                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
+                     <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                         <span class="toggle-icon">+</span>
                     </button>`,
@@ -4102,7 +4131,8 @@ $('#paymentHistoryList').html(historyHtml);
                 };
 
                 tableBody.push([
-                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
+                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
+                     <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                         <span class="toggle-icon">+</span>
                     </button>`,

@@ -31,6 +31,7 @@ class Product extends Model
         'is_plan',
         'plan_period',
         'plan_duration_days',
+        'located_in',
         'start_date',
         'end_date',
         'created_at',

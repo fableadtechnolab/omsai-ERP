@@ -14,8 +14,24 @@ use Illuminate\Support\Facades\Validator;
 
 class SubBranchController extends Controller
 {
+    private const MAX_ACTIVE_SUBADMINS = 2;
+
     public function createSubbranch(Request $request)
     {
+        $activeSubAdminCount = User::where('role', 'sub-admin')
+            ->where('isDeleted', 0)
+            ->count();
+
+        if ($activeSubAdminCount >= self::MAX_ACTIVE_SUBADMINS) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Only 1 admin and 2 sub-admin accounts are allowed. You cannot create more sub-admins.',
+                'errors' => [
+                    'customer_name' => ['Sub-admin limit reached.'],
+                ],
+            ], 422);
+        }
+
         $rules = [
             'customer_name' => 'required|string|max:80',
             'email' => 'required|email|unique:users,email',

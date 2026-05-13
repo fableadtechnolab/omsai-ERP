@@ -48,6 +48,18 @@
 
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
+                                <label>Located In</label>
+                                <select class="select form-control" name="located_in" id="located_in">
+                                    <option value="">Select Location</option>
+                                    <option value="village">Village</option>
+                                    <option value="city">City</option>
+                                </select>
+                                <span class="error_located_in text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-sm-6 col-6">
+                            <div class="form-group">
                                 <label>Start Date</label>
                                 <input type="text" class="form-control" name="start_date" id="start_date" placeholder="dd/mm/yyyy" autocomplete="off">
                                 <span class="error_start_date text-danger"></span>
@@ -312,7 +324,7 @@
                     formData.delete('end_date');
                 }
 
-                $('.error_name, .error_plan_duration_days, .error_price, .error_start_date, .error_end_date, .error_gst_option, .error_product_gst, .error_images').text('');
+                $('.error_name, .error_plan_duration_days, .error_price, .error_located_in, .error_start_date, .error_end_date, .error_gst_option, .error_product_gst, .error_images').text('');
 
                 $.ajax({
                     url: "/api/plans",
