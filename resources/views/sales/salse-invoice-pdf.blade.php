@@ -311,6 +311,17 @@
                 </td>
                 @php
                     $isQuotation = ($sales->quotation_status ?? '') === 'quotation';
+                    $entryType = strtolower((string) ($sales->entry_type ?? ''));
+                    $hasPackageItemsForHeader = collect($orderItems ?? [])->contains(function ($item) {
+                        return (int) ($item->product->is_plan ?? 0) === 1;
+                    });
+                    $hasMaterialItemsForHeader = collect($orderItems ?? [])->contains(function ($item) {
+                        return (int) ($item->product->is_plan ?? 0) !== 1;
+                    });
+                    $isPackageView = $entryType === 'package' || ($hasPackageItemsForHeader && !$hasMaterialItemsForHeader);
+                    $detailsLabel = $isQuotation ? 'Quotation Info:' : ($isPackageView ? 'Package Details:' : 'Material Out Details:');
+                    $numberLabel = $isQuotation ? 'Quotation Number :' : ($isPackageView ? 'Package Number :' : 'Material Out Number :');
+                    $dateLabel = $isQuotation ? 'Quotation Date :' : ($isPackageView ? 'Package Date :' : 'Material Out Date :');
                 @endphp
 
 
@@ -319,7 +330,7 @@
                         style="width:34%; border: 0px solid #dee2e6; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
 
                         <strong style="text-transform: uppercase; display: block; margin-bottom: 2px;">
-                            {{ $isQuotation ? 'Quotation Info:' : 'Material Out Details:' }}
+                            {{ $detailsLabel }}
                         </strong>
 
                         <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
@@ -327,7 +338,7 @@
                             {{-- Number --}}
                             <tr>
                                 <td style="padding: 0 0 2px 0;">
-                                    {{ $isQuotation ? 'Quotation Number :' : 'Material Out Number :' }}
+                                    {{ $numberLabel }}
                                 </td>
                                 <td style="text-align: right; padding: 0 0 2px 0;">
                                     {{ $sales->order_number ?? '-' }}
@@ -337,7 +348,7 @@
                             {{-- Date --}}
                             <tr>
                                 <td style="padding: 0 0 2px 0;">
-                                    {{ $isQuotation ? 'Quotation Date :' : 'Material Out Date :' }}
+                                    {{ $dateLabel }}
                                 </td>
                                 <td style="text-align: right; padding: 0 0 2px 0;">
                                     {{ !empty($sales->created_at)
@@ -388,9 +399,12 @@
             $itemNameColumnLabel = $hasPackageItems && !$hasMaterialItems
                 ? 'Package Name'
                 : ($hasMaterialItems && !$hasPackageItems ? 'Material Name' : 'Item Name');
+            $documentHeading = $isQuotation ? 'Quotation' : ($isPackageView ? 'Package' : 'Material Out');
+            $startDateColumnLabel = $isPackageView ? 'Package Start Date' : 'Start Date';
+            $endDateColumnLabel = $isPackageView ? 'Package End Date' : 'End Date';
         @endphp
         <div class="text-center">
-            <h4 style="text-transform: uppercase;">{{ $isQuotation ? 'Quotation' : 'Material Out' }}</h4>
+            <h4 style="text-transform: uppercase;">{{ $documentHeading }}</h4>
         </div>
 
         <table class="table-bordered"
@@ -400,8 +414,8 @@
                     <th style="width:10%; padding: 3px; text-align:center;">Sr No</th>
                     <th style="padding: 3px;width:20%;  text-align:left;">{{ $itemNameColumnLabel }}</th>
                     @if($hasPlanDates)
-                        <th style="padding: 3px; text-align:center;">Start Date</th>
-                        <th style="padding: 3px; text-align:center;">End Date</th>
+                        <th style="padding: 3px; text-align:center;">{{ $startDateColumnLabel }}</th>
+                        <th style="padding: 3px; text-align:center;">{{ $endDateColumnLabel }}</th>
                     @endif
                     <th style="width:8%; padding: 3px; text-align:center;">Qty</th>
                     <th style="padding: 3px; text-align:center;">Price</th>

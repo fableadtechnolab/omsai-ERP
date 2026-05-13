@@ -1,8 +1,15 @@
 @extends('layout.app')
 
-@section('title', 'Material Out List')
+@section('title', (($entryType ?? 'material') === 'package' ? 'Bill List' : 'Material Out List'))
 
 @section('content')
+    @php
+        $currentEntryType = ($entryType ?? 'material') === 'package' ? 'package' : 'material';
+        $isPackageListing = $currentEntryType === 'package';
+        $listPageTitle = $isPackageListing ? 'All Packeges' : 'All Material Out';
+        $listNewButtonLabel = $isPackageListing ? 'New Bill' : 'New Material Out';
+        $listNumberLabel = $isPackageListing ? 'Bill Number' : 'Material Out Number';
+    @endphp
     <style>
         /* Status Badge Styles */
         .status-badge {
@@ -124,6 +131,13 @@
             font-size: 12px;
             height: 32px;
         }
+
+        @if ($isPackageListing)
+            .datanew th:nth-child(7),
+            .datanew td:nth-child(7) {
+                display: none !important;
+            }
+        @endif
 
 
         .form-control {
@@ -1073,14 +1087,13 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>All Material Out</h4>
+                <h4>{{ $listPageTitle }}</h4>
                 <!-- <h6>Manage your sales</h6> -->
             </div>
             <div class="page-btn">
                  @if (app('hasPermission')(2, 'add'))
-                    <a href="{{ route('sales.add', ['new_bill' => 1]) }}" class="btn btn-sm btn-added"><img
-                            src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img" class="me-1">New
-                        Material Out</a>
+                    <a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => $currentEntryType]) }}" class="btn btn-sm btn-added"><img
+                            src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img" class="me-1">{{ $listNewButtonLabel }}</a>
                 @endif
             </div>
         </div>
@@ -1240,15 +1253,14 @@
                     <table class="table datanew" id="order-table" style="width: 100%;">
                         <thead>
                             <tr>
-                                <th>Material Out Number</th>
+                                <th>{{ $listNumberLabel }}</th>
                                 <th class="">Details</th>
                                 <th>Date</th>
                                 <th>Customer Name</th>
-                                <th>Quotation/Sale</th>
                                 <th>Payment Status</th>
                                 {{-- <th>Return Status</th> --}}
                                 <th>Approved Status</th>
-                                <th>Assign Staff</th>
+                                <th @if($isPackageListing) style="display:none;" @endif>Assign Staff</th>
                                 <th>Total</th>
                                 <th class="text-center">Action</th>
                             </tr>
@@ -1631,6 +1643,10 @@
         }
 
         function renderStaffSelect(order) {
+            if (currentEntryType === 'package') {
+                return '';
+            }
+
             if (String(userRole || '').toLowerCase() === 'staff') {
                 return `<span class="order-staff-text">${escapeHtml(order.staff_name || getStaffNameById(order.staff_id) || 'N/A')}</span>`;
             }
@@ -1810,7 +1826,7 @@
             // Add header row
             const headerHtml = `
                 <div class="mobile-order-header-row">
-                    <div class="mobile-order-header-cell">Material Out Number</div>
+                    <div class="mobile-order-header-cell">{{ $listNumberLabel }}</div>
                     <div class="mobile-order-header-cell">Details</div>
                 </div>
             `;
@@ -1831,7 +1847,7 @@
                 let actionBtns = '';
                 @if (app('hasPermission')(2, 'view'))
                 // if (status === 'sales') {
-                if (parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
+                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
                     actionBtns += `<a href="javascript:void(0);" class="btn btn-sm btn-primary make-payment-btn"
                         data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                         data-id="${order.id}" data-amount="${order.remaining_amount}"
@@ -1849,9 +1865,11 @@
                 @endif
 
                 @if (app('hasPermission')(2, 'view'))
-                actionBtns += `<button class="btn btn-sm btn-secondary open-history" data-id="${order.id}" title="Payment History">
-                    <i class="fas fa-history"></i> History
-                </button>`;
+                if (currentEntryType !== 'material') {
+                    actionBtns += `<button class="btn btn-sm btn-secondary open-history" data-id="${order.id}" title="Payment History">
+                        <i class="fas fa-history"></i> History
+                    </button>`;
+                }
                 @endif
 
                 if ((order.quotation_status || '').toLowerCase() === 'quotation') {
@@ -1946,10 +1964,12 @@
                                 <span class="mobile-detail-label">Total:</span>
                                 <span class="mobile-detail-value" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
                             </div>
+                            ${currentEntryType !== 'package' ? `
                             <div class="mobile-detail-row">
                                 <span class="mobile-detail-label">Staff:</span>
                                 <span class="mobile-detail-value">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
                             </div>
+                            ` : ''}
                             ${parseFloat(order.remaining_amount || 0) > 0 &&
                             (order.quotation_status || 'sales').toLowerCase() === 'sales' ? `
                                                                     <div class="mobile-detail-row">
@@ -1998,9 +2018,11 @@
             let actionBtns = '';
 
             // History icon button
-            actionBtns += `<button class="btn-icon-mobile btn-history open-history" data-id="${order.id}" title="Payment History">
-                <i class="fas fa-history"></i>
-            </button>`;
+            if (currentEntryType !== 'material') {
+                actionBtns += `<button class="btn-icon-mobile btn-history open-history" data-id="${order.id}" title="Payment History">
+                    <i class="fas fa-history"></i>
+                </button>`;
+            }
 
             // View icon button
             @if (app('hasPermission')(2, 'view'))
@@ -2039,6 +2061,7 @@
             // Payment icon button if there's remaining amount
 
             if (
+                currentEntryType !== 'material' &&
                 (order.quotation_status || 'sales').toLowerCase() === 'sales'
             ) {
                 actionBtns += `<a href="javascript:void(0);" class="btn-icon-mobile btn-payment make-payment-btn"
@@ -2103,10 +2126,12 @@
                     <span class="order-detail-label-simple">Total:</span>
                     <span class="order-detail-value-simple" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
                 </div>
+                ${currentEntryType !== 'package' ? `
                 <div class="order-detail-row-simple">
                     <span class="order-detail-label-simple">Staff:</span>
                     <span class="order-detail-value-simple">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
                 </div>
+                ` : ''}
                 ${parseFloat(order.remaining_amount || 0) > 0 &&
 (order.quotation_status || 'sales').toLowerCase() === 'sales' ? `
                                                         <div class="order-detail-row-simple">
@@ -2213,6 +2238,7 @@
         }
 
         const salesCalendarYears = @json($years ?? []);
+        const currentEntryType = @json($currentEntryType);
 
         function buildFinancialYearOptions(yearValues) {
             const fyStartYears = new Set();
@@ -3243,6 +3269,7 @@ $('#paymentHistoryList').html(historyHtml);
                         page: currentPage,
                         per_page: perPage,
                         search: searchQuery,
+                        entry_type: currentEntryType,
                         month: selectedMonth,
                         year: selectedYear,
                         date: selectedDate,
@@ -3299,7 +3326,7 @@ $('#paymentHistoryList').html(historyHtml);
                                 let actionBtns = ``;
 
                                 // if (status === 'sales') {
-                                if (parseFloat(order.remaining_amount || 0) > 0 && status ===
+                                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status ===
                                     'sales') {
                                     actionBtns += `<a href="javascript:void(0);" class="me-3 make-payment-btn" data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                                         data-id="${order.id}" data-amount="${order.remaining_amount}" data-method="${order.payment_method || ''}"
@@ -3313,9 +3340,11 @@ $('#paymentHistoryList').html(historyHtml);
                                     </a>`;
 
                                 }
-                                actionBtns += `<button class="btn open-history" data-id="${order.id}" title="Payment History">
-                                                <i class="fas fa-history" style="font-size: 16px;"></i>
-                                            </button>`;
+                                if (currentEntryType !== 'material') {
+                                    actionBtns += `<button class="btn open-history" data-id="${order.id}" title="Payment History">
+                                                    <i class="fas fa-history" style="font-size: 16px;"></i>
+                                                </button>`;
+                                }
                                 if ((order.quotation_status || '').toLowerCase() ===
                                     'quotation') {
                                     actionBtns += `<a class="btn btn-sm btn-success me-2 convert-to-sales" href="javascript:void(0);" data-id="${order.id}" title="Convert to Sales">
@@ -3387,8 +3416,6 @@ $('#paymentHistoryList').html(historyHtml);
                                 </button>`,
                                     order.created_date,
                                     order.user?.name || '',
-                                    getStatusBadge(order.quotation_status || 'sales',
-                                        'quotation'),
                                     getStatusBadge(order.payment_status, 'payment',
                                         order
                                         .extra_paid || 0),
@@ -3874,7 +3901,7 @@ $('#paymentHistoryList').html(historyHtml);
                 let actionBtns = ``;
 
                 // if (status === 'sales') {
-                if (parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
+                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
                     actionBtns += `<a href="javascript:void(0);" class="me-3 make-payment-btn" data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                                         data-id="${order.id}" data-amount="${order.remaining_amount}" data-method="${order.payment_method || ''}"
                                         data-emi-months="${order.remaining_emi_months}" data-emi-duration="${order.emi_duration || 0}"
@@ -3887,9 +3914,11 @@ $('#paymentHistoryList').html(historyHtml);
                                     </a>`;
 
                 }
-                actionBtns += `<button class="btn open-history" data-id="${order.id}" title="Payment History">
-                                                <i class="fas fa-history" style="font-size: 16px;"></i>
-                                            </button>`;
+                if (currentEntryType !== 'material') {
+                    actionBtns += `<button class="btn open-history" data-id="${order.id}" title="Payment History">
+                                                    <i class="fas fa-history" style="font-size: 16px;"></i>
+                                                </button>`;
+                }
                 if ((order.quotation_status || '').toLowerCase() === 'quotation') {
                     actionBtns += `<a class="btn btn-sm btn-success me-2 convert-to-sales" href="javascript:void(0);" data-id="${order.id}" title="Convert to Sales">
                         Convert to Sales
@@ -3956,7 +3985,6 @@ $('#paymentHistoryList').html(historyHtml);
                     </button>`,
                     order.created_date || 'N/A',
                     order.user?.name || 'N/A',
-                    getStatusBadge(order.quotation_status || 'sales', 'quotation'),
                     getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
                     renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
@@ -4056,7 +4084,7 @@ $('#paymentHistoryList').html(historyHtml);
                 let actionBtns = ``;
 
                 // if (status === 'sales') {
-                if (parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
+                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
                     actionBtns += `<a href="javascript:void(0);" class="me-3 make-payment-btn" data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                                         data-id="${order.id}" data-amount="${order.remaining_amount}" data-method="${order.payment_method || ''}"
                                         data-emi-months="${order.remaining_emi_months}" data-emi-duration="${order.emi_duration || 0}"
@@ -4069,9 +4097,11 @@ $('#paymentHistoryList').html(historyHtml);
                                     </a>`;
 
                 }
-                actionBtns += `<button class="btn open-history" data-id="${order.id}" title="Payment History">
-                                                <i class="fas fa-history" style="font-size: 16px;"></i>
-                                            </button>`;
+                if (currentEntryType !== 'material') {
+                    actionBtns += `<button class="btn open-history" data-id="${order.id}" title="Payment History">
+                                                    <i class="fas fa-history" style="font-size: 16px;"></i>
+                                                </button>`;
+                }
                 if ((order.quotation_status || '').toLowerCase() === 'quotation') {
                     actionBtns += `<a class="btn btn-sm btn-success me-2 convert-to-sales" href="javascript:void(0);" data-id="${order.id}" title="Convert to Sales">
                         Convert to Sales
@@ -4139,7 +4169,6 @@ $('#paymentHistoryList').html(historyHtml);
                     // formattedDate,
                     order.created_date || 'N/A',
                     order.user?.name || 'N/A',
-                    getStatusBadge(order.quotation_status || 'sales', 'quotation'),
                     getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
                     renderApprovedStatusSelect(order),
                     renderStaffSelect(order),

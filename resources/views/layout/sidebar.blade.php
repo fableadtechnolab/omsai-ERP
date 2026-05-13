@@ -86,15 +86,31 @@
                                 alt="img"><span> Material Out</span> <span class="menu-arrow"></span></a>
                         <ul>
                             @if (app('hasPermission')(2, 'view'))
-                                <li><a href="{{ route('sales.list') }}">All Material Out</a></li>
+                                <li><a href="{{ route('sales.list', ['entry_type' => 'material']) }}">All Material Out</a></li>
                             @endif
                             @if (app('hasPermission')(2, 'add'))
-                                <li><a href="{{ route('sales.add', ['new_bill' => 1]) }}">New Material Out</a></li>
+                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'material']) }}">New Material Out</a></li>
                             @endif
                         </ul>
                     </li>
                 @endif
-                
+
+                @if (app('hasPermission')(2, 'view') || app('hasPermission')(2, 'add'))
+                    <li class="submenu">
+                        <a href="javascript:void(0);"><img
+                                src="{{ env('ImagePath') . '/admin/assets/img/icons/sales1.svg' }}"
+                                alt="img"><span> Bill</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                            @if (app('hasPermission')(2, 'view'))
+                                <li><a href="{{ route('sales.list', ['entry_type' => 'package']) }}">All Bills</a></li>
+                            @endif
+                            @if (app('hasPermission')(2, 'add'))
+                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}">New Bill</a></li>
+                            @endif
+                        </ul>
+                    </li>
+                @endif
+
                 {{-- Purchases --}}
                 @if (app('hasPermission')(3, 'view') || app('hasPermission')(3, 'add'))
                     <li class="submenu">
@@ -175,6 +191,7 @@
 
                 {{-- Invoices --}}
                 <!-- @if (app('hasPermission')(4, 'view') || app('hasPermission')(4, 'add'))
+                {{-- @if (app('hasPermission')(4, 'view') || app('hasPermission')(4, 'add'))
                     <li class="submenu">
                         <a href="javascript:void(0);">
                             <i class="fa fa-clipboard"></i>
@@ -189,6 +206,7 @@
                         </ul>
                     </li>
                 @endif -->
+                @endif --}}
                 {{-- Expenses --}}
                 @if (app('hasPermission')(5, 'view') || app('hasPermission')(5, 'add'))
                     <li class="submenu">

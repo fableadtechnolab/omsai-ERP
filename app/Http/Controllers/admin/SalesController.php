@@ -25,6 +25,9 @@ class SalesController extends Controller
     {
         $user = auth()->user();
         $subAdminId = session('selectedSubAdminId');
+        $entryType = in_array($request->query('entry_type'), ['material', 'package'], true)
+            ? $request->query('entry_type')
+            : 'material';
 
         // 🔹 Decide branch_id based on role
         if ($user->role === 'staff' && $user->branch_id) {
@@ -54,7 +57,7 @@ class SalesController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('sales/saleslist', compact('years', 'banks', 'financialYearEnabled', 'staffs'));
+        return view('sales/saleslist', compact('years', 'banks', 'financialYearEnabled', 'staffs', 'entryType'));
     }
 
     public function add_sales(Request $request)
