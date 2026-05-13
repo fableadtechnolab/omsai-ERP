@@ -218,6 +218,20 @@
             padding: 15px;
         }
 
+        .mobile-order-primary {
+            display: block;
+            font-weight: 500;
+        }
+
+        .mobile-order-customer {
+            display: block;
+            margin-top: 4px;
+            font-size: 13px;
+            color: #595b5d;
+            white-space: normal;
+            word-break: break-word;
+        }
+
         .mobile-order-details-cell {
             text-align: center;
             width: 30%;
@@ -686,7 +700,7 @@
                 // Header row — matches Sales List mobile header pattern
                 const headerHtml = `
                     <div class="mobile-order-header-row">
-                        <div class="mobile-order-header-cell">Order Number</div>
+                        <div class="mobile-order-header-cell">Material Out Number</div>
                         <div class="mobile-order-header-cell">Details</div>
                     </div>
                 `;
@@ -703,10 +717,11 @@
                     const cardHtml = `
                         <div class="mobile-order-item" data-return-id="${item.id}">
 
-                            <!-- Always visible: Order Number + toggle button -->
+                            <!-- Always visible: Material Out Number + toggle button -->
                             <div class="mobile-order-row">
                                 <div class="mobile-order-cell mobile-order-number" style="color:black;">
-                                    ${orderLink}
+                                    <span class="mobile-order-primary">${orderLink}</span>
+                                    <span class="mobile-order-customer">${escapeHtml(item.customer) || '-'}</span>
                                 </div>
                                 <div class="mobile-order-cell mobile-order-details-cell">
                                     <button class="mobile-toggle-btn"

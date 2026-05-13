@@ -403,13 +403,15 @@
                             @if($selectedCustomerId > 0)
                                 @forelse ($paymentTransactions as $payment)
                                     <tr>
-                                          <td>{{ $payment->order->bill_no ?? $payment->order->order_number ?? $payment->purchaseInvoice->bill_no ?? $payment->purchaseInvoice->invoice_number ?? 'N/A' }}</td>
-
                                         <td>
                                             <div>
-                                                {{ $payment->payment_date ? \Carbon\Carbon::parse($payment->payment_date)->format('d-M-Y') : '-' }}
+                                                {{ $payment->order->bill_no ?? $payment->order->order_number ?? $payment->purchaseInvoice->bill_no ?? $payment->purchaseInvoice->invoice_number ?? 'N/A' }}
                                                 <div class="collapse mt-2 d-lg-none" id="history-details-{{ $loop->index }}">
                                                     <div class="collapse-details">
+                                                        <div class="detail-item">
+                                                            <span class="detail-label">Date:</span>
+                                                            <span class="detail-value">{{ $payment->payment_date ? \Carbon\Carbon::parse($payment->payment_date)->format('d-M-Y') : '-' }}</span>
+                                                        </div>
                                                         <div class="detail-item">
                                                             <span class="detail-label">Customer/Vendor:</span>
                                                             <span class="detail-value">{{ $payment->order->user->name ?? $payment->purchaseInvoice->vendor->name ?? 'N/A' }}</span>
@@ -450,6 +452,7 @@
                                                 </div>
                                             </div>
                                         </td>
+                                        <td>{{ $payment->payment_date ? \Carbon\Carbon::parse($payment->payment_date)->format('d-M-Y') : '-' }}</td>
                                         <td>{{ $payment->order->user->name ?? $payment->purchaseInvoice->vendor->name ?? 'N/A' }}</td>
                                          <td class="text-capitalize">{{ $payment->payment_method }}</td>
                                         <td class="text-capitalize">{{ $payment->payment_type }}</td>
@@ -1020,12 +1023,15 @@
 
                     return `
                         <tr>
-                             <td>${transactionTypeSelect.value === 'payment' ? (transaction.bill_no || transaction.invoice_number || transaction.order_number || 'N/A') : (transaction.order_number || transaction.invoice_number || transaction.bill_no || 'N/A')}</td>
                              <td>
                                  <div>
-                                     ${formattedDate}
+                                     ${transactionTypeSelect.value === 'payment' ? (transaction.bill_no || transaction.invoice_number || transaction.order_number || 'N/A') : (transaction.order_number || transaction.invoice_number || transaction.bill_no || 'N/A')}
                                      <div class="collapse mt-2 d-lg-none" id="history-details-${index}">
                                          <div class="collapse-details">
+                                             <div class="detail-item">
+                                                 <span class="detail-label">Date:</span>
+                                                 <span class="detail-value">${formattedDate}</span>
+                                             </div>
                                              <div class="detail-item">
                                                  <span class="detail-label">Customer/Vendor:</span>
                                                  <span class="detail-value">${transaction.customer_name || 'N/A'}</span>
@@ -1066,6 +1072,7 @@
                                      </div>
                                  </div>
                              </td>
+                             <td>${formattedDate}</td>
                              <td>${transaction.customer_name || 'N/A'}</td>
                              <td class="text-capitalize">${transaction.payment_method}</td>
                              <td class="text-capitalize">${transaction.payment_type}</td>

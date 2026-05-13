@@ -95,7 +95,7 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-6 col-sm-6 col-12">
+                        <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label>Package Image</label>
                                 <div class="image-upload">
@@ -103,7 +103,7 @@
                                     <div class="image-uploads">
                                         <img src="{{ env('ImagePath') . '/admin/assets/img/icons/upload.svg' }}"
                                             alt="img">
-                                        <h4>Drag and drop a file to upload</h4>
+                                        <h4 style="font-size: 13px;">Drag and drop a file to upload</h4>
                                     </div>
                                 </div>
                                 <div class="image-preview" style="margin-top: 10px;"></div>

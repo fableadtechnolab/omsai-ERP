@@ -697,14 +697,7 @@
                         </div>
 
                         <!-- Total (only for admin/sub-admin) -->
-                        <div class="col-md-2 col-6 filter-col-total">
-                            @if (in_array(auth()->user()->role, ['admin', 'sub-admin']))
-                                <div class="mb-1"
-                                    style="color: #1b2850;border: 1px solid #0d1b3e;border-radius: 5px;padding: 4px;font-size: 14px;font-weight: bold;width:100%; height: 35px; display: flex; align-items: center;">
-                                    Total: <span style="color: #ff9f43" id="filtered-total">₹0.00</span>
-                                </div>
-                            @endif
-                        </div>
+                        
 
                         <!-- Filter by Month -->
                         <div class="col-md-2 col-6 filter-col-month">
@@ -745,6 +738,15 @@
                                 <input type="text" id="filter-date" placeholder="Date"
                                     class="datetimepicker form-control form-control-sm w-100" style="height: 35px;">
                             </div>
+                        </div>
+
+                        <div class="col-md-2 col-6 filter-col-total">
+                            @if (in_array(auth()->user()->role, ['admin', 'sub-admin']))
+                                <div class="mb-1"
+                                    style="color: #1b2850;border: 1px solid #bec8df;border-radius: 5px;padding: 4px;font-size: 14px;font-weight: bold;width:100%; display: flex; align-items: center;">
+                                    Total: <span style="color: #ff9f43" id="filtered-total">₹0.00</span>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

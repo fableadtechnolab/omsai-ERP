@@ -208,6 +208,20 @@
             padding: 15px;
         }
 
+        .mobile-order-primary {
+            display: block;
+            font-weight: 500;
+        }
+
+        .mobile-order-vendor {
+            display: block;
+            margin-top: 4px;
+            font-size: 13px;
+            color: #595b5d;
+            white-space: normal;
+            word-break: break-word;
+        }
+
         .mobile-order-details-cell {
             text-align: center;
             width: 30%;
@@ -686,7 +700,10 @@
                             <!-- Always visible: Bill No + toggle button -->
                             <div class="mobile-order-row">
                                 <div class="mobile-order-cell mobile-order-number">
-                                    <a href="/print-purchase/${item.purchase_id}">${escapeHtml(item.bill_no) || '-'}</a>
+                                    <span class="mobile-order-primary">
+                                        <a href="/print-purchase/${item.purchase_id}">${escapeHtml(item.bill_no) || '-'}</a>
+                                    </span>
+                                    <span class="mobile-order-vendor">${escapeHtml(item.supplier) || '-'}</span>
                                 </div>
                                 <div class="mobile-order-cell mobile-order-details-cell">
                                     <button class="mobile-toggle-btn"

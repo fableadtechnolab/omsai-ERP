@@ -558,6 +558,24 @@
             background: #ea5455;
             color: #fff;
         }
+        @media (max-width: 1199px) {
+
+    .product-toolbar-filters .form-group,
+    .product-toolbar-filters .category-width {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 0 0 100% !important;
+    }
+
+    /* Select2 full width */
+    .product-toolbar-filters .select2-container {
+        width: 100% !important;
+    }
+
+    .product-toolbar-filters .select2-selection {
+        width: 100% !important;
+    }
+}
     </style>
     @if (session('error'))
         <div class="alert alert-danger" id="error-message">
@@ -745,7 +763,9 @@
             const selectedSubAdminId = localStorage.getItem('selectedSubAdminId');
 
             // Initialize Select2 for custom class
-            $('.select-filter').select2();
+            $('.select-filter').select2({
+                width: '100%'
+            });
 
             // Define the function FIRST
             function fetchProducts(page = 1) {
