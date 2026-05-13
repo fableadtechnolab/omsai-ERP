@@ -126,6 +126,7 @@ class AuthController extends Controller
             )
 
             ->join('order_items', 'order_items.id', '=', 'oi.id')
+            ->leftJoin('users as u', 'orders.user_id', '=', 'u.id')
 
             ->join('products', function ($join) {
                 $join->on('order_items.product_id', '=', 'products.id')
@@ -140,6 +141,7 @@ class AuthController extends Controller
                 'orders.created_at as order_date',
                 'orders.total_amount',
                 'orders.payment_method',
+                'u.name as customer_name',
 
                 'products.id as product_id',
                 'products.name as product_name',
@@ -170,6 +172,7 @@ class AuthController extends Controller
             )
 
             ->join('purchases as pur', 'pur.id', '=', 'p.id')
+            ->leftJoin('users as u', 'pi.vendor_id', '=', 'u.id')
 
             ->leftJoin('products as pr', function ($join) {
                 $join->on('pr.id', '=', 'pur.item')
@@ -184,6 +187,7 @@ class AuthController extends Controller
                 'pi.bill_no',
                 'pi.grand_total',
                 'pi.created_at as purchase_date',
+                'u.name as vendor_name',
 
                 'pr.id as product_id',
                 'pr.name as product_name',

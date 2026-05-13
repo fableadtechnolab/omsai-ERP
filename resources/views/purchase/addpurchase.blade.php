@@ -389,7 +389,7 @@
                     </div>
                 </div>
                  <div class="purchase-product-row-actions mb-2">
-                        <button type="button" class="btn btn-sm manage_btn add-product-btn">Add Product</button>
+                        <button type="button" class="btn btn-sm manage_btn add-product-btn">Add Material</button>
                     </div>
 
                 {{-- <div class="mt-2"> --}}
@@ -772,7 +772,7 @@
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addProductModalLabel">Add New Product</h5>
+                    <h5 class="modal-title" id="addProductModalLabel">Add New Material</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">x</button>
                 </div>
                 <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
@@ -886,10 +886,10 @@
                                 <span class="text-danger" id="product_modal_description_error"></span>
                             </div>
                             <div class="form-group">
-                                <label>Product Image</label>
+                                <label>Material Image</label>
                                 <div class="product-modal-upload">
                                     <input type="file" id="product_modal_images" multiple accept="image/*">
-                                    <small class="product-modal-help">Select one or more product images.</small>
+                                    <small class="product-modal-help">Select one or more material images.</small>
                                 </div>
                                 <span class="text-danger" id="product_modal_images_error"></span>
                             </div>
@@ -898,7 +898,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-submit" id="saveProductBtn">Save Product</button>
+                    <button type="button" class="btn btn-submit" id="saveProductBtn">Save Material</button>
                 </div>
             </div>
         </div>
@@ -1405,7 +1405,7 @@
                     } else {
                         Swal.fire({
                             title: 'Error',
-                            text: (xhr.responseJSON && xhr.responseJSON.message) || 'Unable to add product',
+                            text: (xhr.responseJSON && xhr.responseJSON.message) || 'Unable to add Material',
                             icon: 'error',
                             confirmButtonText: 'OK',
                             customClass: {

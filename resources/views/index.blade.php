@@ -187,6 +187,16 @@
     .mobile-product-info .product-name {
         text-align: right;
     }
+
+    .material-mobile-details-row {
+        display: none;
+    }
+
+    .material-mobile-details-cell {
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
     </style> --}}
     <style>
     .color_box {
@@ -389,8 +399,13 @@
         .dataview table tbody td:nth-child(2) {
             display: table-cell !important;
             text-align: center;
-            vertical-align: middle;
+            vertical-align: top;
             width: 50px;
+        }
+
+        .dataview table tbody td.details-column,
+        .dataview table tbody td:nth-child(2) {
+            padding-top: 10px !important;
         }
 
         .dataview .toggle-details i {
@@ -411,6 +426,33 @@
             margin-left: 8px !important;
             font-size: 14px !important;
             word-break: break-word !important;
+        }
+
+        .dataview .mobile-party-name {
+            display: block !important;
+            margin-left: 8px !important;
+            margin-top: 2px !important;
+            font-size: 12px !important;
+            line-height: 1.35 !important;
+            color: #6c757d !important;
+            word-break: break-word !important;
+        }
+
+        .material-mobile-details-row {
+            display: table-row;
+        }
+
+        .dataview table tbody tr.material-mobile-details-row td:first-child {
+            display: table-cell !important;
+            max-width: none !important;
+        }
+
+        .material-mobile-details-row .mobile-details-collapse {
+            margin: 0;
+        }
+
+        .latest-material-out-card {
+            margin-bottom: 16px !important;
         }
     }
 
@@ -528,6 +570,43 @@
 
     .mobile-product-info .product-name {
         text-align: right;
+    }
+
+    .material-mobile-details-cell {
+        background: #f8f9fc;
+        padding: 0 !important;
+    }
+
+    .material-mobile-details {
+        padding: 12px 15px;
+    }
+
+    .material-mobile-details.mobile-details-collapse {
+        border: 0;
+        border-radius: 0;
+        margin: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .material-mobile-details .mobile-details-row {
+        margin-bottom: 0;
+        padding: 6px 0;
+        border-bottom: 1px dashed #d9dfeb;
+        gap: 12px;
+    }
+
+    .material-mobile-details .mobile-details-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .material-mobile-details .mobile-details-label {
+        color: #2e3f51;
+    }
+
+    .material-mobile-details .mobile-details-value {
+        color: #4c5a67;
     }
 
     /* Style for chart select2 dropdowns */
@@ -667,6 +746,77 @@
         background: #f8f9fc;
     }
 
+    .package-mobile-toggle-column,
+    .package-mobile-details-row {
+        display: none;
+    }
+
+    .package-mobile-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border: none;
+        border-radius: 50%;
+        background: #ff9f43;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 0;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+        transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .package-mobile-toggle-btn::before {
+        content: "+";
+    }
+
+    .package-mobile-toggle-btn:hover {
+        transform: scale(1.05);
+    }
+
+    .package-mobile-toggle-btn[aria-expanded="true"]::before {
+        content: "-";
+    }
+
+    .package-mobile-toggle-btn[aria-expanded="true"] {
+        background: #ff0000;
+    }
+
+    .package-mobile-details-cell {
+        background: #f8f9fc;
+        padding: 0 !important;
+    }
+
+    .package-mobile-details {
+        padding: 12px 15px;
+    }
+
+    .package-mobile-detail-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px dashed #d9dfeb;
+    }
+
+    .package-mobile-detail-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .package-mobile-detail-label {
+        font-weight: 600;
+        color: #2e3f51;
+    }
+
+    .package-mobile-detail-value {
+        text-align: right;
+        color: #4c5a67;
+    }
+
     .status-badge {
         padding: 4px 8px;
         border-radius: 12px;
@@ -719,8 +869,61 @@
         white-space: nowrap;
         width: 110px;
     }
+
+    /* Tablet: keep package tables readable on common 1024px layouts */
+    @media screen and (min-width: 768px) and (max-width: 1199.98px) {
+        .package-tables-section .col-lg-6 {
+            flex: 0 0 100%;
+            max-width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .package-table-header {
+            padding: 14px 16px;
+        }
+
+        .package-table-title {
+            font-size: 15px;
+        }
+
+        .package-table {
+            table-layout: auto;
+        }
+
+        .package-table th,
+        .package-table td {
+            white-space: nowrap;
+            padding-left: 10px;
+            padding-right: 10px;
+            font-size: 12px;
+        }
+
+        .package-name-cell,
+        .customer-name-cell {
+            min-width: 140px;
+            white-space: normal !important;
+        }
+
+        .package-table td:nth-child(3),
+        .package-table th:nth-child(3),
+        .package-table td:nth-child(4),
+        .package-table th:nth-child(4),
+        .package-table td:nth-child(5) {
+            min-width: 95px;
+        }
+
+        .package-table th:nth-child(5),
+        .package-table td:nth-child(5) {
+            min-width: 78px;
+        }
+    }
+
     /* Mobile responsive for package tables */
     @media screen and (max-width: 767px) {
+        .package-table {
+            table-layout: auto;
+        }
+
         .package-tables-section .row {
             margin-left: -5px !important;
             margin-right: -5px !important;
@@ -756,6 +959,7 @@
             height: 28px;
         }
 
+        .package-tables-section .col-lg-6,
         .package-tables-section .col-md-6 {
             padding-left: 5px !important;
             padding-right: 5px !important;
@@ -773,6 +977,8 @@
         .package-table thead th {
             font-size: 12px;
             padding: 8px 10px;
+            white-space: normal;
+            line-height: 1.35;
         }
 
         .package-table tbody td {
@@ -780,9 +986,48 @@
             padding: 8px 10px;
         }
 
+        .package-table thead th:nth-child(3),
+        .package-table thead th:nth-child(4),
+        .package-table thead th:nth-child(5),
+        .package-table tbody tr:not(.package-mobile-details-row) td:nth-child(3),
+        .package-table tbody tr:not(.package-mobile-details-row) td:nth-child(4),
+        .package-table tbody tr:not(.package-mobile-details-row) td:nth-child(5) {
+            display: none;
+        }
+
+        .package-mobile-toggle-column,
+        .package-mobile-details-row {
+            display: table-cell;
+        }
+
+        .package-mobile-details-row {
+            display: table-row;
+        }
+
+        .package-mobile-toggle-column {
+            width: 52px;
+            text-align: center;
+        }
+
+        .package-table tbody tr:not(.package-mobile-details-row) td.package-mobile-toggle-column {
+            text-align: center;
+            vertical-align: middle;
+        }
+
         .package-name-cell,
         .customer-name-cell {
-            max-width: 120px;
+            width: 40%;
+            max-width: none;
+            min-width: 0;
+            white-space: normal !important;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
+        }
+
+        .package-table thead th:nth-child(1),
+        .package-table thead th:nth-child(2) {
+            width: 40%;
         }
     }
 </style>
@@ -1050,7 +1295,7 @@
             @endif
             <div class="row">
                 @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin', 'staff']))
-                    <div class="col-md-6">
+                    <div class="col-lg-6">
                         <div class="package-table-card">
                             <div class="package-table-header">
                                 <h4 class="package-table-title">Active Packages</h4>
@@ -1066,6 +1311,7 @@
                                                 <th>Start Date</th>
                                                 <th>End Date</th>
                                                 <th>Status</th>
+                                                <th class="package-mobile-toggle-column"></th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1078,10 +1324,40 @@
                                                     <td>
                                                         <span class="status-badge status-active">Active</span>
                                                     </td>
+                                                    <td class="package-mobile-toggle-column">
+                                                        <button class="package-mobile-toggle-btn" type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#active-package-{{ $loop->index }}"
+                                                            aria-expanded="false"
+                                                            aria-controls="active-package-{{ $loop->index }}">
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr class="package-mobile-details-row">
+                                                    <td colspan="6" class="package-mobile-details-cell">
+                                                        <div class="collapse" id="active-package-{{ $loop->index }}">
+                                                            <div class="package-mobile-details">
+                                                                <div class="package-mobile-detail-item">
+                                                                    <span class="package-mobile-detail-label">Start Date</span>
+                                                                    <span class="package-mobile-detail-value">{{ \Carbon\Carbon::parse($package->start_date)->format('d M Y') }}</span>
+                                                                </div>
+                                                                <div class="package-mobile-detail-item">
+                                                                    <span class="package-mobile-detail-label">End Date</span>
+                                                                    <span class="package-mobile-detail-value">{{ \Carbon\Carbon::parse($package->end_date)->format('d M Y') }}</span>
+                                                                </div>
+                                                                <div class="package-mobile-detail-item">
+                                                                    <span class="package-mobile-detail-label">Status</span>
+                                                                    <span class="package-mobile-detail-value">
+                                                                        <span class="status-badge status-active">Active</span>
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="5" class="text-center text-muted">No active packages found</td>
+                                                    <td colspan="6" class="text-center text-muted">No active packages found</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -1093,7 +1369,7 @@
                 @endif
 
                 @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin', 'staff']))
-                    <div class="col-md-6">
+                    <div class="col-lg-6">
                         <div class="package-table-card">
                             <div class="package-table-header">
                                 <h4 class="package-table-title">Expired Packages</h4>
@@ -1109,6 +1385,7 @@
                                                 <th>Start Date</th>
                                                 <th>End Date</th>
                                                 <th>Status</th>
+                                                <th class="package-mobile-toggle-column"></th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1121,10 +1398,40 @@
                                                     <td>
                                                         <span class="status-badge status-expired">Expired</span>
                                                     </td>
+                                                    <td class="package-mobile-toggle-column">
+                                                        <button class="package-mobile-toggle-btn" type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#expired-package-{{ $loop->index }}"
+                                                            aria-expanded="false"
+                                                            aria-controls="expired-package-{{ $loop->index }}">
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr class="package-mobile-details-row">
+                                                    <td colspan="6" class="package-mobile-details-cell">
+                                                        <div class="collapse" id="expired-package-{{ $loop->index }}">
+                                                            <div class="package-mobile-details">
+                                                                <div class="package-mobile-detail-item">
+                                                                    <span class="package-mobile-detail-label">Start Date</span>
+                                                                    <span class="package-mobile-detail-value">{{ \Carbon\Carbon::parse($package->start_date)->format('d M Y') }}</span>
+                                                                </div>
+                                                                <div class="package-mobile-detail-item">
+                                                                    <span class="package-mobile-detail-label">End Date</span>
+                                                                    <span class="package-mobile-detail-value">{{ \Carbon\Carbon::parse($package->end_date)->format('d M Y') }}</span>
+                                                                </div>
+                                                                <div class="package-mobile-detail-item">
+                                                                    <span class="package-mobile-detail-label">Status</span>
+                                                                    <span class="package-mobile-detail-value">
+                                                                        <span class="status-badge status-expired">Expired</span>
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="5" class="text-center text-muted">No expired packages found</td>
+                                                    <td colspan="6" class="text-center text-muted">No expired packages found</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -1184,7 +1491,7 @@
             @endif
 
             @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
-                <div class="col-md-6">
+                <div class="col-md-6 latest-material-out-card">
                     <div class="card mb-0">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -1204,6 +1511,12 @@
                                     </thead>
                                     <tbody>
                                         @forelse ($latestSales as $index => $item)
+                                            @php
+                                                $images = json_decode($item->images, true);
+                                                $imagePath = !empty($images) && isset($images[0])
+                                                    ? env('ImagePath') . 'storage/' . $images[0]
+                                                    : env('ImagePath') . '/admin/assets/img/product/noimage.png';
+                                            @endphp
                                             <tr>
                                                 <td>
                                                     <div>
@@ -1214,50 +1527,9 @@
                                                                     class="order-id">{{ $item->order_number ?? 'N/A' }}</span>
                                                             </a>
                                                         </div>
-
-                                                        <!-- Collapsible Details for Mobile -->
-                                                        <div class="collapse mobile-details-collapse d-md-none"
-                                                            id="sales-details-{{ $item->order_id ?? $index }}">
-                                                            <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Material:</span>
-                                                                <span class="mobile-details-value">
-                                                                    @php
-                                                                        $images = json_decode($item->images, true);
-                                                                        $imagePath =
-                                                                            !empty($images) && isset($images[0])
-                                                                                ? env('ImagePath') .
-                                                                                    'storage/' .
-                                                                                    $images[0]
-                                                                                : env('ImagePath') .
-                                                                                    '/admin/assets/img/product/noimage.png';
-                                                                    @endphp
-                                                                    <div class="mobile-product-info">
-                                                                        <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
-                                                                        <img src="{{ asset($imagePath) }}" alt="Product"
-                                                                            style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px;">
-                                                                    </div>
-                                                                </span>
-                                                            </div>
-                                                            <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Grand Total:</span>
-                                                                <span class="mobile-details-value">
-                                                                    @if ($currencyPosition === 'left')
-                                                                        {{ $currencySymbol }}
-                                                                    @endif
-                                                                    {{ number_format($item->total_amount ?? 0, 2) }}
-                                                                    @if ($currencyPosition === 'right')
-                                                                        {{ $currencySymbol }}
-                                                                    @endif
-                                                                </span>
-                                                            </div>
-                                                            <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Material Out Date:</span>
-                                                                <span class="mobile-details-value">
-                                                                    {{ Carbon::parse($item->order_date)->format('d F Y ') }}
-                                                                </span>
-                                                            </div>
-
-                                                        </div>
+                                                        <span class="mobile-party-name d-md-none">
+                                                            {{ $item->customer_name ?? 'N/A' }}
+                                                        </span>
                                                     </div>
                                                 </td>
 
@@ -1291,6 +1563,41 @@
 
                                                 <td class="d-none d-md-table-cell">
                                                     {{ Carbon::parse($item->order_date)->format('d F Y h') }}
+                                                </td>
+                                            </tr>
+                                            <tr class="material-mobile-details-row">
+                                                <td colspan="5" class="material-mobile-details-cell">
+                                                    <div class="collapse mobile-details-collapse material-mobile-details d-md-none"
+                                                        id="sales-details-{{ $item->order_id ?? $index }}">
+                                                        <div class="mobile-details-row">
+                                                            <span class="mobile-details-label">Material:</span>
+                                                            <div class="mobile-details-value">
+                                                                <div class="mobile-product-info">
+                                                                    <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
+                                                                    <img src="{{ asset($imagePath) }}" alt="Product"
+                                                                        style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px;">
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mobile-details-row">
+                                                            <span class="mobile-details-label">Grand Total:</span>
+                                                            <span class="mobile-details-value">
+                                                                @if ($currencyPosition === 'left')
+                                                                    {{ $currencySymbol }}
+                                                                @endif
+                                                                {{ number_format($item->total_amount ?? 0, 2) }}
+                                                                @if ($currencyPosition === 'right')
+                                                                    {{ $currencySymbol }}
+                                                                @endif
+                                                            </span>
+                                                        </div>
+                                                        <div class="mobile-details-row">
+                                                            <span class="mobile-details-label">Material Out Date:</span>
+                                                            <span class="mobile-details-value">
+                                                                {{ Carbon::parse($item->order_date)->format('d F Y ') }}
+                                                            </span>
+                                                        </div>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @empty
@@ -1329,6 +1636,12 @@
                                     </thead>
                                     <tbody>
                                         @forelse ($latestPurchases as $index => $item)
+                                            @php
+                                                $images = json_decode($item->images, true);
+                                                $imagePath = !empty($images[0])
+                                                    ? env('ImagePath') . 'storage/' . $images[0]
+                                                    : env('ImagePath') . 'admin/assets/img/product/noimage.png';
+                                            @endphp
                                             <tr>
                                                 <td>
                                                     <div>
@@ -1339,47 +1652,9 @@
                                                                     class="order-id">{{ $item->bill_no ?? 'N/A' }}</span>
                                                             </a>
                                                         </div>
-
-                                                        <!-- Collapsible Details for Mobile -->
-                                                        <div class="collapse mobile-details-collapse d-md-none"
-                                                            id="purchase-details-{{ $item->invoice_id ?? $index }}">
-                                                            <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Material:</span>
-                                                                <span class="mobile-details-value">
-                                                                    @php
-                                                                        $images = json_decode($item->images, true);
-                                                                        $imagePath = !empty($images[0])
-                                                                            ? env('ImagePath') . 'storage/' . $images[0]
-                                                                            : env('ImagePath') .
-                                                                                'admin/assets/img/product/noimage.png';
-                                                                    @endphp
-                                                                    <div class="mobile-product-info">
-                                                                        <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
-                                                                        <img src="{{ asset($imagePath) }}" alt="Product"
-                                                                            style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px;">
-                                                                    </div>
-                                                                </span>
-                                                            </div>
-                                                            <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Grand Total:</span>
-                                                                <span class="mobile-details-value">
-                                                                    @if ($currencyPosition === 'left')
-                                                                        {{ $currencySymbol }}
-                                                                    @endif
-                                                                    {{ number_format($item->grand_total ?? 0, 2) }}
-                                                                    @if ($currencyPosition === 'right')
-                                                                        {{ $currencySymbol }}
-                                                                    @endif
-                                                                </span>
-                                                            </div>
-                                                            <div class="mobile-details-row">
-                                                                <span class="mobile-details-label">Material In Date:</span>
-                                                                <span class="mobile-details-value">
-                                                                    {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y') }}
-                                                                </span>
-                                                            </div>
-
-                                                        </div>
+                                                        <span class="mobile-party-name d-md-none">
+                                                            {{ $item->vendor_name ?? 'N/A' }}
+                                                        </span>
                                                     </div>
                                                 </td>
 
@@ -1413,6 +1688,41 @@
 
                                                 <td class="d-none d-md-table-cell">
                                                     {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y h') }}
+                                                </td>
+                                            </tr>
+                                            <tr class="material-mobile-details-row">
+                                                <td colspan="5" class="material-mobile-details-cell">
+                                                    <div class="collapse mobile-details-collapse material-mobile-details d-md-none"
+                                                        id="purchase-details-{{ $item->invoice_id ?? $index }}">
+                                                        <div class="mobile-details-row">
+                                                            <span class="mobile-details-label">Material:</span>
+                                                            <div class="mobile-details-value">
+                                                                <div class="mobile-product-info">
+                                                                    <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
+                                                                    <img src="{{ asset($imagePath) }}" alt="Product"
+                                                                        style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px;">
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mobile-details-row">
+                                                            <span class="mobile-details-label">Grand Total:</span>
+                                                            <span class="mobile-details-value">
+                                                                @if ($currencyPosition === 'left')
+                                                                    {{ $currencySymbol }}
+                                                                @endif
+                                                                {{ number_format($item->grand_total ?? 0, 2) }}
+                                                                @if ($currencyPosition === 'right')
+                                                                    {{ $currencySymbol }}
+                                                                @endif
+                                                            </span>
+                                                        </div>
+                                                        <div class="mobile-details-row">
+                                                            <span class="mobile-details-label">Material In Date:</span>
+                                                            <span class="mobile-details-value">
+                                                                {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y') }}
+                                                            </span>
+                                                        </div>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @empty
