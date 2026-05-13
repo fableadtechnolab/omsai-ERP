@@ -628,7 +628,6 @@
 
         $(document).ready(function () {
             var authToken = localStorage.getItem("authToken");
-            const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
             const $addSubmitBtn = $(".btn-submit-add");
             const $editSubmitBtn = $(".btn-submit-edit");
             const addSubmitBtnDefaultHtml = $addSubmitBtn.html();
@@ -687,9 +686,6 @@
 
             function loadTaxRates(page = 1) {
                 let url = `{{ route('tax-rates.index') }}?page=${page}&per_page=${perPage}`;
-                if (selectedSubAdminId) {
-                    url += "&selectedSubAdminId=" + encodeURIComponent(selectedSubAdminId);
-                }
                 if (searchQuery) {
                     url += "&search=" + encodeURIComponent(searchQuery);
                 }
