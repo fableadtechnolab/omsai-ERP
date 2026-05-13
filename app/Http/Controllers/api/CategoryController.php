@@ -50,8 +50,6 @@ class CategoryController extends Controller
     // }
     public function getAllCategory(Request $request)
     {
-        $branchId = $this->resolveBranchId($request);
-
         // Pagination params
         $perPage = $request->input('per_page', 10);
         $page = $request->input('page', 1);
@@ -59,9 +57,8 @@ class CategoryController extends Controller
         // Search keyword
         $search = $request->input('search');
 
-        // Base query
-        $query = Category::where('isDeleted', 0)
-            ->where('branch_id', $branchId);
+        // Base query (shared category list for all branches)
+        $query = Category::where('isDeleted', 0);
 
         // ✅ Apply search filter
         if (!empty($search)) {

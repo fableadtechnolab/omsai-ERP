@@ -598,6 +598,11 @@
                         });
                         let hasDiscount = items.some(item => parseFloat(item.discount_amount || 0) > 0);
                         let hasPlanDates = items.some(item => item.start_date || item.end_date);
+                        const hasPackageItems = items.some(item => Number(item?.product?.is_plan ?? 0) === 1);
+                        const hasMaterialItems = items.some(item => Number(item?.product?.is_plan ?? 0) !== 1);
+                        const itemNameColumnLabel = hasPackageItems && !hasMaterialItems
+                            ? 'Package Name'
+                            : (hasMaterialItems && !hasPackageItems ? 'Material Name' : 'Item Name');
                         $("#discountAmountSummaryRow, #priceAfterDiscountSummaryRow").toggle(hasDiscount);
                         $("#totalGstSummaryRow").toggle(hasGst);
 
@@ -796,7 +801,7 @@
                                                 </tr>
                                                 <tr class="heading " style="background: #F3F2F7;">
                                                     <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; ">
-                                                        Material Name
+                                                        ${itemNameColumnLabel}
                                                     </td>
                                                     ${startDateHeaderColumn}
                                                     ${endDateHeaderColumn}
@@ -943,6 +948,12 @@
                             });
 
                             const colCount = hasReturnTax ? 7 : 6;
+                            const returnItems = (response.returns || []).reduce((acc, ret) => acc.concat(ret.items || []), []);
+                            const hasPackageReturnItems = returnItems.some(retItem => Number(retItem?.product?.is_plan ?? 0) === 1);
+                            const hasMaterialReturnItems = returnItems.some(retItem => Number(retItem?.product?.is_plan ?? 0) !== 1);
+                            const returnItemNameColumnLabel = hasPackageReturnItems && !hasMaterialReturnItems
+                                ? 'Package Name'
+                                : (hasMaterialReturnItems && !hasPackageReturnItems ? 'Material Name' : 'Item Name');
 
                             let returnRows = `
                                 <tr class="heading" style="background: #F3F2F7;">
@@ -953,7 +964,7 @@
                                 <tr class="heading" style="background: #F8F9FA;">
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return ID</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return Date</td>
-                                    <td style="padding: 10px; font-weight: 600; font-size: 14px;">Material Name</td>
+                                    <td style="padding: 10px; font-weight: 600; font-size: 14px;">${returnItemNameColumnLabel}</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Return Qty</td>
                                     <td style="padding: 10px; font-weight: 600; font-size: 14px;">Price</td>
                                     ${hasReturnTax ? '<td style="padding: 10px; font-weight: 600; font-size: 14px;">Tax</td>' : ''}

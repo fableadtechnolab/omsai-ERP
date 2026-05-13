@@ -319,7 +319,7 @@
                         style="width:34%; border: 0px solid #dee2e6; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
 
                         <strong style="text-transform: uppercase; display: block; margin-bottom: 2px;">
-                            {{ $isQuotation ? 'Quotation Info:' : 'Order Details:' }}
+                            {{ $isQuotation ? 'Quotation Info:' : 'Material Out Details:' }}
                         </strong>
 
                         <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
@@ -327,7 +327,7 @@
                             {{-- Number --}}
                             <tr>
                                 <td style="padding: 0 0 2px 0;">
-                                    {{ $isQuotation ? 'Quotation Number :' : 'Order Number :' }}
+                                    {{ $isQuotation ? 'Quotation Number :' : 'Material Out Number :' }}
                                 </td>
                                 <td style="text-align: right; padding: 0 0 2px 0;">
                                     {{ $sales->order_number ?? '-' }}
@@ -337,7 +337,7 @@
                             {{-- Date --}}
                             <tr>
                                 <td style="padding: 0 0 2px 0;">
-                                    {{ $isQuotation ? 'Quotation Date :' : 'Order Date :' }}
+                                    {{ $isQuotation ? 'Quotation Date :' : 'Material Out Date :' }}
                                 </td>
                                 <td style="text-align: right; padding: 0 0 2px 0;">
                                     {{ !empty($sales->created_at)
@@ -358,8 +358,17 @@
             $hasGst = false;
             $hasDiscount = false;
             $hasPlanDates = false;
+            $hasPackageItems = false;
+            $hasMaterialItems = false;
 
             foreach ($orderItems as $item) {
+                $isPlanItem = (int) ($item->product->is_plan ?? 0) === 1;
+                if ($isPlanItem) {
+                    $hasPackageItems = true;
+                } else {
+                    $hasMaterialItems = true;
+                }
+
                 if (
                     (!empty($item->product_gst_total) && $item->product_gst_total > 0) ||
                     (!empty($item->product_gst_details) && is_array($item->product_gst_details))
@@ -375,9 +384,13 @@
                     $hasPlanDates = true;
                 }
             }
+
+            $itemNameColumnLabel = $hasPackageItems && !$hasMaterialItems
+                ? 'Package Name'
+                : ($hasMaterialItems && !$hasPackageItems ? 'Material Name' : 'Item Name');
         @endphp
         <div class="text-center">
-            <h4 style="text-transform: uppercase;">{{ $isQuotation ? 'Quotation' : 'Sale' }}</h4>
+            <h4 style="text-transform: uppercase;">{{ $isQuotation ? 'Quotation' : 'Material Out' }}</h4>
         </div>
 
         <table class="table-bordered"
@@ -385,7 +398,7 @@
             <thead>
                 <tr style="background-color:#ff9f43; color:#fff;font-size:10px;">
                     <th style="width:10%; padding: 3px; text-align:center;">Sr No</th>
-                    <th style="padding: 3px;width:20%;  text-align:left;">Material Name</th>
+                    <th style="padding: 3px;width:20%;  text-align:left;">{{ $itemNameColumnLabel }}</th>
                     @if($hasPlanDates)
                         <th style="padding: 3px; text-align:center;">Start Date</th>
                         <th style="padding: 3px; text-align:center;">End Date</th>
