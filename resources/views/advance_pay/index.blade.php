@@ -841,7 +841,7 @@
             <div class="page-btn">
                 @if (app('hasPermission')(23, 'add'))
                     <a href="{{ route('advance_pay.create') }}" class="btn btn-added btn-sm">
-                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img"> New Advance
+                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img">Advance
                         Payment
                     </a>
                 @endif
