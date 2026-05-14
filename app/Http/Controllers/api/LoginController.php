@@ -600,6 +600,7 @@ class LoginController extends Controller
 
         $totalSalesAmount = Order::where('isDeleted', '!=', 1)
             ->where('branch_id', $BranchID)
+            ->where('entry_type', 'package')
             ->sum('total_amount');
 
         $totalExpenseAmount = Expense::where('isDeleted', '!=', 1)
@@ -629,6 +630,7 @@ class LoginController extends Controller
 
         $salesInvoiceCount = Order::where('isDeleted', '!=', 1)
             ->where('branch_id', $BranchID)
+            ->where('entry_type', 'package')
             ->count();
 
         // ✅ Recent Products
@@ -638,7 +640,7 @@ class LoginController extends Controller
             ->take(4)
             ->get();
 
-        // ✅ Latest Sales
+        // ✅ Latest Sales (Package Bills only)
         $latestSales = DB::table('order_items')
             ->join('products', function ($join) {
                 $join->on('order_items.product_id', '=', 'products.id')
@@ -649,7 +651,8 @@ class LoginController extends Controller
             ->join('orders', function ($join) use ($BranchID) {
                 $join->on('order_items.order_id', '=', 'orders.id')
                     ->where('orders.isDeleted', '!=', 1)
-                    ->where('orders.branch_id', '=', $BranchID);
+                    ->where('orders.branch_id', '=', $BranchID)
+                    ->where('orders.entry_type', '=', 'package');
             })
             ->where('order_items.isDeleted', '!=', 1)
             ->select(
@@ -814,7 +817,8 @@ class LoginController extends Controller
             ->join('orders', function ($join) use ($BranchID) {
                 $join->on('order_items.order_id', '=', 'orders.id')
                     ->where('orders.isDeleted', '!=', 1)
-                    ->where('orders.branch_id', '=', $BranchID);
+                    ->where('orders.branch_id', '=', $BranchID)
+                    ->where('orders.entry_type', '=', 'package');
             })
             ->whereMonth('orders.created_at', $month)
             ->where('order_items.isDeleted', '!=', 1)
@@ -864,7 +868,8 @@ class LoginController extends Controller
             ->join('orders', function ($join) use ($BranchID) {
                 $join->on('order_items.order_id', '=', 'orders.id')
                     ->where('orders.isDeleted', '!=', 1)
-                    ->where('orders.branch_id', '=', $BranchID);
+                    ->where('orders.branch_id', '=', $BranchID)
+                    ->where('orders.entry_type', '=', 'package');
             })
             ->whereYear('orders.created_at', $year)
             ->where('order_items.isDeleted', '!=', 1)

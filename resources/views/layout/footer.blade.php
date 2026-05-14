@@ -36,12 +36,28 @@
 <!-- Active Link Script -->
 <script>
     $(document).ready(function () {
-        var currentUrl = window.location.href.split(/[?#]/)[0]; // remove query/hash if any
+        var currentFull = window.location.href.split('#')[0]; // keep query string, strip hash only
+        var currentBase = currentFull.split('?')[0];
+        var currentParams = new URLSearchParams(window.location.search);
 
         $('#sidebar-menu a').each(function () {
-            var linkUrl = this.href.split(/[?#]/)[0];
+            var linkFull = this.href.split('#')[0];
+            var linkBase = linkFull.split('?')[0];
+            var linkParams = new URLSearchParams(this.href.split('?')[1] || '');
 
-            if (linkUrl === currentUrl) {
+            // A link matches if:
+            // 1. Base URLs are the same, AND
+            // 2. Every query param defined on the link exists with the same value in the current URL
+            //    (current URL may have extra params — that's fine)
+            var baseMatch = linkBase === currentBase;
+            var paramsMatch = true;
+            linkParams.forEach(function (value, key) {
+                if (currentParams.get(key) !== value) {
+                    paramsMatch = false;
+                }
+            });
+
+            if (baseMatch && paramsMatch) {
                 $(this).addClass('active');
 
                 // If it's inside a submenu, expand it

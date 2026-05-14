@@ -2027,7 +2027,14 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         }
 
                         function resolveRowPrice($row) {
+                            const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
                             const $priceInput = $row.find('.price-input');
+
+                            if (isMaterialEntry) {
+                                $priceInput.val('0.00');
+                                return 0;
+                            }
+
                             const inputValue = $priceInput.val();
                             const normalizedInputPrice = normalizeProductPrice(inputValue);
                             const productId = String($row.data('product-id') || '').trim();
@@ -2393,8 +2400,9 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         // Add product to table
                         function addProductToTable(productId, productName, productImage, productPrice, gstOption, productGst,
     existingGstDetails = null, unit = 'N/A', discount = 0, stock = 999999, isPlan = 0, startDate = '', endDate = '') {
+                            const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
                             const normalizedInitialPrice = normalizeProductPrice(productPrice);
-                            const resolvedPrice = normalizedInitialPrice !== null ? normalizedInitialPrice : 0;
+                            const resolvedPrice = isMaterialEntry ? 0 : (normalizedInitialPrice !== null ? normalizedInitialPrice : 0);
                             const rowCount = $('tbody tr[data-product-id]').length + 1;
                             let gstBadge = '';
                             let gstDetailsHtml = '';
@@ -3171,6 +3179,13 @@ addProductToTable(
                                 $row.data('product-gst', []);
                             }
 
+                            // For material entries, always reset price to 0
+                            const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
+                            if (isMaterialEntry) {
+                                $row.find('.price-input').val('0.00');
+                                $row.attr('data-default-price', '0.00');
+                            }
+
                             // Add event listeners for existing rows
                             $row.find('.quantity-input').on('input', calculateAllTotals);
                             $row.find('.price-input').on('input', calculateAllTotals);
@@ -3484,8 +3499,21 @@ addProductToTable(
                                 formData.quantities[productId] = $row.find('.quantity-input').val();
                                 formData.prices[productId] = resolveRowPrice($row).toFixed(2);
                                 formData.discounts[productId] = $row.find('.discount-input').val();
-                                formData.start_dates[productId] = normalizeDateInputValue($row.find('.start-date-input').val()) || null;
-                                formData.end_dates[productId] = normalizeDateInputValue($row.find('.end-date-input').val()) || null;
+
+                                // For package entries, start/end date inputs live in #editPackageDateSection
+                                // (outside the table row), so look there first, then fall back to the row.
+                                const $headerStartInput = $('#editPackageDateSection .start-date-input[data-product-id="' + productId + '"]');
+                                const $headerEndInput   = $('#editPackageDateSection .end-date-input[data-product-id="' + productId + '"]');
+
+                                const startVal = $headerStartInput.length
+                                    ? $headerStartInput.val()
+                                    : $row.find('.start-date-input').val();
+                                const endVal = $headerEndInput.length
+                                    ? $headerEndInput.val()
+                                    : $row.find('.end-date-input').val();
+
+                                formData.start_dates[productId] = normalizeDateInputValue(startVal) || null;
+                                formData.end_dates[productId]   = normalizeDateInputValue(endVal)   || null;
                             });
 
                             // Validate
