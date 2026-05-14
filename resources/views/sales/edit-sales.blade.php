@@ -449,7 +449,7 @@
                 $subAdminId = session('selectedSubAdminId');
                 $role = Auth::user()->role;
             @endphp
-            <div class="gst-header mb-4" style="display: flex; align-items: center; justify-content: space-between;">
+            {{-- <div class="gst-header mb-4" style="display: flex; align-items: center; justify-content: space-between;">
                 <div class="d-flex" id="editSalesGstOptions">
                     <label class="custom-radio-label" style="margin-right: 1rem;">
                         <input type="radio" name="gst_option" id="without_gst" value="without_gst"
@@ -467,7 +467,26 @@
                     <i class="fa-solid fa-arrow-left"></i>
                     Back
                 </a>
-            </div>
+            </div> --}}
+            <div class="gst-header mb-4" style="display: flex; align-items: center; justify-content: space-between;">
+    <div class="d-flex" id="editSalesGstOptions" style="{{ $resolvedSalesEntryType === 'material' ? 'display: none !important;' : '' }}">
+        <label class="custom-radio-label" style="margin-right: 1rem;">
+            <input type="radio" name="gst_option" id="without_gst" value="without_gst"
+                {{ $sales->gst_option === 'without_gst' ? 'checked' : '' }} />
+            Without GST
+        </label>
+
+        <label class="custom-radio-label">
+            <input type="radio" name="gst_option" id="with_gst" value="with_gst"
+                {{ $sales->gst_option === 'with_gst' ? 'checked' : '' }} />
+            With GST
+        </label>
+    </div>
+    <a href="{{ route('sales.list', $salesListRouteParams) }}" class="pos-back-btn">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back
+    </a>
+</div>
         </div>
 
 

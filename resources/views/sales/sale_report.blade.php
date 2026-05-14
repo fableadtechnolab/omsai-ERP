@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Material Out Report')
+@section('title', 'Packages Bill Report')
 
 @section('content')
     <style>
@@ -56,7 +56,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Material Out Report</h4>
+                <h4>Packages Bill Report</h4>
 
             </div>
             <div class="page-btn d-flex gap-2">
@@ -82,7 +82,7 @@
 
                             </div>
                             <div class="col-6 mt-4" style=" text-align: end;">
-                                <h2>Material Out Report</h2>
+                                <h2>Packages Bill Report</h2>
                             </div>
                         </div>
 
@@ -146,7 +146,7 @@
                                             <td style="padding: 10px; float: right;">
                                                 <strong style="font-size:14px; color:#7367F0; font-weight:600;">Report
                                                     Info</strong><br>
-                                                Total Sales: {{ count($sales) }}<br>
+                                                Total Packages: {{ count($sales) }}<br>
                                                 Report Date: {{ \Carbon\Carbon::now()->format('d M Y') }}
                                             </td>
                                         </tr>
@@ -155,7 +155,7 @@
                             </tr>
 
                             <tr class="heading" style="background: #F3F2F7;">
-                                <td style="padding: 10px;"><strong>Material</strong></td>
+                                <td style="padding: 10px;"><strong>Packages Name</strong></td>
                                 <td style="padding: 10px;"><strong>Category</strong></td>
                                 <td style="padding: 10px;"><strong>Original Price</strong></td>
                                 <td style="padding: 10px;"><strong>Discount</strong></td>

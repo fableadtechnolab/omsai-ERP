@@ -600,7 +600,7 @@
 
             .productimg {
                 display: flex;
-                align-items: flex-start;
+                /* align-items: flex-start; */
                 gap: 5px;
             }
 
@@ -1464,7 +1464,7 @@
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    padding: 10px 12px;
+    padding: 10px 0px;
     /* border: 1px solid #e5e7eb; */
     /* border-radius: 10px;
     background: #f8fafc; */

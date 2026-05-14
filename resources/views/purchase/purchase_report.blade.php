@@ -147,7 +147,7 @@
                                                 <strong
                                                     style="font-size:14px; color:#7367F0; font-weight:600; line-height: 35px;">Report
                                                     Info</strong><br>
-                                                Total Purchases: {{ count($purchases) }}<br>
+                                                Total Material In: {{ count($purchases) }}<br>
                                                 Report Date: {{ \Carbon\Carbon::now()->format('d M Y') }}
                                             </td>
                                         </tr>
@@ -156,7 +156,7 @@
                             </tr>
 
                             <tr class="heading" style="background: #F3F2F7;">
-                                <td style="padding: 10px;"><strong>Product</strong></td>
+                                <td style="padding: 10px;"><strong>Material Name</strong></td>
                                 <td style="padding: 10px;"><strong>Category</strong></td>
                                 <td style="padding: 10px;"><strong>Unit Price</strong></td>
                                 <td style="padding: 10px;"><strong>Qty</strong></td>
@@ -172,7 +172,7 @@
                                         $explode = explode(".", number_format($num, 2, '.', ''));
                                         $whole = $explode[0];
                                         $decimal = $explode[1];
-                                        
+
                                         $lastThree = substr($whole, -3);
                                         $restUnits = substr($whole, 0, -3);
                                         if ($restUnits != '') {

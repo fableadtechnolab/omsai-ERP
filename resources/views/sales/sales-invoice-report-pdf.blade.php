@@ -238,11 +238,11 @@
                 <!-- Invoice Details -->
                 <td
                     style="width:34%; border: 0px solid #dee2e6; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
-                    <strong style="text-transform: uppercase; display: block; margin-bottom: 1rem;">Material Out
+                    <strong style="text-transform: uppercase; display: block; margin-bottom: 1rem;">Packages Bill
                         Report Details:</strong>
                     <table style="width:100%; border-collapse: collapse; font-size: 12px; color: inherit;">
                         <tr>
-                            <td style="padding: 0 0 8px 0;">Total Material out:</td>
+                            <td style="padding: 0 0 8px 0;">Total Packages:</td>
                             <td style="text-align: right; padding: 0;">{{ count($sales) }}</td>
                         </tr>
                         <tr>
@@ -259,7 +259,7 @@
 
 
         <div class="text-center">
-            <h4 style="text-transform: uppercase;">Materials</h4>
+            <h4 style="text-transform: uppercase;">Packages</h4>
         </div>
 
         <table class="table-bordered"
@@ -267,7 +267,7 @@
             <thead>
 
                 <tr class="heading" style="background-color:#ff9f43; color:#fff;">
-                    <td style="padding: 10px;"><strong>Material</strong></td>
+                    <td style="padding: 10px;"><strong>Packages Name</strong></td>
                     <td style="padding: 10px;"><strong>Category</strong></td>
                     <td style="padding: 10px;"><strong>Original Price</strong></td>
                     <td style="padding: 10px;"><strong>Discount</strong></td>

@@ -24,7 +24,7 @@
             border-radius: 6px;
             font-weight: bold;
         }
-        
+
         @media (max-width: 576px) {
             .pagination .page-item .page-link {
                 padding: 4px 10px;
@@ -1655,7 +1655,7 @@
                             $('#productChart').parent().append(`
                         <div id="noSalesMessage"
                             style="display: flex; align-items: center; justify-content: center; height: 300px; width: 100%; color: #6b7280; font-size: 16px; text-align: center; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px;">
-                            No Purchase found.
+                            No Materials In found.
                         </div>
                     `);
                             return;
