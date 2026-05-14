@@ -3397,6 +3397,8 @@ public function update_sale(Request $request)
         $date = $request->query('date');
         $customerId = $request->query('customerId');
         $formatCurrency = $request->query('format_currency');
+        $entryType = $request->query('entry_type', 'package'); // 'material' or 'package'
+        $isMaterial = $entryType === 'material';
 
         $settings = DB::table('settings')->first();
         $currencySymbol = $settings->currency_symbol ?? '₹';
@@ -3405,7 +3407,9 @@ public function update_sale(Request $request)
         try {
             $query = Order::with(['user:id,name,phone'])
                 ->where('isDeleted', 0);
-            // ->where('type', 'Sales');
+
+            // 🔹 Filter by entry_type (strict match — same as list page)
+            $query->where('entry_type', $isMaterial ? 'material' : 'package');
 
             // 🔹 Year filter
             if (!empty($year)) {
@@ -3462,47 +3466,61 @@ public function update_sale(Request $request)
                 return $whole . "." . $decimal;
             };
 
-            // Generate Excel same as before...
+            // Generate Excel
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
 
-            $sheet->setCellValue('A1', 'Order Number');
-            $sheet->setCellValue('B1', 'Date');
-            $sheet->setCellValue('C1', 'Customer Name');
-            $sheet->setCellValue('D1', 'Total Amount');
-            $sheet->setCellValue('E1', 'Remaining Amount');
-            $sheet->setCellValue('F1', 'Payment Status');
-            $sheet->setCellValue('G1', 'Payment Method');
-            $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+            if ($isMaterial) {
+                // Material: only Order Number, Date, Customer Name
+                $sheet->setCellValue('A1', 'Order Number');
+                $sheet->setCellValue('B1', 'Date');
+                $sheet->setCellValue('C1', 'Customer Name');
+                $sheet->getStyle('A1:C1')->getFont()->setBold(true);
 
-            $row = 2;
-            foreach ($orders as $order) {
-                $sheet->setCellValue('A' . $row, $order->order_number ?? 'N/A');
-                $sheet->setCellValue('B' . $row, $order->created_at->format('d-m-Y'));
-                $sheet->setCellValue('C' . $row, $order->user->name ?? 'N/A');
-                // $sheet->setCellValue('D' . $row, $order->total_amount ?? 0);
-                // $sheet->setCellValue('E' . $row, $order->remaining_amount ?? 0);
-                if ($formatCurrency === 'indian') {
-                    $sheet->setCellValue('D' . $row, $formatIndian($order->total_amount ?? 0));
-                    $sheet->setCellValue('E' . $row, $formatIndian($order->remaining_amount ?? 0));
-
-                    // Set these columns as text to preserve the formatting
-                    $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
-                    $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
-                } else {
-                    $sheet->setCellValue('D' . $row, $order->total_amount ?? 0);
-                    $sheet->setCellValue('E' . $row, $order->remaining_amount ?? 0);
-
-                    // Set as number format
-                    $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
-                    $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
+                $row = 2;
+                foreach ($orders as $order) {
+                    $sheet->setCellValue('A' . $row, $order->order_number ?? 'N/A');
+                    $sheet->setCellValue('B' . $row, $order->created_at->format('d-m-Y'));
+                    $sheet->setCellValue('C' . $row, $order->user->name ?? 'N/A');
+                    $row++;
                 }
-                $sheet->setCellValue('F' . $row, $order->payment_status ?? 'N/A');
-                $sheet->setCellValue('G' . $row, $order->payment_method ?? 'N/A');
-                $row++;
-            }
-            foreach (range('A', 'G') as $col) {
-                $sheet->getColumnDimension($col)->setAutoSize(true);
+                foreach (range('A', 'C') as $col) {
+                    $sheet->getColumnDimension($col)->setAutoSize(true);
+                }
+            } else {
+                // Package: all columns including payment info
+                $sheet->setCellValue('A1', 'Order Number');
+                $sheet->setCellValue('B1', 'Date');
+                $sheet->setCellValue('C1', 'Customer Name');
+                $sheet->setCellValue('D1', 'Total Amount');
+                $sheet->setCellValue('E1', 'Remaining Amount');
+                $sheet->setCellValue('F1', 'Payment Status');
+                $sheet->setCellValue('G1', 'Payment Method');
+                $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+
+                $row = 2;
+                foreach ($orders as $order) {
+                    $sheet->setCellValue('A' . $row, $order->order_number ?? 'N/A');
+                    $sheet->setCellValue('B' . $row, $order->created_at->format('d-m-Y'));
+                    $sheet->setCellValue('C' . $row, $order->user->name ?? 'N/A');
+                    if ($formatCurrency === 'indian') {
+                        $sheet->setCellValue('D' . $row, $formatIndian($order->total_amount ?? 0));
+                        $sheet->setCellValue('E' . $row, $formatIndian($order->remaining_amount ?? 0));
+                        $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
+                        $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
+                    } else {
+                        $sheet->setCellValue('D' . $row, $order->total_amount ?? 0);
+                        $sheet->setCellValue('E' . $row, $order->remaining_amount ?? 0);
+                        $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
+                        $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
+                    }
+                    $sheet->setCellValue('F' . $row, $order->payment_status ?? 'N/A');
+                    $sheet->setCellValue('G' . $row, $order->payment_method ?? 'N/A');
+                    $row++;
+                }
+                foreach (range('A', 'G') as $col) {
+                    $sheet->getColumnDimension($col)->setAutoSize(true);
+                }
             }
 
             // $writer   = new Xlsx($spreadsheet);
@@ -3720,9 +3738,9 @@ if ($setting && $setting->invoice_size === 'small') {
         $role = $user->role;
         $userBranchId = $user->branch_id;
         $selectedSubAdminId = $request->query('selectedSubAdminId') ?? $userId;
+        $entryType = $request->query('entry_type', 'package'); // 'material' or 'package'
 
         // 🔹 Fetch branch-wise setting
-        // $setting = Setting::where('branch_id', $selectedSubAdminId)->first();
         if ($role === 'staff' && $userBranchId) {
             $branchIdToUse = $userBranchId;
         } elseif ($role === 'admin' && !empty($selectedSubAdminId)) {
@@ -3739,6 +3757,9 @@ if ($setting && $setting->invoice_size === 'small') {
         try {
             $query = Order::with(['user:id,name,phone'])
                 ->where('isDeleted', 0);
+
+            // 🔹 Filter by entry_type (strict match — same as list page)
+            $query->where('entry_type', $entryType === 'material' ? 'material' : 'package');
 
             // 🔹 Apply filters
             if ($request->filled('year')) {
@@ -3784,6 +3805,7 @@ if ($setting && $setting->invoice_size === 'small') {
             $pdf = Pdf::loadView('sales.orders_pdf', [
                 'orders' => $orders,
                 'setting' => $setting,
+                'entry_type' => $entryType,
             ])->setPaper('A4', 'landscape');
 
             // 🔹 Save PDF to storage

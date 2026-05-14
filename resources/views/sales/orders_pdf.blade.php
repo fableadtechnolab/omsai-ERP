@@ -4,6 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <title>Material Out Report</title>
+    @php
+        $isMaterial = ($entry_type ?? 'package') === 'material';
+    @endphp
     <style>
         @page {
             size: A4;
@@ -186,7 +189,7 @@
             <table style="width:100%; margin-bottom:5px;">
                 <tr>
                     <td style="text-align:left;">
-                        <h3 class="section-title">Material Out Orders</h3>
+                        <h3 class="section-title">{{ $isMaterial ? 'Material Out Orders' : 'Packages Orders' }}</h3>
                     </td>
                     <td style="text-align:right; font-weight:bold;">
                         Report Date: {{ \Carbon\Carbon::now()->format('d M Y') }}
@@ -202,10 +205,12 @@
                         <th>Order Number</th>
                         <th>Date</th>
                         <th>Customer Name</th>
-                        <th>Total Amount</th>
-                        <th>Remaining Amount</th>
-                        <th>Payment Status</th>
-                        <th>Payment Method</th>
+                        @if (!$isMaterial)
+                            <th>Total Amount</th>
+                            <th>Remaining Amount</th>
+                            <th>Payment Status</th>
+                            <th>Payment Method</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -216,20 +221,23 @@
                             <td>{{ $order->order_number ?? 'N/A' }}</td>
                             <td>{{ $order->created_at->format('d M Y') }}</td>
                             <td>{{ $order->user->name ?? 'N/A' }}</td>
-                            <td>{{ number_format($order->total_amount, 2) }}</td>
-                            <td>{{ number_format($order->remaining_amount, 2) }}</td>
-                            <td>{{ ucfirst($order->payment_status) ?? 'N/A' }}</td>
-                            <td>{{ $order->payment_method ?? 'N/A' }}</td>
+                            @if (!$isMaterial)
+                                <td>{{ number_format($order->total_amount, 2) }}</td>
+                                <td>{{ number_format($order->remaining_amount, 2) }}</td>
+                                <td>{{ ucfirst($order->payment_status) ?? 'N/A' }}</td>
+                                <td>{{ $order->payment_method ?? 'N/A' }}</td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" style="text-align:center;">No Material Out orders found.</td>
+                            <td colspan="{{ $isMaterial ? 3 : 7 }}" style="text-align:center;">No {{ $isMaterial ? 'Material Out' : 'Packages' }} orders found.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
 
             <!-- TOTAL BOX -->
+            @if (!$isMaterial)
             <div class="total-box">
                 <table>
                     <tr>
@@ -238,6 +246,7 @@
                     </tr>
                 </table>
             </div>
+            @endif
         </div>
     </div>
 </body>
