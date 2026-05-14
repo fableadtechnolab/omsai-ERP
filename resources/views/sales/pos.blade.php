@@ -5106,7 +5106,7 @@
 
                 if (filteredProducts.length === 0) {
                     productsHtml =
-                        `<div class="col-12"><p>No ${emptyLabel}s found for the selected filter. <a href="{{ url('add-product') }}">Add Product</a></p></div>`;
+                        `<div class="col-12"><p>No ${emptyLabel}s found for the selected filter. <a href="{{ url('add-product') }}">Add Packeges</a></p></div>`;
                 } else {
                     filteredProducts.forEach(function(product) {
                         let productImage =
