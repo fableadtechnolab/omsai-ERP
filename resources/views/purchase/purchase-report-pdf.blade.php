@@ -248,7 +248,7 @@
                 <!-- Invoice Details -->
                 <td
                     style="width:34%; border: 0px solid #dee2e6; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
-                    <strong style="text-transform: uppercase; display: block; margin-bottom: 1rem;">Report
+                    <strong style="text-transform: uppercase; display: block; margin-bottom: 1rem;">Material In Report
                         Details:</strong>
                     <table style="width:100%; border-collapse: collapse; font-size: 12px; color: inherit;">
                         <tr>
@@ -269,14 +269,14 @@
 
 
         <div class="text-center">
-            <h4 style="text-transform: uppercase;">Products</h4>
+            <h4 style="text-transform: uppercase;">Material In</h4>
         </div>
 
         <table class="table-bordered"
             style="width: 100%; border-collapse: collapse; font-family: DejaVu Sans, sans-serif; font-size: 12px; margin: 10px 0;">
             <thead>
                 <tr style="background-color:#ff9f43; color:#fff;">
-                    <td style="padding: 10px;"><strong>Product</strong></td>
+                    <td style="padding: 10px;"><strong>Material Name</strong></td>
                     <td style="padding: 10px;"><strong>Category</strong></td>
                     <td style="padding: 10px;"><strong>Unit Price</strong></td>
                     <td style="padding: 10px;"><strong>Qty</strong></td>

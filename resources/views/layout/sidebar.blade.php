@@ -258,7 +258,7 @@
 
 
                 {{-- Returns --}}
-                @if (
+                {{-- @if (
                     (app('hasPermission')(2, 'add') && app('hasPermission')(2, 'edit')) ||
                         (app('hasPermission')(3, 'add') && app('hasPermission')(3, 'edit')))
                     <li class="submenu">
@@ -267,18 +267,18 @@
                             <span>Returns</span> <span class="menu-arrow"></span>
                         </a>
                         <ul>
-                            {{-- Sales Return: show only if user has add & edit permission on module 2 --}}
+                            {{-- Sales Return: show only if user has add & edit permission on module 2
                             @if (app('hasPermission')(2, 'add') && app('hasPermission')(2, 'edit'))
                                 <li><a href="{{ route('salesreturn.list') }}">Material Out Return</a></li>
                             @endif
 
-                            {{-- Purchase Return: show only if user has add & edit permission on module 3 --}}
+                            {{-- Purchase Return: show only if user has add & edit permission on module 3
                             @if (app('hasPermission')(3, 'add') && app('hasPermission')(3, 'edit'))
                                 <li><a href="{{ route('purchasereturn.list') }}">Material In Return</a></li>
                             @endif
                         </ul>
                     </li>
-                @endif
+                @endif --}}
                 {{-- Quotes --}}
 
                 @if (auth()->user()->role === 'staff')
@@ -366,14 +366,14 @@
                         </a>
                         <ul>
                             @if (app('hasPermission')(2, 'view'))
-                                <li><a href="{{ route('sales.report') }}">Sales Report</a></li>
+                                <li><a href="{{ route('sales.report') }}">Packages Bill Report</a></li>
                                 @if (!empty($settings) && $settings->tds_apply)
                                     <li><a href="{{ route('tds.report') }}">TDS Report</a></li>
                                 @endif
                             @endif
 
                             @if (app('hasPermission')(3, 'view'))
-                                <li><a href="{{ route('purchase.report') }}">Purchase Report</a></li>
+                                <li><a href="{{ route('purchase.report') }}">Material In Report</a></li>
                             @endif
 
                             @if (app('hasPermission')(5, 'view'))

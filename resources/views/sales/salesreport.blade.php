@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Material Out Report')
+@section('title', 'Packages Bill Report')
 
 @section('content')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" />
@@ -84,7 +84,7 @@
         .table-scroll-top div {
             height: 1px;
         }
-        
+
         /* Dropdown fixes for GST menu: closed by default, vertical list, proper alignment */
         .wordset .dropdown-menu {
             display: none;
@@ -422,7 +422,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Material Out Report</h4>
+                <h4>Packages Bill Report</h4>
 
             </div>
             <div class="total-expense-summary">
@@ -437,7 +437,7 @@
             <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between flex-wrap">
                 <h6 class="fw-bold mb-0 text-secondary d-flex align-items-center">
                     <i class="fa-solid fa-chart-column me-2 text-primary"></i>
-                    Top Sold Materials
+                    Top Sold Packages
                 </h6>
 
                 <!-- 🔹 Summary inline with title -->
@@ -552,7 +552,7 @@
                                         <span class="checkmarks"></span>
                                     </label>
                                 </th>
-                                <th>Material Name</th>
+                                <th>Packages Name</th>
                                 <th class="text-center">Details</th>
                                 <th>SKU</th>
                                 <th>Category</th>
@@ -1202,7 +1202,7 @@
                                                 text-align: center;
                                                 margin-left: -1212px
                                             ">
-                                    No sales found.
+                                    No Packages found.
                                 </div>
                             `);
                             return;
