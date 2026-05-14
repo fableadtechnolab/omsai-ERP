@@ -1053,7 +1053,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h5>
-                                <h6>Total Material Out Amount</h6>
+                                <h6>Total Package Bill Amount</h6>
                             </div>
                         </div>
                     </a>
@@ -1132,7 +1132,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h4>
-                                <h5>Total Material Out Amount</h5>
+                                <h5>Total Package Bill Amount</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="user-check"></i>
@@ -1155,7 +1155,7 @@
                         <div class="dash-count das3">
                             <div class="dash-counts">
                                 <h4>{{ number_format($salesInvoiceCount, 0) }}</h4>
-                                <h5>Material Out Invoice</h5>
+                                <h5>Package Bill Invoice</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="file"></i>
@@ -1455,7 +1455,7 @@
                 <div class="col-lg-6 col-sm-12 col-12 d-flex">
                     <div class="card flex-fill">
                         <div class="card-header d-flex justify-content-between align-items-center">
-                            <div class="card-title mb-0">Material Out</div>
+                            <div class="card-title mb-0">Package Bill</div>
                             <div class="chart-select-container">
                                 <select class="form-control form-control-sm chart-select2" id="salesYearSelect" style="width: 130px;">
                                     <option value="month">This month ({{ date('F') }})</option>
@@ -1495,18 +1495,18 @@
                     <div class="card mb-0">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h4 class="card-title mb-0">Latest Material Out</h4>
+                                <h4 class="card-title mb-0">Latest Package Bills</h4>
                                 <a href="{{ route('sales.list') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="table-responsive dataview">
                                 <table class="table">
                                     <thead>
                                         <tr>
-                                            <th>Material Out ID</th>
+                                            <th>Package Bill ID</th>
                                             <th class="details-column">Details</th>
                                             <th>Material Name</th>
                                             <th>Grand Total</th>
-                                            <th>Material Out Date</th>
+                                            <th>Package Bill Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1592,7 +1592,7 @@
                                                             </span>
                                                         </div>
                                                         <div class="mobile-details-row">
-                                                            <span class="mobile-details-label">Material Out Date:</span>
+                                                            <span class="mobile-details-label">Package Bill Date:</span>
                                                             <span class="mobile-details-value">
                                                                 {{ Carbon::parse($item->order_date)->format('d F Y ') }}
                                                             </span>
@@ -1602,7 +1602,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center text-muted">No Material Out records found
+                                                <td colspan="5" class="text-center text-muted">No Package Bill records found
                                                 </td>
                                             </tr>
                                         @endforelse
@@ -1899,14 +1899,14 @@
                 width: '100%'
             });
             @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
-                renderChart('#saleschart', 'Material Out', salesChartData[currentYear], '#44c4fa');
+                renderChart('#saleschart', 'Package Bill', salesChartData[currentYear], '#44c4fa');
                 $('#salesYearSelect').on('change', function() {
                     const year = $(this).val();
                     if (year === 'month') {
-                        renderChart('#saleschart', 'Material Out (This Month)', salesChartData['thisMonth'],
+                        renderChart('#saleschart', 'Package Bill (This Month)', salesChartData['thisMonth'],
                             '#44c4fa', false);
                     } else {
-                        renderChart('#saleschart', 'Material Out', salesChartData[year], '#44c4fa');
+                        renderChart('#saleschart', 'Package Bill', salesChartData[year], '#44c4fa');
                     }
                 });
             @endif

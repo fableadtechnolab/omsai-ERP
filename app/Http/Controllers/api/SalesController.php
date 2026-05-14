@@ -2456,7 +2456,12 @@ public function update_sale(Request $request)
         $oldQuantities = $oldItems->pluck('quantity', 'product_id')->toArray();
         $oldPrices = $oldItems->pluck('price', 'product_id')->toArray();
 
-        $resolveSubmittedPrice = function ($productId, $product) use ($request, $oldPrices) {
+        $resolveSubmittedPrice = function ($productId, $product) use ($request, $oldPrices, $resolvedEntryType) {
+            // Material Out entries always use price 0
+            if ($resolvedEntryType === 'material') {
+                return 0.0;
+            }
+
             $submittedPrice = $request->prices[$productId] ?? null;
 
             if ($submittedPrice !== null && trim((string) $submittedPrice) !== '') {

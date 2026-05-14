@@ -76,6 +76,7 @@ class AuthController extends Controller
 
         $totalSalesAmount = Order::where('isDeleted', '!=', 1)
             ->where('branch_id', $BranchID)
+            ->where('entry_type', 'package')
             ->sum('total_amount');
 
         $totalExpenseAmount = Expense::where('isDeleted', '!=', 1)
@@ -99,6 +100,7 @@ class AuthController extends Controller
 
         $salesInvoiceCount = Order::where('isDeleted', '!=', 1)
             ->where('branch_id', $BranchID)
+            ->where('entry_type', 'package')
             ->count();
 
         // ✅ Recent products (branch-wise)
@@ -108,10 +110,11 @@ class AuthController extends Controller
             ->take(4)
             ->get();
 
-        // ✅ Latest Sales
+        // ✅ Latest Sales (Package Bills only)
         $latestSales = DB::table('orders')
             ->where('orders.isDeleted', '!=', 1)
             ->where('orders.branch_id', $BranchID)
+            ->where('orders.entry_type', 'package')
 
         // join ONE order item per order
             ->joinSub(
@@ -201,12 +204,13 @@ class AuthController extends Controller
             ->limit(4)
             ->get();
 
-        // ✅ Monthly Sales Chart
+        // ✅ Monthly Sales Chart (Package Bills only)
         $salesData = DB::table('order_items')
             ->join('orders', function ($join) use ($BranchID) {
                 $join->on('order_items.order_id', '=', 'orders.id')
                     ->where('orders.isDeleted', '!=', 1)
-                    ->where('orders.branch_id', '=', $BranchID);
+                    ->where('orders.branch_id', '=', $BranchID)
+                    ->where('orders.entry_type', '=', 'package');
             })
             ->where('order_items.isDeleted', '!=', 1)
             ->select(DB::raw("MONTH(order_items.created_at) as month"), DB::raw("SUM(order_items.total_amount) as total"))
@@ -343,6 +347,7 @@ class AuthController extends Controller
             ->whereMonth('created_at', $month)
             ->where('isDeleted', '!=', 1)
             ->where('branch_id', $BranchID)
+            ->where('entry_type', 'package')
             ->select(
                 DB::raw("DAY(created_at) as day"),
                 DB::raw("SUM(total_amount) as total")
@@ -385,6 +390,7 @@ class AuthController extends Controller
             ->whereYear('created_at', $year)
             ->where('isDeleted', '!=', 1)
             ->where('branch_id', $BranchID)
+            ->where('entry_type', 'package')
             ->select(
                 DB::raw("MONTH(created_at) as month"),
                 DB::raw("SUM(total_amount) as total")
