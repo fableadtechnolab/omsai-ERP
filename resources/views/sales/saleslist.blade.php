@@ -1136,6 +1136,7 @@
                         </div>
 
                         <!-- Total Filter -->
+                        @if ($currentEntryType !== 'material')
                         <div class="col-md-2 col-12 filter-field">
                             @if (in_array(auth()->user()->role, ['admin', 'sub-admin']))
                                 <div class="mb-1 d-flex align-items-center filter-total-box"
@@ -1144,6 +1145,7 @@
                                 </div>
                             @endif
                         </div>
+                        @endif
 
 
                         <!-- Month Filter -->
@@ -1267,7 +1269,9 @@
                                 {{-- <th>Return Status</th> --}}
                                 <th>Approved Status</th>
                                 <th @if($isPackageListing) style="display:none;" @endif>Assign Staff</th>
-                                <th>Total</th>
+                                @if ($currentEntryType !== 'material')
+                                    <th>Total</th>
+                                @endif
                                 <th class="text-center">Action</th>
                             </tr>
                         </thead>
@@ -3432,9 +3436,11 @@ $('#paymentHistoryList').html(historyHtml);
                                 tableRow.push(
                                     renderApprovedStatusSelect(order),
                                     renderStaffSelect(order),
-                                    displayAmount || '0.00',
-                                    actionBtns
                                 );
+                                if (currentEntryType !== 'material') {
+                                    tableRow.push(displayAmount || '0.00');
+                                }
+                                tableRow.push(actionBtns);
 
                                 tableBody.push(tableRow);
 
@@ -4007,9 +4013,11 @@ $('#paymentHistoryList').html(historyHtml);
                 tableRow.push(
                     renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
-                    displayAmount || '0.00',
-                    actionBtns
                 );
+                if (currentEntryType !== 'material') {
+                    tableRow.push(displayAmount || '0.00');
+                }
+                tableRow.push(actionBtns);
 
                 tableBody.push(tableRow);
 
@@ -4199,9 +4207,11 @@ $('#paymentHistoryList').html(historyHtml);
                 tableRow.push(
                     renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
-                    displayAmount || '0.00',
-                    actionBtns
                 );
+                if (currentEntryType !== 'material') {
+                    tableRow.push(displayAmount || '0.00');
+                }
+                tableRow.push(actionBtns);
 
                 tableBody.push(tableRow);
 
@@ -4505,6 +4515,7 @@ $('#paymentHistoryList').html(historyHtml);
                     date: selectedDate,
                     customerId: selectedCustomerId,
                     selectedSubAdminId: selectedSubAdminId,
+                    entry_type: currentEntryType,
                     type: 'pdf'
                 },
                 success: function(response) {
@@ -4552,7 +4563,7 @@ $('#paymentHistoryList').html(historyHtml);
             let authToken = localStorage.getItem("authToken");
 
             let url =
-                `/api/export-order?year=${selectedYear}&month=${selectedMonth}&date=${selectedDate}&customer_id=${selectedVendorId}&selectedSubAdminId=${selectedSubAdminId}&format_currency=indian`;
+                `/api/export-order?year=${selectedYear}&month=${selectedMonth}&date=${selectedDate}&customer_id=${selectedVendorId}&selectedSubAdminId=${selectedSubAdminId}&format_currency=indian&entry_type=${currentEntryType}`;
             $.ajax({
                 url: url,
                 method: "GET",
