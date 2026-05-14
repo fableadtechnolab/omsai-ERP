@@ -417,6 +417,7 @@ class SalesController extends Controller
         $currencyPosition = $settings->currency_position ?? 'left';
 
         $productsQuery = Product::with('category', 'unit')
+            ->where('branch_id', $settingsBranchId)
             ->where('isDeleted', 0)
             ->where('status', 'active');
 
@@ -427,6 +428,11 @@ class SalesController extends Controller
         $isPlan = $request->query('is_plan');
         if ($isPlan !== null && $isPlan !== '') {
             $productsQuery->where('is_plan', (int) $isPlan);
+        }
+
+        $selectedLocation = strtolower(trim((string) $request->query('located_in', '')));
+        if ($selectedLocation !== '') {
+            $productsQuery->whereRaw('LOWER(TRIM(located_in)) = ?', [$selectedLocation]);
         }
 
         $search = trim((string) $request->query('search', ''));

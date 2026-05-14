@@ -911,12 +911,20 @@ class SalesController extends Controller
                 ->get();
         }
 
+        $products = Product::where('branch_id', $branchIdToUse)
+            ->where('status', 'active')
+            ->where('isDeleted', 0)
+            ->where('is_plan', 1)
+            ->orderBy('name')
+            ->get(['id', 'name', 'located_in']);
+
         return view('sales.pos', compact(
             'categories',
             'taxRates',
             'customers',
             'staffs',
             'vendors',
+            'products',
             'currency_symbol',
             'currency_position',
             'setting',

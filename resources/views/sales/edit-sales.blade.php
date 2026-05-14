@@ -15,6 +15,7 @@
         $editPageTitle = $isSalesQuotation ? 'Edit Quotation' : ($resolvedSalesEntryType === 'package' ? 'Edit Bill' : 'Edit Material Out');
         $lockedEditProductType = $resolvedSalesEntryType === 'package' ? '1' : '0';
         $productEntityLabel = $resolvedSalesEntryType === 'package' ? 'Package' : 'Material';
+        $salesListRouteParams = $resolvedSalesEntryType === 'package' ? ['entry_type' => 'package'] : [];
     @endphp
     <style>
         .d-none {
@@ -462,7 +463,7 @@
                         With GST
                     </label>
                 </div>
-                <a href="{{ route('sales.list') }}" class="pos-back-btn">
+                <a href="{{ route('sales.list', $salesListRouteParams) }}" class="pos-back-btn">
                     <i class="fa-solid fa-arrow-left"></i>
                     Back
                 </a>
@@ -647,11 +648,11 @@
                             <div id="editPackageDateSectionContent"></div>
                         </div>
                     </div>
-                    <div class="col-lg-12 col-sm-12 col-12">
-                        <div class="form-group">
+                    <div class="col-lg-12 col-sm-12 col-12 ">
+                        <div class="form-group ">
                             <label>{{ $productEntityLabel }} Name </label>
                             <div class="material-selection-row">
-                                <div class="material-type-col">
+                                <div class="material-type-col d-none">
                                     <div class="mb-0">
                                         <select id="productTypeFilterEdit" class="form-control form-select ">
                                             @if ($lockedEditProductType === '1')
@@ -663,6 +664,12 @@
                                     </div>
                                 </div>
                                 @php
+                                    $selectedProductIds = old(
+                                        'product_id',
+                                        $sales->order_items->pluck('product_id')->toArray(),
+                                    );
+                                    $selectedProductIds = array_map('strval', $selectedProductIds);
+
                                     $packageLocationOptions = collect($products ?? [])
                                         ->pluck('located_in')
                                         ->filter(fn($value) => filled($value))
@@ -670,13 +677,33 @@
                                         ->filter()
                                         ->unique(fn($value) => strtolower($value))
                                         ->values();
+
+                                    $selectedPackageLocations = collect($products ?? [])
+                                        ->filter(function ($product) use ($selectedProductIds) {
+                                            return in_array((string) $product->id, $selectedProductIds, true)
+                                                && (int) ($product->is_plan ?? 0) === 1
+                                                && filled($product->located_in);
+                                        })
+                                        ->map(fn($product) => strtolower(trim((string) $product->located_in)))
+                                        ->filter()
+                                        ->unique()
+                                        ->values();
+
+                                    $selectedPackageLocation = old(
+                                        'product_location_filter',
+                                        $selectedPackageLocations->count() === 1 ? $selectedPackageLocations->first() : '',
+                                    );
                                 @endphp
                                 <div class="material-type-col" id="productLocationFilterEditWrap" style="display: none;">
                                     <div class="mb-0">
+                                        {{-- <label>Location</label> --}}
                                         <select id="productLocationFilterEdit" class="form-control form-select">
-                                            <option value="">All Locations</option>
+                                            <option value="" {{ $selectedPackageLocation === '' ? 'selected' : '' }}>All Locations</option>
                                             @foreach ($packageLocationOptions as $locationOption)
-                                                <option value="{{ strtolower($locationOption) }}">{{ ucfirst($locationOption) }}</option>
+                                                <option value="{{ strtolower($locationOption) }}"
+                                                    {{ $selectedPackageLocation === strtolower($locationOption) ? 'selected' : '' }}>
+                                                    {{ ucfirst($locationOption) }}
+                                                </option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -690,11 +717,6 @@
                                         $settings = \DB::table('settings')->where('branch_id', $branchIdToUse)->first();
                                         $currencySymbol = $settings->currency_symbol ?? '₹';
                                         $currencyPosition = $settings->currency_position ?? 'left';
-                                        $selectedProductIds = old(
-                                            'product_id',
-                                            $sales->order_items->pluck('product_id')->toArray(),
-                                        );
-                                        $selectedProductIds = array_map('strval', $selectedProductIds);
                                     @endphp
 
                                     @foreach ($products as $product)
@@ -1533,7 +1555,7 @@ $gstDataForAttribute = '[]';
                                         aria-hidden="true" id="btn-loader"></span>
                                     <span id="btn-text">Update Order</span>
                                 </button>
-                                <a href="{{ route('sales.list') }}" class="btn btn-cancel">Cancel</a>
+                                <a href="{{ route('sales.list', $salesListRouteParams) }}" class="btn btn-cancel">Cancel</a>
                             </div>
                         </div>
                     </div>
@@ -1762,6 +1784,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             return String($('#productTypeFilterEdit').val() || '0') === '0';
                         }
 
+                        function getSelectedEditLocationFilter() {
+                            return String($('#productLocationFilterEdit').val() || '').trim().toLowerCase();
+                        }
+
                         function applyEditMaterialModeUi() {
                             const isMaterialMode = isEditMaterialModeEnabled();
 
@@ -1770,8 +1796,13 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#payment_method_col').toggle(!isMaterialMode);
                             $('#edit-sales-grand-total-row').toggle(!isMaterialMode);
                             $('#editStaffField').toggle(isMaterialMode);
+                            $('#productLocationFilterEditWrap').toggle(!isMaterialMode);
                             $('.material-mode-hide-column').toggle(!isMaterialMode);
                             $('.material-mode-hide-summary').toggle(!isMaterialMode);
+
+                            if (isMaterialMode) {
+                                $('#productLocationFilterEdit').val('');
+                            }
 
                             if (isMaterialMode) {
                                 $('#payment_status_col, #pending_date_col, #payment_details_row').hide();
@@ -2158,9 +2189,15 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const selectedPlanType = String($('#productTypeFilterEdit').val() || '0');
                             const selectedValues = $('.product-select').val() || [];
                             const optionPlanType = String(getOptionData($(data.element), 'is-plan', '0'));
+                            const optionLocation = String(getOptionData($(data.element), 'located-in', '')).trim().toLowerCase();
                             const isAlreadySelected = selectedValues.includes(String(data.id));
+                            const selectedLocation = getSelectedEditLocationFilter();
 
                             if ((selectedPlanType === '0' || selectedPlanType === '1') && optionPlanType !== selectedPlanType && !isAlreadySelected) {
+                                return null;
+                            }
+
+                            if (selectedPlanType === '1' && selectedLocation && optionLocation !== selectedLocation && !isAlreadySelected) {
                                 return null;
                             }
 
@@ -2307,6 +2344,11 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                     text: 'Previously selected items from another type were removed automatically.'
                                 });
                             }
+                        });
+
+                        $('#productLocationFilterEdit').on('change', function() {
+                            $('.product-select').select2('close');
+                            $('.product-select').trigger('change.select2');
                         });
 
                         $('.select2-labour').select2({
@@ -3199,7 +3241,7 @@ addProductToTable(
                                             confirmButtonColor: "#ff9f43"
                                         }).then((result) => {
                                             if (result.isConfirmed) {
-                                                window.location.href = "{{ route('sales.list') }}";
+                                                window.location.href = "{{ route('sales.list', $salesListRouteParams) }}";
                                             }
                                         });
                                     } else {
@@ -3262,7 +3304,7 @@ addProductToTable(
                                             confirmButtonColor: "#ff9f43"
                                         }).then((result) => {
                                             if (result.isConfirmed) {
-                                                window.location.href = "{{ route('sales.list') }}";
+                                                window.location.href = "{{ route('sales.list', $salesListRouteParams) }}";
                                             }
                                         });
                                     } else {

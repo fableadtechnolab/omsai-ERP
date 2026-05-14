@@ -99,13 +99,13 @@
                     <li class="submenu">
                         <a href="javascript:void(0);"><img
                                 src="{{ env('ImagePath') . '/admin/assets/img/icons/sales1.svg' }}"
-                                alt="img"><span> Bill</span> <span class="menu-arrow"></span></a>
+                                alt="img"><span>Packege Bill</span> <span class="menu-arrow"></span></a>
                         <ul>
                             @if (app('hasPermission')(2, 'view'))
-                                <li><a href="{{ route('sales.list', ['entry_type' => 'package']) }}">All Bills</a></li>
+                                <li><a href="{{ route('sales.list', ['entry_type' => 'package']) }}">All Packege Bills</a></li>
                             @endif
                             @if (app('hasPermission')(2, 'add'))
-                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}">New Bill</a></li>
+                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}">New Packege Bill</a></li>
                             @endif
                         </ul>
                     </li>
