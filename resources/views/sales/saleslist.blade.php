@@ -9,6 +9,10 @@
         $listPageTitle = $isPackageListing ? 'All Packeges' : 'All Material Out';
         $listNewButtonLabel = $isPackageListing ? 'New Bill' : 'New Material Out';
         $listNumberLabel = $isPackageListing ? 'Bill Number' : 'Material Out Number';
+        $editSalesBaseUrl = route('sales.edit', ['num' => '__ORDER_ID__']);
+        if ($isPackageListing) {
+            $editSalesBaseUrl .= '?entry_type=package';
+        }
     @endphp
     <style>
         /* Status Badge Styles */
@@ -1257,7 +1261,9 @@
                                 <th class="">Details</th>
                                 <th>Date</th>
                                 <th>Customer Name</th>
-                                <th>Payment Status</th>
+                                @if ($currentEntryType !== 'material')
+                                    <th>Payment Status</th>
+                                @endif
                                 {{-- <th>Return Status</th> --}}
                                 <th>Approved Status</th>
                                 <th @if($isPackageListing) style="display:none;" @endif>Assign Staff</th>
@@ -1887,7 +1893,7 @@
                 // if (!order.has_payment || order.has_payment === 0) {
                 @if (app('hasPermission')(2, 'edit'))
                     if (parseFloat(order.total_return || 0) === 0) {
-                        actionBtns += `<a class="btn btn-sm btn-warning" href="/edit-sales/${order.id}">
+                        actionBtns += `<a class="btn btn-sm btn-warning" href="${@json($editSalesBaseUrl).replace('__ORDER_ID__', order.id)}">
                                 <i class="fas fa-edit"></i> Edit
                             </a>`;
                     }
@@ -2035,7 +2041,7 @@
             // if (!order.has_payment || order.has_payment === 0) {
             @if (app('hasPermission')(2, 'edit'))
                 if (parseFloat(order.total_return || 0) === 0) {
-                    actionBtns += `<a class="btn-icon-mobile btn-edit" href="/edit-sales/${order.id}" title="Edit">
+                    actionBtns += `<a class="btn-icon-mobile btn-edit" href="${@json($editSalesBaseUrl).replace('__ORDER_ID__', order.id)}" title="Edit">
                             <i class="fas fa-edit"></i>
                         </a>`;
                 }
@@ -2239,6 +2245,7 @@
 
         const salesCalendarYears = @json($years ?? []);
         const currentEntryType = @json($currentEntryType);
+        const shouldShowPaymentStatusColumn = currentEntryType !== 'material';
 
         function buildFinancialYearOptions(yearValues) {
             const fyStartYears = new Set();
@@ -3365,7 +3372,7 @@ $('#paymentHistoryList').html(historyHtml);
                                 @if (app('hasPermission')(2, 'edit'))
                                     if (parseFloat(order.total_return || 0) === 0) {
                                         actionBtns += `
-                                            <a class="me-3" href="/edit-sales/${order.id}">
+                                            <a class="me-3" href="${@json($editSalesBaseUrl).replace('__ORDER_ID__', order.id)}">
                                                 <svg width="16" height="20" viewBox="0 0 16 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M15.045 5.401C15.423 5.023 15.631 4.521 15.631 3.987C15.631 3.453 15.423 2.951 15.045 2.573L13.459 0.987001C13.081 0.609001 12.579 0.401001 12.045 0.401001C11.511 0.401001 11.009 0.609001 10.632 0.986001L0 11.585V16H4.413L15.045 5.401ZM12.045 2.401L13.632 3.986L12.042 5.57L10.456 3.985L12.045 2.401ZM2 14V12.415L9.04 5.397L10.626 6.983L3.587 14H2ZM0 18H16V20H0V18Z" fill="#092C4C"/>
                 </svg>
@@ -3408,7 +3415,7 @@ $('#paymentHistoryList').html(historyHtml);
                                     currencyPosition: currencyPosition
                                 };
 
-                                tableBody.push([
+                                const tableRow = [
                                     `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
                                      <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
                                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
@@ -3416,14 +3423,20 @@ $('#paymentHistoryList').html(historyHtml);
                                 </button>`,
                                     order.created_date,
                                     order.user?.name || '',
-                                    getStatusBadge(order.payment_status, 'payment',
-                                        order
-                                        .extra_paid || 0),
+                                ];
+
+                                if (shouldShowPaymentStatusColumn) {
+                                    tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
+                                }
+
+                                tableRow.push(
                                     renderApprovedStatusSelect(order),
                                     renderStaffSelect(order),
                                     displayAmount || '0.00',
                                     actionBtns
-                                ]);
+                                );
+
+                                tableBody.push(tableRow);
 
                                 // Store order data for later use in expandable row
                                 if (!window.orderDataMap) {
@@ -3938,7 +3951,7 @@ $('#paymentHistoryList').html(historyHtml);
                 @if (app('hasPermission')(2, 'edit'))
                     if (parseFloat(order.total_return || 0) === 0) {
                         actionBtns += `
-                                            <a class="me-3" href="/edit-sales/${order.id}">
+                                            <a class="me-3" href="${@json($editSalesBaseUrl).replace('__ORDER_ID__', order.id)}">
                                                 <svg width="16" height="20" viewBox="0 0 16 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M15.045 5.401C15.423 5.023 15.631 4.521 15.631 3.987C15.631 3.453 15.423 2.951 15.045 2.573L13.459 0.987001C13.081 0.609001 12.579 0.401001 12.045 0.401001C11.511 0.401001 11.009 0.609001 10.632 0.986001L0 11.585V16H4.413L15.045 5.401ZM12.045 2.401L13.632 3.986L12.042 5.57L10.456 3.985L12.045 2.401ZM2 14V12.415L9.04 5.397L10.626 6.983L3.587 14H2ZM0 18H16V20H0V18Z" fill="#092C4C"/>
                 </svg>
@@ -3977,7 +3990,7 @@ $('#paymentHistoryList').html(historyHtml);
                     currencyPosition: currencyPosition
                 };
 
-                tableBody.push([
+                const tableRow = [
                     `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
                      <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
@@ -3985,12 +3998,20 @@ $('#paymentHistoryList').html(historyHtml);
                     </button>`,
                     order.created_date || 'N/A',
                     order.user?.name || 'N/A',
-                    getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
+                ];
+
+                if (shouldShowPaymentStatusColumn) {
+                    tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
+                }
+
+                tableRow.push(
                     renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
                     displayAmount || '0.00',
                     actionBtns
-                ]);
+                );
+
+                tableBody.push(tableRow);
 
                 // Store order data for expandable row
                 if (!window.orderDataMap) {
@@ -4122,7 +4143,7 @@ $('#paymentHistoryList').html(historyHtml);
                 @if (app('hasPermission')(2, 'edit'))
                     if (parseFloat(order.total_return || 0) === 0) {
                         actionBtns += `
-                                            <a class="me-3" href="/edit-sales/${order.id}">
+                                            <a class="me-3" href="${@json($editSalesBaseUrl).replace('__ORDER_ID__', order.id)}">
                                                 <svg width="16" height="20" viewBox="0 0 16 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M15.045 5.401C15.423 5.023 15.631 4.521 15.631 3.987C15.631 3.453 15.423 2.951 15.045 2.573L13.459 0.987001C13.081 0.609001 12.579 0.401001 12.045 0.401001C11.511 0.401001 11.009 0.609001 10.632 0.986001L0 11.585V16H4.413L15.045 5.401ZM12.045 2.401L13.632 3.986L12.042 5.57L10.456 3.985L12.045 2.401ZM2 14V12.415L9.04 5.397L10.626 6.983L3.587 14H2ZM0 18H16V20H0V18Z" fill="#092C4C"/>
                 </svg>
@@ -4160,7 +4181,7 @@ $('#paymentHistoryList').html(historyHtml);
                     currencyPosition: currencyPosition
                 };
 
-                tableBody.push([
+                const tableRow = [
                     `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
                      <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
@@ -4169,12 +4190,20 @@ $('#paymentHistoryList').html(historyHtml);
                     // formattedDate,
                     order.created_date || 'N/A',
                     order.user?.name || 'N/A',
-                    getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0),
+                ];
+
+                if (shouldShowPaymentStatusColumn) {
+                    tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
+                }
+
+                tableRow.push(
                     renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
                     displayAmount || '0.00',
                     actionBtns
-                ]);
+                );
+
+                tableBody.push(tableRow);
 
                 // Store order data for expandable row
                 if (!window.orderDataMap) {

@@ -402,6 +402,19 @@
             $documentHeading = $isQuotation ? 'Quotation' : ($isPackageView ? 'Package' : 'Material Out');
             $startDateColumnLabel = $isPackageView ? 'Package Start Date' : 'Start Date';
             $endDateColumnLabel = $isPackageView ? 'Package End Date' : 'End Date';
+            $hideMaterialOutFinancials = !$isQuotation && !$isPackageView;
+
+            if ($hideMaterialOutFinancials) {
+                foreach ($orderItems as $item) {
+                    $itemPrice = (float) ($item->price ?? 0);
+                    $itemTotal = $itemPrice * (float) ($item->quantity ?? 0);
+
+                    if ($itemPrice > 0 || $itemTotal > 0) {
+                        $hideMaterialOutFinancials = false;
+                        break;
+                    }
+                }
+            }
         @endphp
         <div class="text-center">
             <h4 style="text-transform: uppercase;">{{ $documentHeading }}</h4>
@@ -418,7 +431,9 @@
                         <th style="padding: 3px; text-align:center;">{{ $endDateColumnLabel }}</th>
                     @endif
                     <th style="width:8%; padding: 3px; text-align:center;">Qty</th>
-                    <th style="padding: 3px; text-align:center;">Price</th>
+                    @unless($hideMaterialOutFinancials)
+                        <th style="padding: 3px; text-align:center;">Price</th>
+                    @endunless
                     @if($hasDiscount)
                         <th style="padding: 3px; text-align:center;width:10%;">Disc Amt</th>
                     @endif
@@ -427,7 +442,9 @@
                         <th style="width:20%; padding: 3px; text-align:center;">Material Taxes</th>
                         <th style="width:20%; text-align:center;">Tax Amount</th>
                      @endif
-                    <th style="width:35%; text-align:center;">Total (Excl.GST)</th>
+                    @unless($hideMaterialOutFinancials)
+                        <th style="width:35%; text-align:center;">Total (Excl.GST)</th>
+                    @endunless
                 </tr>
             </thead>
             <tbody>
@@ -489,13 +506,15 @@
                          <td style="padding:3px; text-align:center;">
                             {{ $item->quantity }}
                         </td>
-                        <td style="padding:3px; text-align:center;">
-                            @if ($setting->currency_position === 'right')
-                                {{ $item->price }}{{ $setting->currency_symbol }}
-                            @else
-                                {{ $setting->currency_symbol }}{{ $item->price }}
-                            @endif
-                        </td>
+                        @unless($hideMaterialOutFinancials)
+                            <td style="padding:3px; text-align:center;">
+                                @if ($setting->currency_position === 'right')
+                                    {{ $item->price }}{{ $setting->currency_symbol }}
+                                @else
+                                    {{ $setting->currency_symbol }}{{ $item->price }}
+                                @endif
+                            </td>
+                        @endunless
                     @php
                         $discountAmount = (float)($item->discount_amount ?? 0);
                         $discountPercentage = (float)($item->discount_percentage ?? 0);
@@ -558,9 +577,11 @@
                     </td>
                      @endif
                     <!-- ✅ TOTAL (EXCL. GST) -->
-                    <td style="padding:3px; text-align:center;">
-                        {{ $setting->currency_symbol }}{{ number_format($totalExclGst, 2) }}
-                    </td>
+                    @unless($hideMaterialOutFinancials)
+                        <td style="padding:3px; text-align:center;">
+                            {{ $setting->currency_symbol }}{{ number_format($totalExclGst, 2) }}
+                        </td>
+                    @endunless
                 </tr>
                 @empty
                     <tr>
@@ -727,38 +748,6 @@
 
         <div class="footer-section">
             <!-- Bank Details + Totals: table layout -->
-            <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; color: #000;">
-                <tr>
-                    <!-- Bank Details -->
-                    <td
-                        style="width:40%; border: 1px solid #ff9f43; padding: 5px 8px; vertical-align: top; background-color: #eaedf0;">
-                        <strong style="display: block; margin-bottom: 6px; text-transform: uppercase;">Bank
-                            Details:</strong>
-                        <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
-                            <tr>
-                                <td style="padding: 0 0 3px 0;">Bank Name :</td>
-                                <td style="text-align: right; padding: 0 0 2px 0;">
-                                    {{ $setting->bank_name ?? 'N/A' }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 0 0 3px 0;">Branch :</td>
-                                <td style="text-align: right; padding: 0 0 3px 0;">{{ $setting->branch ?? 'N/A' }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 0 0 3px 0;">A/C No :</td>
-                                <td style="text-align: right; padding: 0 0 3px 0;">{{ $setting->ac_no ?? 'N/A' }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 0;">IFSC Code :</td>
-                                <td style="text-align: right; padding: 0;">
-                                    {{ $setting->ifsc_code ?? 'N/A' }}
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
                   @php
                             $subTotal = 0;
                             $totalDiscount = 0;
@@ -864,135 +853,168 @@
                                 }
                             }
                         @endphp
+            @unless($hideMaterialOutFinancials)
+                <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; color: #000;">
+                    <tr>
+                        <!-- Bank Details -->
+                        <td
+                            style="width:40%; border: 1px solid #ff9f43; padding: 5px 8px; vertical-align: top; background-color: #eaedf0;">
+                            <strong style="display: block; margin-bottom: 6px; text-transform: uppercase;">Bank
+                                Details:</strong>
+                            <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
+                                <tr>
+                                    <td style="padding: 0 0 3px 0;">Bank Name :</td>
+                                    <td style="text-align: right; padding: 0 0 2px 0;">
+                                        {{ $setting->bank_name ?? 'N/A' }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 0 0 3px 0;">Branch :</td>
+                                    <td style="text-align: right; padding: 0 0 3px 0;">{{ $setting->branch ?? 'N/A' }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 0 0 3px 0;">A/C No :</td>
+                                    <td style="text-align: right; padding: 0 0 3px 0;">{{ $setting->ac_no ?? 'N/A' }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 0;">IFSC Code :</td>
+                                    <td style="text-align: right; padding: 0;">
+                                        {{ $setting->ifsc_code ?? 'N/A' }}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
 
-                    <!-- QR Code -->
-                    <td class="qr-details-box"
-                        style="width: 20%; border: 1px solid #ff9f43; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
-                        <table style="width: 100%; font-size: 12px; border-collapse: collapse; color: inherit;">
+                        <!-- QR Code -->
+                        <td class="qr-details-box"
+                            style="width: 20%; border: 1px solid #ff9f43; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
+                            <table style="width: 100%; font-size: 12px; border-collapse: collapse; color: inherit;">
+                                <tr>
+                                    <td style="text-align: center; vertical-align: middle;">
+                                        @if (isset($setting->qr_code) && file_exists(storage_path('app/public/' . $setting->qr_code)))
+                                            @php
+                                                $imageData = base64_encode(
+                                                    file_get_contents(storage_path('app/public/' . $setting->qr_code)),
+                                                );
+                                                $mimeType = mime_content_type(
+                                                    storage_path('app/public/' . $setting->qr_code),
+                                                );
+                                            @endphp
+                                            <img src="data:{{ $mimeType }};base64,{{ $imageData }}"
+                                                style="width:80px; height:80px;">
+                                        @endif
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+
+                        <!-- Totals -->
+                    <td style="width: 40%; border: 1px solid #22b428; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
+                        <strong style="display: block; margin-bottom: 2px; text-transform: uppercase;">Totals:</strong>
+                        <table style="width: 100%; font-size: 10px; border-collapse: collapse; color: inherit;">
+                          @if($totalDiscount > 0)
                             <tr>
-                                <td style="text-align: center; vertical-align: middle;">
-                                    @if (isset($setting->qr_code) && file_exists(storage_path('app/public/' . $setting->qr_code)))
-                                        @php
-                                            $imageData = base64_encode(
-                                                file_get_contents(storage_path('app/public/' . $setting->qr_code)),
-                                            );
-                                            $mimeType = mime_content_type(
-                                                storage_path('app/public/' . $setting->qr_code),
-                                            );
-                                        @endphp
-                                        <img src="data:{{ $mimeType }};base64,{{ $imageData }}"
-                                            style="width:80px; height:80px;">
-                                    @endif
+                                <td style="padding: 0 0 3px 0;">Total (Product) :</td>
+                                <td style="text-align: right; padding: 0 0 3px 0;">
+                                    {{ formatCurrency($subTotal, $setting) }}
                                 </td>
                             </tr>
-                        </table>
-                    </td>
+                            @if($hasGst)
+                            <tr>
+                                <td style="padding: 0 0 3px 0;">Total GST :</td>
+                                <td style="text-align: right; padding: 0 0 3px 0;">
+                                    {{ formatCurrency($totalGstAmount, $setting) }}
+                                </td>
+                            </tr>
+                                @endif
 
-                    <!-- Totals -->
-                <td style="width: 40%; border: 1px solid #22b428; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
-                    <strong style="display: block; margin-bottom: 2px; text-transform: uppercase;">Totals:</strong>
-                    <table style="width: 100%; font-size: 10px; border-collapse: collapse; color: inherit;">
-                      @if($totalDiscount > 0)
-                        <tr>
-                            <td style="padding: 0 0 3px 0;">Total (Product) :</td>
-                            <td style="text-align: right; padding: 0 0 3px 0;">
-                                {{ formatCurrency($subTotal, $setting) }}
-                            </td>
-                        </tr>
-                        @if($hasGst)
-                        <tr>
-                            <td style="padding: 0 0 3px 0;">Total GST :</td>
-                            <td style="text-align: right; padding: 0 0 3px 0;">
-                                {{ formatCurrency($totalGstAmount, $setting) }}
-                            </td>
-                        </tr>
+                                <tr>
+                                    <td style="padding: 0 0 3px 0;">Discount Amount:</td>
+                                    <td style="text-align: right; padding: 0 0 3px 0;">
+                                        {{ formatCurrency($totalDiscount, $setting) }}
+                                    </td>
+                                </tr>
                             @endif
 
                             <tr>
-                                <td style="padding: 0 0 3px 0;">Discount Amount:</td>
+                                <td style="padding: 0 0 3px 0;">Sub Total:</td>
                                 <td style="text-align: right; padding: 0 0 3px 0;">
-                                    {{ formatCurrency($totalDiscount, $setting) }}
+                                    {{ formatCurrency($afterDiscount, $setting) }}
                                 </td>
                             </tr>
-                        @endif
-
-                        <tr>
-                            <td style="padding: 0 0 3px 0;">Sub Total:</td>
-                            <td style="text-align: right; padding: 0 0 3px 0;">
-                                {{ formatCurrency($afterDiscount, $setting) }}
-                            </td>
-                        </tr>
 
 
-                        @if($shippingCharge > 0)
+                            @if($shippingCharge > 0)
+                                <tr>
+                                    <td style="padding: 0 0 3px 0;">Shipping Charge :</td>
+                                    <td style="text-align: right; padding: 0 0 3px 0;">
+                                        {{ formatCurrency($shippingCharge, $setting) }}
+                                    </td>
+                                </tr>
+                            @endif
+
+                            @if($labourTotal > 0)
+                                <tr>
+                                    <td style="padding: 0 0 3px 0;">Labour Charge :</td>
+                                    <td style="text-align: right; padding: 0 0 3px 0;">
+                                        {{ formatCurrency($labourTotal, $setting) }}
+                                    </td>
+                                </tr>
+                            @endif
+
                             <tr>
-                                <td style="padding: 0 0 3px 0;">Shipping Charge :</td>
-                                <td style="text-align: right; padding: 0 0 3px 0;">
-                                    {{ formatCurrency($shippingCharge, $setting) }}
+                                <td style="padding: 0 0 3px 0; font-weight:bold;">Grand Total :</td>
+                                <td style="text-align: right; padding: 0 0 3px 0; font-weight:bold;">
+                                    {{ formatCurrency($grandTotal, $setting) }}
                                 </td>
                             </tr>
-                        @endif
 
-                        @if($labourTotal > 0)
+                            @if($totalReturnAmount > 0)
                             <tr>
-                                <td style="padding: 0 0 3px 0;">Labour Charge :</td>
-                                <td style="text-align: right; padding: 0 0 3px 0;">
-                                    {{ formatCurrency($labourTotal, $setting) }}
+                                <td style="padding: 0 0 3px 0; color:#ea5455; font-weight:bold;">
+                                    Return Amount :
+                                </td>
+                                <td style="text-align: right; padding: 0 0 3px 0; color:#ea5455; font-weight:bold;">
+                                    {{ formatCurrency($totalReturnWithShipping, $setting) }}
                                 </td>
                             </tr>
-                        @endif
+                            @endif
 
-                        <tr>
-                            <td style="padding: 0 0 3px 0; font-weight:bold;">Grand Total :</td>
-                            <td style="text-align: right; padding: 0 0 3px 0; font-weight:bold;">
-                                {{ formatCurrency($grandTotal, $setting) }}
-                            </td>
-                        </tr>
+                            <tr>
+                                <td style="padding: 0px 0 3px 0; color:#2E7D32; font-weight:bold;">
+                                    Paid Amount :
+                                </td>
+                                <td style="text-align: right; padding: 0px 0 3px 0; color:#2E7D32; font-weight:bold;">
+                                    {{ formatCurrency($paidAmount, $setting) }}
+                                </td>
+                            </tr>
 
-                        @if($totalReturnAmount > 0)
-                        <tr>
-                            <td style="padding: 0 0 3px 0; color:#ea5455; font-weight:bold;">
-                                Return Amount :
-                            </td>
-                            <td style="text-align: right; padding: 0 0 3px 0; color:#ea5455; font-weight:bold;">
-                                {{ formatCurrency($totalReturnWithShipping, $setting) }}
-                            </td>
-                        </tr>
-                        @endif
+                            <tr>
+                                <td style="padding: 0 0 3px 0; color:#C62828; font-weight:bold;">
+                                    Pending Amount :
+                                </td>
+                                <td style="text-align: right; padding: 0 0 3px 0; color:#C62828; font-weight:bold;">
+                                    {{ formatCurrency($pendingAmount, $setting) }}
+                                </td>
+                            </tr>
 
-                        <tr>
-                            <td style="padding: 0px 0 3px 0; color:#2E7D32; font-weight:bold;">
-                                Paid Amount :
-                            </td>
-                            <td style="text-align: right; padding: 0px 0 3px 0; color:#2E7D32; font-weight:bold;">
-                                {{ formatCurrency($paidAmount, $setting) }}
-                            </td>
-                        </tr>
+                            @if(!empty($extraPaid) && $extraPaid > 0)
+                            <tr>
+                                <td style="padding: 0 0 3px 0; color:#d81414; font-weight:bold;">
+                                    Extra Paid :
+                                </td>
+                                <td style="text-align: right; padding: 0 0 3px 0; color:#d81414; font-weight:bold;">
+                                    {{ formatCurrency($extraPaid, $setting) }}
+                                </td>
+                            </tr>
+                            @endif
+                        </table>
+                    </td>
 
-                        <tr>
-                            <td style="padding: 0 0 3px 0; color:#C62828; font-weight:bold;">
-                                Pending Amount :
-                            </td>
-                            <td style="text-align: right; padding: 0 0 3px 0; color:#C62828; font-weight:bold;">
-                                {{ formatCurrency($pendingAmount, $setting) }}
-                            </td>
-                        </tr>
-
-                        @if(!empty($extraPaid) && $extraPaid > 0)
-                        <tr>
-                            <td style="padding: 0 0 3px 0; color:#d81414; font-weight:bold;">
-                                Extra Paid :
-                            </td>
-                            <td style="text-align: right; padding: 0 0 3px 0; color:#d81414; font-weight:bold;">
-                                {{ formatCurrency($extraPaid, $setting) }}
-                            </td>
-                        </tr>
-                        @endif
-                    </table>
-                </td>
-
-                </tr>
-            </table>
+                    </tr>
+                </table>
 
                 <table style="width: 100%; border-collapse: collapse; font-size: 12px; color: #000;">
                     <tr>
@@ -1004,6 +1026,7 @@
                         </td>
                     </tr>
                 </table>
+            @endunless
 
             <table style="width: 100%; border-collapse: collapse; font-size: 12px; color: #000;">
                 <tr>

@@ -215,9 +215,26 @@
                                 foreach (($labour_items ?? []) as $labouritem) {
                                     $labourSubTotal += (float) ($labouritem->price ?? 0) * (float) ($labouritem->qty ?? 0);
                                 }
+
+                                $isPackageView = collect($orderItems)->every(function ($item) {
+                                    return (int) ($item->product->is_plan ?? 0) === 1;
+                                });
+                                $hasOnlyZeroValueMaterialItems = !$isPackageView
+                                    && collect($orderItems)->isNotEmpty()
+                                    && collect($orderItems)->every(function ($item) {
+                                        return (float) ($item->price ?? 0) == 0
+                                            && (float) ($item->discount_amount ?? 0) == 0
+                                            && (float) ($item->product_gst_total ?? 0) == 0;
+                                    });
+                                $shouldHideMaterialAmountSummary = $hasOnlyZeroValueMaterialItems
+                                    && (float) ($sales->shipping ?? 0) == 0
+                                    && (float) ($sales->paid_amount ?? 0) == 0
+                                    && (float) ($sales->pending_amount ?? 0) == 0
+                                    && (float) ($sales->extra_paid ?? 0) == 0
+                                    && $labourSubTotal == 0;
                             @endphp
 
-                            <div class="col-lg-6">
+                            <div class="col-lg-6" id="amount-summary-column" @if ($shouldHideMaterialAmountSummary) style="display:none;" @endif>
                                 <div class="total-order w-100 max-widthauto m-auto mb-4">
                                     <ul>
                                         @php
@@ -231,7 +248,7 @@
                                             }
                                         @endphp
 
-                                        <li>
+                                        <li class="amount-summary-row">
                                             <h4 id="summaryTotalLabel">Total (Material)</h4>
                                             <h5>{{ formatCurrency($subtotal, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}</h5>
                                         </li>
@@ -284,17 +301,17 @@
                                             <h5 id="labourChargeText">{{ formatCurrency($labourSubTotal, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}</h5>
                                         </li>
 
-                                        <li class="total">
+                                        <li class="total amount-summary-row">
                                             <h4>Grand Total</h4>
                                             <h5>{{ formatCurrency($finalTotal, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}</h5>
                                         </li>
 
-                                        <li style="border-top:1px dashed #ddd; padding-top:10px;">
+                                        <li class="amount-summary-row" style="border-top:1px dashed #ddd; padding-top:10px;">
                                             <h4 style="color:#2E7D32;">Paid Amount</h4>
                                             <h5 id="paidAmountText" style="color:#2E7D32;font-weight:600;">₹0.00</h5>
                                         </li>
 
-                                        <li>
+                                        <li class="amount-summary-row">
                                             <h4 style="color:#C62828;">Pending Amount</h4>
                                             <h5 id="pendingAmountText" style="color:#C62828;font-weight:600;">₹0.00</h5>
                                         </li>
@@ -539,10 +556,27 @@
                         const itemNameColumnLabel = hasPackageItems && !hasMaterialItems
                             ? 'Package Name'
                             : (hasMaterialItems && !hasPackageItems ? 'Material Name' : 'Item Name');
+                        const shouldHideZeroValueMaterialAmounts = !isPackageView
+                            && items.length > 0
+                            && items.every(item =>
+                                parseFloat(item.price || 0) === 0 &&
+                                parseFloat(item.discount_amount || 0) === 0 &&
+                                parseFloat(item.product_gst_total || 0) === 0
+                            );
+                        const shouldHideAmountSummary = shouldHideZeroValueMaterialAmounts
+                            && labourSubTotal <= 0
+                            && grandTotal <= 0
+                            && parseFloat(sale.shipping || 0) <= 0
+                            && parseFloat(sale.paid_amount || 0) <= 0
+                            && parseFloat(sale.pending_amount || 0) <= 0
+                            && parseFloat(sale.extra_paid || 0) <= 0
+                            && totalReturnAmount <= 0;
                         $(".page-title h4").text(detailsTitle);
                         $("#summaryTotalLabel").text(totalSummaryLabel);
                         $("#discountAmountSummaryRow, #priceAfterDiscountSummaryRow").toggle(hasDiscount);
                         $("#totalGstSummaryRow").toggle(hasGst);
+                        $("#amount-summary-column").toggle(!shouldHideAmountSummary);
+                        $(".amount-summary-row").toggle(!shouldHideAmountSummary);
 
                         const taxHeaderColumns = hasGst
                             ? `<td class="tax-col" style="padding:10px; text-align:center; white-space:normal; vertical-align:middle; font-weight:600; color:#5E5873; font-size:14px;">Product Taxes</td>`
@@ -556,6 +590,12 @@
                         const endDateHeaderColumn = hasPlanDates
                             ? `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">${endDateLabel}</td>`
                             : '';
+                        const priceHeaderColumn = shouldHideZeroValueMaterialAmounts
+                            ? ''
+                            : `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Price</td>`;
+                        const totalHeaderColumn = shouldHideZeroValueMaterialAmounts
+                            ? ''
+                            : `<td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; text-align: right;">Total (Excl. GST)</td>`;
 
                         const formatPlanDate = (dateValue) => {
                             if (!dateValue) return '-';
@@ -651,10 +691,10 @@
                                 ${startDateHeaderColumn}
                                 ${endDateHeaderColumn}
                                 <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Qty</td>
-                                <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px;">Price</td>
+                                ${priceHeaderColumn}
                                 ${discountHeaderColumn}
                                 ${taxHeaderColumns}
-                                <td style="padding: 5px;vertical-align: middle;font-weight: 600;color: #5E5873;font-size: 14px;padding: 10px; text-align: right;">Total (Excl. GST)</td>
+                                ${totalHeaderColumn}
                             </tr>`;
 
                         items.forEach(item => {
@@ -697,6 +737,12 @@
                             const endDateBodyColumn = hasPlanDates
                                 ? `<td style="padding: 10px;vertical-align: top;">${formatPlanDate(item.end_date)}</td>`
                                 : '';
+                            const priceBodyColumn = shouldHideZeroValueMaterialAmounts
+                                ? ''
+                                : `<td style="padding: 10px;vertical-align: top;">${formatCurrency(item.price, company_info.currency_symbol, company_info.currency_position)}</td>`;
+                            const totalBodyColumn = shouldHideZeroValueMaterialAmounts
+                                ? ''
+                                : `<td style="padding: 10px;vertical-align: top; text-align: right;">${formatCurrency(totalWithoutGst, company_info.currency_symbol, company_info.currency_position)}</td>`;
 
                             productRows += `
                                 <tr class="product-row">
@@ -709,10 +755,10 @@
                                     ${startDateBodyColumn}
                                     ${endDateBodyColumn}
                                     <td style="padding: 10px;vertical-align: top;">${item.quantity}</td>
-                                    <td style="padding: 10px;vertical-align: top;">${formatCurrency(item.price, company_info.currency_symbol, company_info.currency_position)}</td>
+                                    ${priceBodyColumn}
                                     ${discountBodyColumn}
                                     ${taxBodyColumns}
-                                    <td style="padding: 10px;vertical-align: top; text-align: right;">${formatCurrency(totalWithoutGst, company_info.currency_symbol, company_info.currency_position)}</td>
+                                    ${totalBodyColumn}
                                 </tr>`;
                         });
 

@@ -1457,7 +1457,7 @@
 
 .start-end-date-box .package-date-title {
     font-size: 16px;
-    font-weight: 700;
+    /* font-weight: 700; */
     color: #111827;
     margin-bottom: 8px;
 }
@@ -1474,15 +1474,15 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    font-size: 16px;
+    font-size: 12px;
 }
 
 .start-end-date-box label {
     font-size: 16px;
     margin-bottom: 0;
     white-space: nowrap;
-    font-weight: 600;
-    color: #4b5563;
+    /* font-weight: 600; */
+    color: #1a1a1b;
 }
 
 .start-end-date-box input {
@@ -1660,6 +1660,7 @@
                             ->map(fn($value) => trim((string) $value))
                             ->filter()
                             ->unique(fn($value) => strtolower($value))
+                            ->sortBy(fn($value) => strtolower($value))
                             ->values();
                     @endphp
                     <select id="productTypeFilter" class="form-select product-type-select d-none">
@@ -1676,7 +1677,7 @@
                     <select id="productLocationFilter" class="form-select product-type-select">
                         <option value="">All Locations</option>
                         @foreach ($packageLocationOptions as $locationOption)
-                            <option value="{{ strtolower($locationOption) }}">{{ ucfirst($locationOption) }}</option>
+                            <option value="{{ strtolower($locationOption) }}">{{ ucwords($locationOption) }}</option>
                         @endforeach
                     </select>
                     <div class="product-catalog-search">
@@ -3128,6 +3129,7 @@
             $('#posStaffField').toggle(isMaterialMode);
 
             if (isMaterialMode) {
+                $('#productLocationFilter').val('');
                 $('input[name="gst_option"][value="without"]').prop('checked', true);
                 $('input[name="gst_option_mobile"][value="without"]').prop('checked', true);
                 $('#shipping').val('0');
@@ -5035,6 +5037,7 @@
             function loadCatalogProducts() {
                 const selectedType = String($productTypeFilter.val() || '0');
                 const searchTerm = ($productCatalogSearch.val() || '').trim();
+                const selectedLocation = String($productLocationFilter.val() || '').trim().toLowerCase();
                 const requestData = {
                     search: searchTerm,
                     selectedSubAdminId: selectedSubAdminId
@@ -5042,6 +5045,10 @@
 
                 if (selectedType === '0' || selectedType === '1') {
                     requestData.is_plan = selectedType;
+                }
+
+                if (selectedType === '1' && selectedLocation) {
+                    requestData.located_in = selectedLocation;
                 }
 
                 $.ajax({
