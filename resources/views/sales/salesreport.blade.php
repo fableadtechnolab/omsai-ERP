@@ -422,7 +422,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Sales Report</h4>
+                <h4>Material Out Report</h4>
 
             </div>
             <div class="total-expense-summary">

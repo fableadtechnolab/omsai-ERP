@@ -27,6 +27,24 @@
         padding: 1rem;
     }
 
+    .report-filters-card .card-body {
+        padding: 1rem;
+    }
+
+    .report-filters-row {
+        row-gap: 4px;
+    }
+
+    .report-filter-item {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .report-filter-item .form-control,
+    .report-filter-item .select2-container {
+        width: 100% !important;
+    }
+
     .filter-card .form-label {
         display: block;
         margin-bottom: 6px;
@@ -191,6 +209,47 @@
         .card-header .btn-group .btn {
             width: 100%;
         }
+
+        .report-filters-card .card-body {
+            padding: 14px 12px;
+        }
+
+        .report-filters-row {
+            margin-left: -5px;
+            margin-right: -5px;
+        }
+
+        .report-filters-row > [class*="col-"] {
+            padding-left: 5px;
+            padding-right: 5px;
+        }
+
+        .report-filter-item .form-label {
+            min-height: auto;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+    }
+
+    @media (min-width: 577px) and (max-width: 1199.98px) {
+        .report-filters-card .card-body {
+            padding: 16px 14px;
+        }
+
+        .report-filters-row {
+            margin-left: -6px;
+            margin-right: -6px;
+        }
+
+        .report-filters-row > [class*="col-"] {
+            padding-left: 6px;
+            padding-right: 6px;
+        }
+
+        .report-filter-item .form-label {
+            min-height: auto;
+            font-size: 13px;
+        }
     }
 </style>
     <div class="content">
@@ -290,10 +349,10 @@
                 </div>
 
                 <!-- Filter Section -->
-                <div class="card shadow-sm mb-4">
+                <div class="card shadow-sm mb-4 report-filters-card">
                     <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-2 col-6 mb-3">
+                        <div class="row report-filters-row">
+                            <div class="col-6 col-md-4 col-xl-2 mb-3 report-filter-item">
                                 <label class="form-label font-weight-bold"><strong>Time Period</strong></label>
                                 <select class="form-control" id="time_period">
                                     <option value="all_time">All Time</option>
@@ -304,7 +363,7 @@
                                     <option value="previous_year">Previous Year</option>
                                 </select>
                             </div>
-                            <div class="col-md-2 col-6 mb-3">
+                            <div class="col-6 col-md-4 col-xl-2 mb-3 report-filter-item">
                                 <label class="form-label font-weight-bold"><strong>Material</strong></label>
                                 <select class="form-control" id="product_id">
                                     <option value="all" selected>All Materials</option>
@@ -313,7 +372,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-2 col-6 mb-3">
+                            <div class="col-6 col-md-4 col-xl-2 mb-3 report-filter-item">
                                 <label class="form-label font-weight-bold"><strong>Vendor</strong></label>
                                 <select class="form-control" id="vendor_id">
                                     <option value="all" selected>All Vendors</option>
@@ -322,7 +381,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-2 col-6 mb-3">
+                            <div class="col-6 col-md-4 col-xl-2 mb-3 report-filter-item">
                                 <label class="form-label font-weight-bold"><strong>Customer</strong></label>
                                 <select class="form-control" id="customer_id">
                                     <option value="all" selected>All Customers</option>
@@ -331,7 +390,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-2 col-6 mb-3">
+                            <div class="col-6 col-md-4 col-xl-2 mb-3 report-filter-item">
                                 <label class="form-label font-weight-bold"><strong>Select Year</strong></label>
                                 <select class="form-control" id="year">
                                     <option value="all" selected>All Years</option>
@@ -340,7 +399,7 @@
                                     @endfor
                                 </select>
                             </div>
-                            <div class="col-md-2 col-6 mb-3">
+                            <div class="col-6 col-md-4 col-xl-2 mb-3 report-filter-item">
                                 <label class="form-label font-weight-bold"><strong>Select Month</strong></label>
                                 <select class="form-control" id="month">
                                     <option value="all" selected>All Months</option>
@@ -376,12 +435,7 @@
 
         $(document).ready(function() {
             let isSyncingPartyFilters = false;
-
-            // Initialize Select2 on all filter selects
-            $('#time_period, #product_id, #vendor_id, #customer_id, #year, #month').select2({
-                placeholder: 'Select an option',
-                width: '100%'
-            });
+           
 
             loadData();
 

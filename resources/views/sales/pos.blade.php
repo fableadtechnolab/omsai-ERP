@@ -986,6 +986,10 @@
             width: max-content;
             min-width: 0;
             padding: 7px 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-self: center;
             /* border: 1px solid #fed7aa; */
             /* border-radius: 12px; */
             /* background: #fff; */
@@ -1001,6 +1005,17 @@
 
         .product-lists .pos-price-summary .price-row span:last-child {
             text-align: left;
+        }
+
+        @media screen and (min-width: 768px) {
+            .product-lists .product-discount-box {
+                display: flex;
+                align-items: center;
+            }
+
+            .product-lists .discount-controls {
+                align-self: center;
+            }
         }
 
         @media screen and (max-width: 767px) {
