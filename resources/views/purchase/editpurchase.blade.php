@@ -140,20 +140,31 @@
             position: relative;
         }
 
+        .select2-container {
+            width: 100% !important;
+        }
+
         .add-row-btn {
             margin-top: 28px;
         }
 
-        @media (min-width: 992px) and (max-width: 1024px) {
+        @media (min-width: 769px) and (max-width: 1366px) and (hover: none) and (pointer: coarse) {
+            .purchase-primary-row,
+            .purchase-meta-row,
             .form-row.purchase-product-row {
-                display: grid;
-                grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 64px 64px 72px minmax(0, 1fr) 52px;
-                align-items: end;
-                gap: 12px 10px;
                 margin-left: 0;
                 margin-right: 0;
             }
 
+            .purchase-primary-row {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: start;
+                gap: 14px 16px;
+            }
+
+            .purchase-primary-row > [class*="col-"],
+            .purchase-meta-row > [class*="col-"],
             .form-row.purchase-product-row > [class*="col-"] {
                 width: 100%;
                 max-width: 100%;
@@ -162,20 +173,40 @@
                 margin: 0;
             }
 
+            .purchase-primary-row .form-group,
+            .purchase-meta-row .form-group,
             .form-row.purchase-product-row .form-group {
                 margin-bottom: 0 !important;
             }
 
-            .form-row.purchase-product-row .add-row-btn {
-                margin-top: 0;
-                display: flex;
-                align-items: end;
-                justify-content: center;
+            .purchase-primary-row .select2-container,
+            .purchase-meta-row .select2-container,
+            .form-row.purchase-product-row .select2-container {
+                min-width: 0;
             }
 
-            .form-row.purchase-product-row .add-row-btn .btn {
-                width: 40px;
-                min-width: 40px;
+            .form-row.purchase-product-row {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: end;
+                gap: 14px 12px;
+                padding: 16px 14px 14px;
+            }
+
+            .form-row.purchase-product-row > div:nth-child(8) {
+                display: flex;
+                justify-content: flex-end;
+            }
+
+            .form-row.purchase-product-row .add-row-btn {
+                margin-top: 0;
+                align-items: end;
+            }
+
+            .form-row.purchase-product-row .add-row-btn .btn,
+            .form-row.purchase-product-row .remove-row {
+                width: 44px;
+                min-width: 44px;
                 height: 38px;
                 padding: 0;
                 display: inline-flex;
@@ -185,27 +216,43 @@
 
             .purchase-meta-row {
                 display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 align-items: start;
-                gap: 12px 14px;
-                margin-left: 0;
-                margin-right: 0;
+                gap: 14px 16px;
             }
 
-            .purchase-meta-row > [class*="col-"] {
-                width: 100%;
-                max-width: 100%;
-                padding-left: 0;
-                padding-right: 0;
-                margin: 0;
-            }
-
-            .purchase-meta-row .form-group {
-                margin-bottom: 0 !important;
+            .purchase-meta-row > .col-lg-3:last-child {
+                grid-column: 1 / -1;
             }
 
             .purchase-meta-row textarea.form-control {
-                min-height: 76px;
+                min-height: 92px;
+            }
+        }
+
+        @media (min-width: 1101px) and (max-width: 1366px) and (hover: none) and (pointer: coarse) {
+            .purchase-primary-row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .form-row.purchase-product-row {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+
+            .form-row.purchase-product-row > div:nth-child(7) {
+                grid-column: span 2;
+            }
+
+            .form-row.purchase-product-row > div:nth-child(8) {
+                grid-column: 4;
+            }
+
+            .purchase-meta-row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .purchase-meta-row > .col-lg-3:last-child {
+                grid-column: span 1;
             }
         }
           </style>
@@ -269,7 +316,7 @@
         </div>
         <div class="card">
             <div class="card-body">
-                <div class="row">
+                <div class="row d-flex align-items-center purchase-primary-row">
                     <div class="col-lg-4 col-sm-4 col-6">
                         <div class="form-group">
                             <label>Vendor Name</label>
@@ -395,7 +442,7 @@
                 <div id="form-container"></div>
                 {{-- </div> --}}
 
-                <div class="row">
+                <div class="row purchase-meta-row">
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
                             <label>Shipping</label>
