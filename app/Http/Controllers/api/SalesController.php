@@ -162,7 +162,7 @@ class SalesController extends Controller
         // Calculate Return Amount
         $returnAmount = \App\Models\SalesReturn::where('order_id', $order_id)->sum('total_amount');
 
-        // ✅ Dynamic calculation (NO column)
+        // âœ… Dynamic calculation (NO column)
         $extraPaid = max(0, $totalPaid - ($order->total_amount - $returnAmount));
         $remaining = max(0, ($order->total_amount - $returnAmount) - $totalPaid);
 
@@ -260,11 +260,11 @@ class SalesController extends Controller
             //     'isDeleted'         => 0,
             // ]);
             // Handle cash_online_partially separately
-            // ✅ Handle cash_online cases separately
+            // âœ… Handle cash_online cases separately
             if ($request->cash_online_type === 'cash_online_partially' || $request->cash_online_type === 'cash_online_fully') {
                 $payments = [];
 
-                // 1️⃣ Handle Cash entry (partially or fully)
+                // 1ï¸âƒ£ Handle Cash entry (partially or fully)
                 $cashValue = $request->cash_online_type === 'cash_online_partially'
                     ? $request->cash_amount
                     : $request->fully_cash_amount;
@@ -290,7 +290,7 @@ class SalesController extends Controller
                     $payments[] = $cashPayment;
                 }
 
-                // 2️⃣ Handle Online entry (partially or fully)
+                // 2ï¸âƒ£ Handle Online entry (partially or fully)
                 $onlineValue = $request->cash_online_type === 'cash_online_partially'
                     ? $request->online_amount
                     : $request->full_online_amount;
@@ -318,7 +318,7 @@ class SalesController extends Controller
 
                 $payment = $payments; // return both records as array
             } else {
-                // 🟢 Default single payment record for all other cases
+                // ðŸŸ¢ Default single payment record for all other cases
                 $payment = PaymentStore::create([
                     'user_id' => $user_id,
                     'order_id' => $request->order_id,
@@ -342,7 +342,7 @@ class SalesController extends Controller
             if ($invoice) {
                 // $updateData = ['remaining_amount' => $newRemaining];
 
-                // // ✅ Auto set payment_status when fully paid
+                // // âœ… Auto set payment_status when fully paid
                 // if ($newRemaining <= 0) {
                 //     $updateData['payment_status'] = 'completed';
                 // } else {
@@ -350,7 +350,7 @@ class SalesController extends Controller
                 // }
                 $updateData = ['remaining_amount' => $newRemaining];
                 $totalAmount = $invoice->total_amount ?? 0;
-                // ✅ Auto set payment_status when fully paid
+                // âœ… Auto set payment_status when fully paid
                 if ($newRemaining <= 0) {
                     // Fully paid
                     $updateData['payment_status'] = 'completed';
@@ -413,7 +413,7 @@ class SalesController extends Controller
         $settingsBranchId = $this->resolveSalesSettingsBranchId($user, $selectedSubAdminID);
 
         $settings = DB::table('settings')->where('branch_id', $settingsBranchId)->first();
-        $currencySymbol = $settings->currency_symbol ?? '₹';
+        $currencySymbol = $settings->currency_symbol ?? 'â‚¹';
         $currencyPosition = $settings->currency_position ?? 'left';
 
         $productsQuery = Product::with('category', 'unit')
@@ -523,10 +523,10 @@ class SalesController extends Controller
 
     // public function order_sale(Request $request)
     // {
-    //     // ✅ Detect quotation
+    //     // âœ… Detect quotation
     //     $isQuotation = $request->quotation_status === 'quotation';
 
-    //     // ✅ Validation (payment required ONLY for sales)
+    //     // âœ… Validation (payment required ONLY for sales)
     //     $request->validate([
     //         'customer_id' => 'nullable|string|max:255',
     //         'customer_phone' => 'nullable|string|max:255',
@@ -694,7 +694,7 @@ class SalesController extends Controller
 
     //             $newQuantity = $product->quantity - $quantity;
 
-    //             // ✅ Reduce stock ONLY for SALES
+    //             // âœ… Reduce stock ONLY for SALES
     //             if (!$isQuotation) {
     //                 $productUpdates[$product->id] = ['quantity' => $newQuantity];
     //             }
@@ -717,7 +717,7 @@ class SalesController extends Controller
     //                 'updated_at' => $now,
     //             ];
 
-    //             // ✅ Inventory ONLY for SALES
+    //             // âœ… Inventory ONLY for SALES
     //             if (!$isQuotation) {
     //                 $lastInventory = $lastInventories->get($product->id);
 
@@ -737,7 +737,7 @@ class SalesController extends Controller
 
     //         OrderItem::insert($orderItemsData);
 
-    //         // ✅ Add Labour Items (with type for quotations/sales)
+    //         // âœ… Add Labour Items (with type for quotations/sales)
     //         if (!empty($request->labour_items)) {
     //             $labourItemsData = [];
     //             foreach ($request->labour_items as $litem) {
@@ -805,12 +805,12 @@ class SalesController extends Controller
     public function order_sale(Request $request)
     {
         // dd($request->all());
-        // ✅ Detect quotation
+        // âœ… Detect quotation
         $isQuotation = $request->quotation_status === 'quotation';
         $entryType = in_array($request->entry_type, ['material', 'package'], true) ? $request->entry_type : 'material';
         $indiaNow = now('Asia/Kolkata');
 
-        // ✅ Validation (payment required ONLY for sales)
+        // âœ… Validation (payment required ONLY for sales)
         $request->validate([
             'customer_id' => [
                 'required',
@@ -1178,7 +1178,7 @@ class SalesController extends Controller
 
                 $newQuantity = $product->quantity - $quantity;
 
-                // ✅ Reduce stock ONLY for SALES
+                // âœ… Reduce stock ONLY for SALES
                 if (!$isQuotation && !$isPackageProduct) {
                     $productUpdates[$product->id] = ['quantity' => $newQuantity];
                 }
@@ -1203,7 +1203,7 @@ class SalesController extends Controller
                     'updated_at' => $now,
                 ];
 
-                // ✅ Inventory ONLY for SALES
+                // âœ… Inventory ONLY for SALES
                 if (!$isQuotation && !$isPackageProduct) {
                     $lastInventory = $lastInventories->get($product->id);
 
@@ -1223,7 +1223,7 @@ class SalesController extends Controller
 
             OrderItem::insert($orderItemsData);
 
-            // ✅ Add Labour Items (with type for quotations/sales)
+            // âœ… Add Labour Items (with type for quotations/sales)
             if (!empty($request->labour_items)) {
                 $labourItemsData = [];
                 foreach ($request->labour_items as $litem) {
@@ -1328,7 +1328,7 @@ class SalesController extends Controller
 
 
         // ==============================================
-        // 🔔 CREATE NOTIFICATIONS
+        // ðŸ”” CREATE NOTIFICATIONS
         // ==============================================
 
         // Get customer details
@@ -1366,7 +1366,7 @@ class SalesController extends Controller
                 'status' => true,
                 'message' => $isQuotation
                     ? 'Quotation saved successfully!'
-                    : 'Order placed successfully!',
+                    : 'Record Create successfully!',
                 'order_id' => $order->id,
                 'mail_sent' => $mailSent,
             ], 201);
@@ -1450,27 +1450,28 @@ class SalesController extends Controller
         $userId = $user->id;
         $role = $user->role;
 
-        // ✅ Prefer request input over route param
+        // âœ… Prefer request input over route param
         $selectedSubAdminID = $request->input('selectedSubAdminId');
 
-        // ✅ Build the query
-        $query = Order::select('orders.*') // 👈 ensure created_by is included
+        // âœ… Build the query
+        $query = Order::select('orders.*') // ðŸ‘ˆ ensure created_by is included
             ->with([
                 'user:id,name,phone',
-                'orderItems:id,order_id',
+                'orderItems:id,order_id,product_id,start_date,end_date',
+                'orderItems.product:id,name',
                 'creator:id,name,role',
                 'staff:id,name',
             ])
             ->where('isDeleted', 0)
 
-            // ✅ COUNT payments (for buttons / permissions)
+            // âœ… COUNT payments (for buttons / permissions)
             ->withCount([
                 'payments as has_payment' => function ($q) {
                     $q->where('isDeleted', 0);
                 },
             ])
 
-            // ✅ SUM payments (for remaining / extra paid)
+            // âœ… SUM payments (for remaining / extra paid)
             ->withSum([
                 'payments as total_paid' => function ($q) {
                     $q->where('isDeleted', 0);
@@ -1490,7 +1491,7 @@ class SalesController extends Controller
         } else {
             $query->where('branch_id', $userId);
         }
-        // ✅ Apply date filter
+        // âœ… Apply date filter
         if ($request->filled('date')) {
             $query->whereDate('created_at', $request->date);
         } else {
@@ -1536,7 +1537,7 @@ class SalesController extends Controller
             });
         }
 
-        // ✅ Apply sorting
+        // âœ… Apply sorting
         $query->orderBy('created_at', 'desc');
 
         $totalAmount = (clone $query)->sum('total_amount');
@@ -1550,13 +1551,13 @@ class SalesController extends Controller
             $totalPaid = (float) ($order->total_paid ?? 0);
             $totalReturn = (float) ($order->total_return ?? 0);
 
-            // ✅ Actual total after returns
+            // âœ… Actual total after returns
             $actualTotal = $orderTotal - $totalReturn;
 
-            // ✅ Remaining
+            // âœ… Remaining
             $remaining = max(0, $actualTotal - $totalPaid);
 
-            // ✅ Extra Paid (Overpayment after returns)
+            // âœ… Extra Paid (Overpayment after returns)
             $extraPaid = max(0, $totalPaid - $actualTotal);
 
             $order->remaining_amount = $remaining;
@@ -1565,7 +1566,7 @@ class SalesController extends Controller
             return $order;
         });
 
-        // ✅ Add created_date (formatted date from orders.created_at)
+        // âœ… Add created_date (formatted date from orders.created_at)
         $ordersCollection->transform(function ($order) {
             $order->created_date = $order->created_at ? $order->created_at->format('Y-m-d') : null;
             return $order;
@@ -1573,7 +1574,7 @@ class SalesController extends Controller
         $settingsBranchId = $this->resolveSalesSettingsBranchId($user, $selectedSubAdminID);
 
         $settings = DB::table('settings')->where('branch_id', $settingsBranchId)->first();
-        $currencySymbol = $settings->currency_symbol ?? '₹';
+        $currencySymbol = $settings->currency_symbol ?? 'â‚¹';
         $currencyPosition = $settings->currency_position ?? 'left';
         $financialYearEnabled = (bool) ($settings->financial_year ?? true);
 
@@ -1597,6 +1598,15 @@ class SalesController extends Controller
             $order->approved_status = in_array($approvedStatus, ['pending', 'approved'], true)
                 ? $approvedStatus
                 : 'pending';
+
+            // ✅ Package items: name, start_date, end_date
+            $order->package_items = $order->orderItems->map(function ($item) {
+                return [
+                    'name'       => $item->product->name ?? 'N/A',
+                    'start_date' => $item->start_date ? \Carbon\Carbon::parse($item->start_date)->format('d-M-Y') : '-',
+                    'end_date'   => $item->end_date   ? \Carbon\Carbon::parse($item->end_date)->format('d-M-Y')   : '-',
+                ];
+            })->values()->toArray();
 
             return $order;
         });
@@ -1792,7 +1802,7 @@ class SalesController extends Controller
         }
         // $setting    = Setting::where('branch_id', $subAdminId)->first();
 
-        // ✅ OPTIMIZED: Eager load all relationships in single query
+        // âœ… OPTIMIZED: Eager load all relationships in single query
         $sales = Order::with(['orderItems.product.unit', 'user:id,name,phone,email,gst_number,pan_number'])->find($id);
 
         if (!$sales) {
@@ -1802,22 +1812,22 @@ class SalesController extends Controller
             ->where('isDeleted', 0)
             ->sum('payment_amount');
 
-        // ✅ Calculate total return amount
+        // âœ… Calculate total return amount
         $totalReturn = SalesReturn::where('order_id', $sales->id)->sum('total_amount');
         $actualTotal = max(0, $sales->total_amount - $totalReturn);
 
-        // ✅ Extra Paid calculation (using actual total after returns)
+        // âœ… Extra Paid calculation (using actual total after returns)
         $extraPaid = max(0, $paidAmount - $actualTotal);
 
-        // ✅ Pending amount calculation (dynamic to fix database inconsistencies)
+        // âœ… Pending amount calculation (dynamic to fix database inconsistencies)
         $pendingAmount = max(0, $actualTotal - $paidAmount);
 
-        // ✅ OPTIMIZED: Cache company info
+        // âœ… OPTIMIZED: Cache company info
         $companyInfo = Setting::where('branch_id', $branchIdToUse)->first();
         // dd($companyInfo);
         $taxIds = json_decode($sales->tax_id, true) ?? [];
 
-        // ✅ OPTIMIZED: Only query taxes if tax IDs exist
+        // âœ… OPTIMIZED: Only query taxes if tax IDs exist
         $taxDetails = !empty($taxIds)
             ? TaxRate::whereIn('id', $taxIds)
             ->where('isDeleted', 0)
@@ -1840,7 +1850,7 @@ class SalesController extends Controller
         }
 
 
-        // ✅ OPTIMIZED: Use already loaded relationship instead of new query
+        // âœ… OPTIMIZED: Use already loaded relationship instead of new query
         $orderItems = $sales->orderItems->map(function ($item) {
             return [
                 'id' => $item->id,
@@ -1856,7 +1866,7 @@ class SalesController extends Controller
             ];
         });
 
-        // ✅ Fetch all returns for this order
+        // âœ… Fetch all returns for this order
         $returns = \App\Models\SalesReturn::with(['items.product'])
             ->where('order_id', $sales->id)
             ->get();
@@ -1896,7 +1906,7 @@ class SalesController extends Controller
             'order_items' => $orderItems,
             'returns' => $returns,
             'company_info' => $companyInfo,
-            'currency_symbol' => $companyInfo->currency_symbol ?? '₹',
+            'currency_symbol' => $companyInfo->currency_symbol ?? 'â‚¹',
             'currency_position' => $companyInfo->currency_position ?? 'left',
         ], 200);
     }
@@ -1914,7 +1924,7 @@ class SalesController extends Controller
             ], 404);
         }
 
-        // ❌ Prevent deletion if payment is pending
+        // âŒ Prevent deletion if payment is pending
         // if ($order->payment_status === 'pending') {
         //     return response()->json([
         //         'status' => false,
@@ -2671,7 +2681,7 @@ public function update_sale(Request $request)
             $paymentStatus = 'pending';
         }
 
-        // ✅ FIXED: Proper order number handling
+        // âœ… FIXED: Proper order number handling
         $updatedOrderNumber = $order->order_number;
 
         // Check if we should update the order number
@@ -3080,20 +3090,20 @@ public function update_sale(Request $request)
         $year = $request->query('year');
         $customerId = $request->query('customer_id');
         $categoryId = $request->query('category_id');
-        $search = $request->query('search'); // ✅ Add search parameter
+        $search = $request->query('search'); // âœ… Add search parameter
 
         $query = OrderItem::with(['product.category', 'product.brand', 'order'])
             ->whereHas('order', function ($q) use ($filter, $month, $year, $customerId, $role, $effectiveBranchId, $userId) {
                 $q->where('payment_status', 'completed')->where('isDeleted', 0);
 
-                // ✅ Role-based filtering
+                // âœ… Role-based filtering
                 if ($role === 'staff') {
                     $q->where('created_by', $userId);
                 } else {
                     $q->where('branch_id', $effectiveBranchId);
                 }
 
-                // ✅ Date filters
+                // âœ… Date filters
                 if ($filter) {
                     $today = Carbon::today();
                     switch ($filter) {
@@ -3115,30 +3125,30 @@ public function update_sale(Request $request)
                     }
                 }
 
-                // ✅ Month filter
+                // âœ… Month filter
                 if ($month) {
                     $q->whereMonth('created_at', $month);
                 }
 
-                // ✅ Year filter
+                // âœ… Year filter
                 if ($year) {
                     $q->whereYear('created_at', $year);
                 }
 
-                // ✅ Customer filter
+                // âœ… Customer filter
                 if ($customerId) {
                     $q->where('user_id', $customerId);
                 }
             });
 
-        // ✅ Category filter (via product relation)
+        // âœ… Category filter (via product relation)
         if ($categoryId) {
             $query->whereHas('product', function ($p) use ($categoryId) {
                 $p->where('category_id', $categoryId);
             });
         }
 
-        // ✅ Search filter (by product name or SKU)
+        // âœ… Search filter (by product name or SKU)
         if (!empty($search)) {
             $query->whereHas('product', function ($p) use ($search) {
                 $p->where('name', 'LIKE', "%{$search}%")
@@ -3146,13 +3156,13 @@ public function update_sale(Request $request)
             });
         }
 
-        // 🔹 Calculate total for summary (before pagination)
+        // ðŸ”¹ Calculate total for summary (before pagination)
         $totalSoldAmountQuery = clone $query;
         $totalSoldAmount = $totalSoldAmountQuery->get()->sum(function ($item) {
             return $item->price * $item->quantity;
         });
 
-        // 🔹 Apply Pagination
+        // ðŸ”¹ Apply Pagination
         $perPage = (int) $request->input('per_page', 10);
         $perPage = $perPage > 0 ? min($perPage, 10) : 10;
         $orderItemsPaginated = $query->latest('id')->paginate($perPage);
@@ -3213,11 +3223,11 @@ public function update_sale(Request $request)
         $userId = $user->id;
         $role = $user->role;
 
-        // ✅ Prefer request input over route param
+        // âœ… Prefer request input over route param
         $selectedSubAdminID = $request->input('selectedSubAdminId');
 
-        // ✅ Build the query
-        $query = Order::select('orders.*') // 👈 ensure created_by is included
+        // âœ… Build the query
+        $query = Order::select('orders.*') // ðŸ‘ˆ ensure created_by is included
             ->with([
                 'user:id,name,phone',
                 'orderItems:id,order_id',
@@ -3226,14 +3236,14 @@ public function update_sale(Request $request)
             ])
             ->where('isDeleted', 0)
 
-            // ✅ COUNT payments (for buttons / permissions)
+            // âœ… COUNT payments (for buttons / permissions)
             ->withCount([
                 'payments as has_payment' => function ($q) {
                     $q->where('isDeleted', 0);
                 },
             ])
 
-            // ✅ SUM payments (for remaining / extra paid)
+            // âœ… SUM payments (for remaining / extra paid)
             ->withSum([
                 'payments as total_paid' => function ($q) {
                     $q->where('isDeleted', 0);
@@ -3241,7 +3251,7 @@ public function update_sale(Request $request)
             ], 'payment_amount')
             ->withSum('returns as total_return', 'total_amount');
 
-        // ✅ Apply role-based filtering (same as get_orders)
+        // âœ… Apply role-based filtering (same as get_orders)
         if ($role === 'sub-admin') {
             $query->where('branch_id', $userId);
         } elseif ($role === 'admin' && $selectedSubAdminID) {
@@ -3255,7 +3265,7 @@ public function update_sale(Request $request)
             $query->where('branch_id', $userId);
         }
 
-        // ✅ Apply date filter (similar to get_orders)
+        // âœ… Apply date filter (similar to get_orders)
         if ($request->filled('date')) {
             // If specific date is provided
             $query->whereDate('created_at', $request->date);
@@ -3273,45 +3283,45 @@ public function update_sale(Request $request)
 
         $this->applyFinancialYearFilter($query, $request->input('financial_year'), 'created_at');
 
-        // ✅ Apply customer filter if provided
+        // âœ… Apply customer filter if provided
         if ($request->filled('customerId')) {
             $query->where('user_id', $request->customerId);
         }
 
-        // ✅ Apply sorting
+        // âœ… Apply sorting
         $query->orderBy('created_at', 'desc');
 
         try {
-            // ✅ Get the results
+            // âœ… Get the results
             $orders = $query->get();
 
-            // ✅ Transform data to calculate remaining/extra paid and format dates
+            // âœ… Transform data to calculate remaining/extra paid and format dates
             $orders->transform(function ($order) {
                 $orderTotal = (float) ($order->total_amount ?? 0);
                 $totalPaid = (float) ($order->total_paid ?? 0);
 
-                // ✅ Remaining
+                // âœ… Remaining
                 $remaining = max(0, $orderTotal - $totalPaid);
 
-                // ✅ Extra Paid
+                // âœ… Extra Paid
                 $extraPaid = max(0, $totalPaid - $orderTotal);
 
                 $order->remaining_amount = $remaining;
                 $order->extra_paid = $extraPaid;
 
-                // ✅ Format date and add biller info
+                // âœ… Format date and add biller info
                 $order->created_date = $order->created_at
                     ? $order->created_at->format('d-M-Y h:i A')
                     : null;
 
-                // ✅ Biller logic
+                // âœ… Biller logic
                 if ($order->created_by && $order->creator) {
                     $order->biller = $order->creator->name;
                 } else {
                     $order->biller = 'Admin';
                 }
 
-                // ✅ Invoice URL
+                // âœ… Invoice URL
                 $order->invoice_pdf_url = url("/sales/invoice/pdf/" . $order->id);
                 $order->staff_name = $order->staff->name ?? null;
                 $approvedStatus = strtolower((string) ($order->approved_status ?? 'pending'));
@@ -3322,12 +3332,12 @@ public function update_sale(Request $request)
                 return $order;
             });
 
-            // ✅ Get currency settings (optimized)
+            // âœ… Get currency settings (optimized)
             $branchIdForSettings = $this->resolveSalesSettingsBranchId($user, $selectedSubAdminID);
 
             $settings = DB::table('settings')->where('branch_id', $branchIdForSettings)->first();
 
-            $currencySymbol = $settings->currency_symbol ?? '₹';
+            $currencySymbol = $settings->currency_symbol ?? 'â‚¹';
             $currencyPosition = $settings->currency_position ?? 'left';
             $financialYearEnabled = (bool) ($settings->financial_year ?? true);
 
@@ -3343,7 +3353,7 @@ public function update_sale(Request $request)
                 'status' => false,
                 'message' => 'Something went wrong',
                 'error' => $e->getMessage(),
-                'currency_symbol' => '₹',
+                'currency_symbol' => 'â‚¹',
                 'currency_position' => 'left',
             ], 500);
         }
@@ -3362,7 +3372,7 @@ public function update_sale(Request $request)
         // Calculate Return Amount
         $returnAmount = \App\Models\SalesReturn::where('order_id', $order_id)->sum('total_amount');
 
-        // ✅ Dynamic calculation (NO column)
+        // âœ… Dynamic calculation (NO column)
         $extraPaid = max(0, $totalPaid - ($order->total_amount - $returnAmount));
         $remaining = max(0, ($order->total_amount - $returnAmount) - $totalPaid);
 
@@ -3406,27 +3416,27 @@ public function update_sale(Request $request)
         $isMaterial = $entryType === 'material';
 
         $settings = DB::table('settings')->first();
-        $currencySymbol = $settings->currency_symbol ?? '₹';
+        $currencySymbol = $settings->currency_symbol ?? 'â‚¹';
         $currencyPosition = $settings->currency_position ?? 'left';
 
         try {
-            $query = Order::with(['user:id,name,phone'])
+            $query = Order::with(['user:id,name,phone', 'orderItems.product'])
                 ->where('isDeleted', 0);
 
-            // 🔹 Filter by entry_type (strict match — same as list page)
+            // ðŸ”¹ Filter by entry_type (strict match â€” same as list page)
             $query->where('entry_type', $isMaterial ? 'material' : 'package');
 
-            // 🔹 Year filter
+            // ðŸ”¹ Year filter
             if (!empty($year)) {
                 $query->whereYear('created_at', $year);
             }
 
-            // 🔹 Month filter
+            // ðŸ”¹ Month filter
             if (!empty($month)) {
                 $query->whereMonth('created_at', $month);
             }
 
-            // 🔹 Exact Date filter
+            // ðŸ”¹ Exact Date filter
             if (!empty($date)) {
                 // Convert DD-MM-YYYY to YYYY-MM-DD
                 $dateParts = explode('-', $date);
@@ -3436,14 +3446,14 @@ public function update_sale(Request $request)
                 }
             }
 
-            // 🔹 Customer filter
+            // ðŸ”¹ Customer filter
             if ($request->filled('customerId')) {
                 $query->whereHas('user', function ($q) use ($request) {
                     $q->where('name', $request->customerId);
                 });
             }
 
-            // 🔹 Role wise filter
+            // ðŸ”¹ Role wise filter
             if ($role === 'sub-admin') {
                 $query->where('branch_id', $userId);
             } elseif ($role === 'admin' && $selectedSubAdminId) {
@@ -3477,7 +3487,7 @@ public function update_sale(Request $request)
 
             if ($isMaterial) {
                 // Material: only Order Number, Date, Customer Name
-                $sheet->setCellValue('A1', 'Order Number');
+                $sheet->setCellValue('A1', 'Material No');
                 $sheet->setCellValue('B1', 'Date');
                 $sheet->setCellValue('C1', 'Customer Name');
                 $sheet->getStyle('A1:C1')->getFont()->setBold(true);
@@ -3493,37 +3503,51 @@ public function update_sale(Request $request)
                     $sheet->getColumnDimension($col)->setAutoSize(true);
                 }
             } else {
-                // Package: all columns including payment info
-                $sheet->setCellValue('A1', 'Order Number');
+                // Package: all columns including package details and payment info
+                $sheet->setCellValue('A1', 'Subscription No');
                 $sheet->setCellValue('B1', 'Date');
                 $sheet->setCellValue('C1', 'Customer Name');
-                $sheet->setCellValue('D1', 'Total Amount');
-                $sheet->setCellValue('E1', 'Remaining Amount');
-                $sheet->setCellValue('F1', 'Payment Status');
-                $sheet->setCellValue('G1', 'Payment Method');
-                $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+                $sheet->setCellValue('D1', 'Package Name');
+                $sheet->setCellValue('E1', 'Start Date');
+                $sheet->setCellValue('F1', 'End Date');
+                $sheet->setCellValue('G1', 'Total Amount');
+                $sheet->setCellValue('H1', 'Remaining Amount');
+                $sheet->setCellValue('I1', 'Payment Status');
+                $sheet->setCellValue('J1', 'Payment Method');
+                $sheet->getStyle('A1:J1')->getFont()->setBold(true);
 
                 $row = 2;
                 foreach ($orders as $order) {
+                    $packageNames = $order->orderItems->map(function ($item) {
+                        return optional($item->product)->name ?: 'N/A';
+                    })->filter()->unique()->values()->all();
+
+                    $startDates = $order->orderItems->pluck('start_date')->filter()->unique()->values()->all();
+                    $endDates = $order->orderItems->pluck('end_date')->filter()->unique()->values()->all();
+
                     $sheet->setCellValue('A' . $row, $order->order_number ?? 'N/A');
                     $sheet->setCellValue('B' . $row, $order->created_at->format('d-m-Y'));
                     $sheet->setCellValue('C' . $row, $order->user->name ?? 'N/A');
+                    $sheet->setCellValue('D' . $row, implode(', ', $packageNames) ?: 'N/A');
+                    $sheet->setCellValue('E' . $row, implode(', ', $startDates) ?: 'N/A');
+                    $sheet->setCellValue('F' . $row, implode(', ', $endDates) ?: 'N/A');
+
                     if ($formatCurrency === 'indian') {
-                        $sheet->setCellValue('D' . $row, $formatIndian($order->total_amount ?? 0));
-                        $sheet->setCellValue('E' . $row, $formatIndian($order->remaining_amount ?? 0));
-                        $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
-                        $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
+                        $sheet->setCellValue('G' . $row, $formatIndian($order->total_amount ?? 0));
+                        $sheet->setCellValue('H' . $row, $formatIndian($order->remaining_amount ?? 0));
+                        $sheet->getStyle('G' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
+                        $sheet->getStyle('H' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
                     } else {
-                        $sheet->setCellValue('D' . $row, $order->total_amount ?? 0);
-                        $sheet->setCellValue('E' . $row, $order->remaining_amount ?? 0);
-                        $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
-                        $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
+                        $sheet->setCellValue('G' . $row, $order->total_amount ?? 0);
+                        $sheet->setCellValue('H' . $row, $order->remaining_amount ?? 0);
+                        $sheet->getStyle('G' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
+                        $sheet->getStyle('H' . $row)->getNumberFormat()->setFormatCode('#,##0.00');
                     }
-                    $sheet->setCellValue('F' . $row, $order->payment_status ?? 'N/A');
-                    $sheet->setCellValue('G' . $row, $order->payment_method ?? 'N/A');
+                    $sheet->setCellValue('I' . $row, $order->payment_status ?? 'N/A');
+                    $sheet->setCellValue('J' . $row, $order->payment_method ?? 'N/A');
                     $row++;
                 }
-                foreach (range('A', 'G') as $col) {
+                foreach (range('A', 'J') as $col) {
                     $sheet->getColumnDimension($col)->setAutoSize(true);
                 }
             }
@@ -3605,16 +3629,16 @@ public function update_sale(Request $request)
                 : $setting->currency_symbol . $amount;
         };
 
-        // ✅ Subtotal
+        // âœ… Subtotal
         $orderItems = OrderItem::where('order_id', $view_id)->get();
         $subtotal = $orderItems->sum('total_amount');
 
-        // ✅ Discount
+        // âœ… Discount
         $discountPercent = $sales->discount ?? 0;
         $discountAmount = ($discountPercent / 100) * $subtotal;
         $afterDiscount = $subtotal - $discountAmount;
 
-        // ✅ Tax calculation
+        // âœ… Tax calculation
         $taxDetails = [];
         $totalTaxAmount = 0;
         if ($sales->gst_option === 'with_gst') {
@@ -3634,7 +3658,7 @@ public function update_sale(Request $request)
             }
         }
 
-        // ✅ Final total
+        // âœ… Final total
         $finalTotal =
             $afterDiscount +
             $totalTaxAmount +
@@ -3643,7 +3667,7 @@ public function update_sale(Request $request)
         $paidAmount    = $sales->paid_amount ?? 0;
         $pendingAmount = $finalTotal - $paidAmount;
 
-        // ✅ Prepare formatted values
+        // âœ… Prepare formatted values
         $formattedSubtotal = $formatCurrency($subtotal);
         $formattedDiscountAmount = $formatCurrency($discountAmount);
         $formattedAfterDiscount = $formatCurrency($afterDiscount);
@@ -3652,7 +3676,7 @@ public function update_sale(Request $request)
         $formattedPaidAmount = $formatCurrency($paidAmount);
         $formattedPendingAmount = $formatCurrency($pendingAmount);
 
-        // ✅ Prepare data for PDF view
+        // âœ… Prepare data for PDF view
         $pdfData = [
             'view_id' => $view_id,
             'sales' => $sales,
@@ -3701,10 +3725,10 @@ if ($setting && $setting->invoice_size === 'small') {
         // =======================================================
 
 
-        // ✅ Generate PDF
+        // âœ… Generate PDF
         // $pdf = PDF::loadView('sales.salse-invoice-pdf', $pdfData);
 
-        // ✅ Save PDF to storage (public folder)
+        // âœ… Save PDF to storage (public folder)
         $fileName = 'invoice_' . $view_id . '.pdf';
         // $filePath = '/storage/app/public/sales-invoices/' . $fileName;
 
@@ -3745,7 +3769,7 @@ if ($setting && $setting->invoice_size === 'small') {
         $selectedSubAdminId = $request->query('selectedSubAdminId') ?? $userId;
         $entryType = $request->query('entry_type', 'package'); // 'material' or 'package'
 
-        // 🔹 Fetch branch-wise setting
+        // ðŸ”¹ Fetch branch-wise setting
         if ($role === 'staff' && $userBranchId) {
             $branchIdToUse = $userBranchId;
         } elseif ($role === 'admin' && !empty($selectedSubAdminId)) {
@@ -3756,17 +3780,17 @@ if ($setting && $setting->invoice_size === 'small') {
             $branchIdToUse = $userId;
         }
 
-        // 🔹 Fetch settings branch-wise
+        // ðŸ”¹ Fetch settings branch-wise
         $setting = Setting::where('branch_id', $branchIdToUse)->first();
 
         try {
-            $query = Order::with(['user:id,name,phone'])
+            $query = Order::with(['user:id,name,phone', 'orderItems.product'])
                 ->where('isDeleted', 0);
 
-            // 🔹 Filter by entry_type (strict match — same as list page)
+            // ðŸ”¹ Filter by entry_type (strict match â€” same as list page)
             $query->where('entry_type', $entryType === 'material' ? 'material' : 'package');
 
-            // 🔹 Apply filters
+            // ðŸ”¹ Apply filters
             if ($request->filled('year')) {
                 $query->whereYear('created_at', $request->year);
             }
@@ -3786,7 +3810,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 $query->whereHas('user', fn($q) => $q->where('name', $request->customerId));
             }
 
-            // 🔹 Role-based branch filtering
+            // ðŸ”¹ Role-based branch filtering
             if ($role === 'sub-admin') {
                 $query->where('branch_id', $userId);
             } elseif ($role === 'admin' && $selectedSubAdminId) {
@@ -3806,23 +3830,23 @@ if ($setting && $setting->invoice_size === 'small') {
                 ], 404);
             }
 
-            // 🔹 Generate PDF
+            // ðŸ”¹ Generate PDF
             $pdf = Pdf::loadView('sales.orders_pdf', [
                 'orders' => $orders,
                 'setting' => $setting,
                 'entry_type' => $entryType,
             ])->setPaper('A4', 'landscape');
 
-            // 🔹 Save PDF to storage
+            // ðŸ”¹ Save PDF to storage
             $fileName = 'sales_report_' . now()->format('Ymd_His') . '.pdf';
             $relativePath = 'sales-reports/' . $fileName;
             Storage::disk('public')->put($relativePath, $pdf->output());
 
-            // 🔹 Generate full URL
+            // ðŸ”¹ Generate full URL
 
             $fileUrl = asset(env('ImagePath') . 'storage/' . $relativePath);
 
-            // 🔹 Return JSON response
+            // ðŸ”¹ Return JSON response
             return response()->json([
                 'status' => true,
                 'message' => 'Sales report PDF generated successfully.',
@@ -3844,7 +3868,7 @@ if ($setting && $setting->invoice_size === 'small') {
             $authUser = Auth::guard('api')->user();
             $selectedSubAdminId = $request->selectedSubAdminId ?? null;
 
-            // ✅ OPTIMIZED: Determine branch_id based on role
+            // âœ… OPTIMIZED: Determine branch_id based on role
             if ($authUser->role === 'staff' && $authUser->branch_id) {
                 $branchIdToUse = $authUser->branch_id;
             } elseif ($authUser->role === 'admin' && !empty($selectedSubAdminId)) {
@@ -3863,7 +3887,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 ]);
             }
 
-            // ✅ OPTIMIZED: Eager load all relationships in single query
+            // âœ… OPTIMIZED: Eager load all relationships in single query
             $sales = OrderItem::with([
                 'product:id,name,price,category_id',
                 'product.category:id,name',
@@ -3881,17 +3905,17 @@ if ($setting && $setting->invoice_size === 'small') {
                 ]);
             }
 
-            // ✅ OPTIMIZED: Cache settings
+            // âœ… OPTIMIZED: Cache settings
             $setting = cache()->remember("setting_branch_{$branchIdToUse}", 300, function () use ($branchIdToUse) {
                 return Setting::select('name', 'currency_symbol', 'currency_position')
                     ->where('branch_id', $branchIdToUse)
                     ->first();
             });
 
-            $currencySymbol = $setting->currency_symbol ?? '₹';
+            $currencySymbol = $setting->currency_symbol ?? 'â‚¹';
             $currencyPosition = $setting->currency_position ?? 'left';
 
-            // ✅ OPTIMIZED: Collect all unique tax IDs first (single query instead of N queries)
+            // âœ… OPTIMIZED: Collect all unique tax IDs first (single query instead of N queries)
             $allTaxIds = [];
             $invoices = [];
 
@@ -3908,7 +3932,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 }
             }
 
-            // ✅ OPTIMIZED: Load all tax rates in ONE query
+            // âœ… OPTIMIZED: Load all tax rates in ONE query
             $allTaxIds = array_unique($allTaxIds);
             $taxRatesMap = [];
             if (!empty($allTaxIds)) {
@@ -3922,7 +3946,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 $taxRatesMap = $taxRates->toArray();
             }
 
-            // ✅ OPTIMIZED: Single pass calculation
+            // âœ… OPTIMIZED: Single pass calculation
             $subtotal = 0;
             $discountAmount = 0;
             $taxDetails = [];
@@ -3976,7 +4000,7 @@ if ($setting && $setting->invoice_size === 'small') {
             $subtotalAfterDiscount = $subtotal - $discountAmount;
             $totalAmount = $sales->sum('rowFinalTotal');
 
-            // 🔹 Prepare PDF data
+            // ðŸ”¹ Prepare PDF data
             $pdfData = [
                 'sales' => $sales,
                 'setting' => $setting,
@@ -3989,7 +4013,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 'totalAmount' => $totalAmount,
             ];
 
-            // 🔹 Generate PDF
+            // ðŸ”¹ Generate PDF
             $pdf = PDF::loadView('sales.sales-invoice-report-pdf', $pdfData)
                 ->setPaper('A4', 'portrait')
                 ->setOptions([
@@ -3997,13 +4021,13 @@ if ($setting && $setting->invoice_size === 'small') {
                     'isHtml5ParserEnabled' => true,
                 ]);
 
-            // 🔹 Save PDF file in storage
+            // ðŸ”¹ Save PDF file in storage
             $fileName = 'sales_report_' . now()->format('Ymd_His') . '.pdf';
             $relativePath = 'sales-reports/' . $fileName;
 
             Storage::disk('public')->put($relativePath, $pdf->output());
 
-            // 🔹 Get full URL
+            // ðŸ”¹ Get full URL
             $fileUrl = asset(env('ImagePath') . 'storage/' . $relativePath);
 
             return response()->json([
@@ -4011,7 +4035,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 'message' => 'Sales Report PDF generated successfully.',
                 'file_url' => $fileUrl,
                 'file_name' => $fileName,
-                'ids_used' => $idsString, // 👈 for debug
+                'ids_used' => $idsString, // ðŸ‘ˆ for debug
             ]);
         } catch (\Throwable $e) {
             Log::error('Sales PDF Error: ' . $e->getMessage());
@@ -4039,10 +4063,10 @@ if ($setting && $setting->invoice_size === 'small') {
             // Convert to array if comma-separated
             $idsArray = is_array($ids) ? $ids : explode(',', $ids);
 
-            // 🔹 Store IDs in a comma-separated string for URL
+            // ðŸ”¹ Store IDs in a comma-separated string for URL
             $idsString = implode(',', $idsArray);
 
-            // 🔹 Determine branch_id (safe fallback)
+            // ðŸ”¹ Determine branch_id (safe fallback)
             // If user is logged in, we can still read role info
             $authUser = Auth::guard('api')->user();
             if ($authUser) {
@@ -4054,7 +4078,7 @@ if ($setting && $setting->invoice_size === 'small') {
                     $branchIdToUse = $authUser->id;
                 }
             } else {
-                // 🔹 No authentication — require branch ID from frontend
+                // ðŸ”¹ No authentication â€” require branch ID from frontend
                 if (!empty($selectedSubAdminId)) {
                     $branchIdToUse = $selectedSubAdminId;
                 } else {
@@ -4065,7 +4089,7 @@ if ($setting && $setting->invoice_size === 'small') {
                 }
             }
 
-            // ✅ Generate the report URL
+            // âœ… Generate the report URL
             // $reportUrl = url('sales/report/view-page?ids=' . urlencode($idsString) . '&branch=' . $branchIdToUse);
             $reportUrl = url('sales/report/view-page?ids=' . $idsString . '&branch=' . $branchIdToUse);
 

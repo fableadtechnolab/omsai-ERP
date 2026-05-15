@@ -189,7 +189,7 @@
             <table style="width:100%; margin-bottom:5px;">
                 <tr>
                     <td style="text-align:left;">
-                        <h3 class="section-title">{{ $isMaterial ? 'Material Out Orders' : 'Packages Orders' }}</h3>
+                        <h3 class="section-title">{{ $isMaterial ? 'Material Out' : 'Subscription' }}</h3>
                     </td>
                     <td style="text-align:right; font-weight:bold;">
                         Report Date: {{ \Carbon\Carbon::now()->format('d M Y') }}
@@ -202,10 +202,14 @@
             <table class="table-style">
                 <thead>
                     <tr>
-                        <th>Order Number</th>
+                        {{-- <th>Order Number</th> --}}
+                        <th>{{ $isMaterial ? 'Material Out No' : 'Subscription No' }}</th>
                         <th>Date</th>
                         <th>Customer Name</th>
                         @if (!$isMaterial)
+                            <th>Package Name</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
                             <th>Total Amount</th>
                             <th>Remaining Amount</th>
                             <th>Payment Status</th>
@@ -217,11 +221,34 @@
                     @php $grandTotal = 0; @endphp
                     @forelse ($orders as $order)
                         @php $grandTotal += $order->total_amount; @endphp
+                        @php
+                            $packageNames = collect($order->orderItems)
+                                ->map(fn($item) => optional($item->product)->name ?: 'N/A')
+                                ->filter()
+                                ->unique()
+                                ->values()
+                                ->all();
+                            $startDates = collect($order->orderItems)
+                                ->pluck('start_date')
+                                ->filter()
+                                ->unique()
+                                ->values()
+                                ->all();
+                            $endDates = collect($order->orderItems)
+                                ->pluck('end_date')
+                                ->filter()
+                                ->unique()
+                                ->values()
+                                ->all();
+                        @endphp
                         <tr>
                             <td>{{ $order->order_number ?? 'N/A' }}</td>
                             <td>{{ $order->created_at->format('d M Y') }}</td>
                             <td>{{ $order->user->name ?? 'N/A' }}</td>
                             @if (!$isMaterial)
+                                <td>{{ implode(', ', $packageNames) ?: 'N/A' }}</td>
+                                <td>{{ implode(', ', $startDates) ?: 'N/A' }}</td>
+                                <td>{{ implode(', ', $endDates) ?: 'N/A' }}</td>
                                 <td>{{ number_format($order->total_amount, 2) }}</td>
                                 <td>{{ number_format($order->remaining_amount, 2) }}</td>
                                 <td>{{ ucfirst($order->payment_status) ?? 'N/A' }}</td>
@@ -230,7 +257,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isMaterial ? 3 : 7 }}" style="text-align:center;">No {{ $isMaterial ? 'Material Out' : 'Packages' }} orders found.</td>
+                            <td colspan="{{ $isMaterial ? 3 : 10 }}" style="text-align:center;">No
+                                {{ $isMaterial ? 'Material Out' : 'Subscription' }} orders found.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -238,14 +266,14 @@
 
             <!-- TOTAL BOX -->
             @if (!$isMaterial)
-            <div class="total-box">
-                <table>
-                    <tr>
-                        <td class="total-label">Grand Total</td>
-                        <td class="total-amount">{{ number_format($grandTotal, 2) }}</td> {{-- ✅ No currency --}}
-                    </tr>
-                </table>
-            </div>
+                <div class="total-box">
+                    <table>
+                        <tr>
+                            <td class="total-label">Grand Total</td>
+                            <td class="total-amount">{{ number_format($grandTotal, 2) }}</td> {{-- ✅ No currency --}}
+                        </tr>
+                    </table>
+                </div>
             @endif
         </div>
     </div>

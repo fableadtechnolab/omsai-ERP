@@ -48,9 +48,9 @@
 
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
-                                <label>Located In</label>
+                                <label>Category </label>
                                 <select class="select form-control" name="located_in" id="located_in">
-                                    <option value="">Select Location</option>
+                                    <option value="">Select Category</option>
                                     <option value="village">Village</option>
                                     <option value="city">City</option>
                                 </select>

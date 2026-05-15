@@ -158,7 +158,7 @@
         } */
          /* ===== PRODUCT NAME WRAP FIX ===== */
 
-         
+
 
 
         @php
@@ -319,9 +319,9 @@
                         return (int) ($item->product->is_plan ?? 0) !== 1;
                     });
                     $isPackageView = $entryType === 'package' || ($hasPackageItemsForHeader && !$hasMaterialItemsForHeader);
-                    $detailsLabel = $isQuotation ? 'Quotation Info:' : ($isPackageView ? 'Package Details:' : 'Material Out Details:');
-                    $numberLabel = $isQuotation ? 'Quotation Number :' : ($isPackageView ? 'Package Number :' : 'Material Out Number :');
-                    $dateLabel = $isQuotation ? 'Quotation Date :' : ($isPackageView ? 'Package Date :' : 'Material Out Date :');
+                    $detailsLabel = $isQuotation ? 'Quotation Info:' : ($isPackageView ? 'Subscription Details:' : 'Material Out Details:');
+                    $numberLabel = $isQuotation ? 'Quotation Number :' : ($isPackageView ? 'Subscription Number :' : 'Material Out Number :');
+                    $dateLabel = $isQuotation ? 'Quotation Date :' : ($isPackageView ? 'Subscription Date :' : 'Material Out Date :');
                 @endphp
 
 
@@ -399,9 +399,9 @@
             $itemNameColumnLabel = $hasPackageItems && !$hasMaterialItems
                 ? 'Package Name'
                 : ($hasMaterialItems && !$hasPackageItems ? 'Material Name' : 'Item Name');
-            $documentHeading = $isQuotation ? 'Quotation' : ($isPackageView ? 'Package' : 'Material Out');
-            $startDateColumnLabel = $isPackageView ? 'Package Start Date' : 'Start Date';
-            $endDateColumnLabel = $isPackageView ? 'Package End Date' : 'End Date';
+            $documentHeading = $isQuotation ? 'Quotation' : ($isPackageView ? 'Subscription' : 'Material Out');
+            $startDateColumnLabel = $isPackageView ? ' Start Date' : 'Start Date';
+            $endDateColumnLabel = $isPackageView ? ' End Date' : 'End Date';
             $hideMaterialOutFinancials = !$isQuotation && !$isPackageView;
 
             if ($hideMaterialOutFinancials) {
@@ -427,8 +427,8 @@
                     <th style="width:10%; padding: 3px; text-align:center;">Sr No</th>
                     <th style="padding: 3px;width:20%;  text-align:left;">{{ $itemNameColumnLabel }}</th>
                     @if($hasPlanDates)
-                        <th style="padding: 3px; text-align:center;">{{ $startDateColumnLabel }}</th>
-                        <th style="padding: 3px; text-align:center;">{{ $endDateColumnLabel }}</th>
+                        <th style="padding: 3px;width:10%; text-align:center;">{{ $startDateColumnLabel }}</th>
+                        <th style="padding: 3px;width:10%; text-align:center;">{{ $endDateColumnLabel }}</th>
                     @endif
                     <th style="width:8%; padding: 3px; text-align:center;">Qty</th>
                     @unless($hideMaterialOutFinancials)
