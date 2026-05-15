@@ -539,20 +539,20 @@
                         const isPackageView = entryType === 'package' || (hasPackageItems && !hasMaterialItems);
                         const detailsTitle = isQuotation
                             ? (isPackageView ? 'Package Quotation Details' : 'Material Out Quotation Details')
-                            : (isPackageView ? 'Package Details' : 'Material Out Details');
+                            : (isPackageView ? 'Subscription Details' : 'Material Out Details');
                         const infoTitle = isQuotation
                             ? 'Quotation Info'
-                            : (isPackageView ? 'Package Info' : 'Material Out Info');
+                            : (isPackageView ? 'Subscription Info' : 'Material Out Info');
                         const numberLabel = isQuotation
                             ? 'Quotation Number'
-                            : (isPackageView ? 'Package Number' : 'Material Out Number');
+                            : (isPackageView ? 'Subscription Number' : 'Material Out Number');
                         const dateLabel = isQuotation
                             ? 'Quotation Date'
-                            : (isPackageView ? 'Package Date' : 'Material Out Date');
-                        const statusLabel = isPackageView ? 'Package Status' : 'Material Out Status';
-                        const totalSummaryLabel = isPackageView ? 'Total (Package)' : 'Total (Material)';
-                        const startDateLabel = isPackageView ? 'Package Start Date' : 'Start Date';
-                        const endDateLabel = isPackageView ? 'Package End Date' : 'End Date';
+                            : (isPackageView ? 'Subscription Date' : 'Material Out Date');
+                        const statusLabel = isPackageView ? 'Subscription Status' : 'Material Out Status';
+                        const totalSummaryLabel = isPackageView ? 'Total (Subscription)' : 'Total (Material)';
+                        const startDateLabel = isPackageView ? ' Start Date' : 'Start Date';
+                        const endDateLabel = isPackageView ? ' End Date' : 'End Date';
                         const itemNameColumnLabel = hasPackageItems && !hasMaterialItems
                             ? 'Package Name'
                             : (hasMaterialItems && !hasPackageItems ? 'Material Name' : 'Item Name');

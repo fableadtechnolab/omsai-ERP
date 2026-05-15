@@ -1,6 +1,20 @@
+@php
+    $initialResolvedSalesEntryType = $sales->entry_type;
+    if (!in_array($initialResolvedSalesEntryType, ['material', 'package'], true)) {
+        $initialResolvedSalesEntryType = $sales->order_items->count() > 0 &&
+            $sales->order_items->every(fn($item) => (int) ($item->product->is_plan ?? 0) === 1)
+            ? 'package'
+            : 'material';
+    }
+    $initialIsSalesQuotation = ($sales->quotation_status ?? 'sales') === 'quotation';
+    $initialEditPageTitle = $initialIsSalesQuotation
+        ? 'Edit Quotation'
+        : ($initialResolvedSalesEntryType === 'package' ? 'Edit Subscription' : 'Edit Material Out');
+@endphp
+
 @extends('layout.app')
 
-@section('title', 'Edit Material Out')
+@section('title', $initialEditPageTitle)
 
 @section('content')
     @php
@@ -12,10 +26,11 @@
                 : 'material';
         }
         $isSalesQuotation = ($sales->quotation_status ?? 'sales') === 'quotation';
-        $editPageTitle = $isSalesQuotation ? 'Edit Quotation' : ($resolvedSalesEntryType === 'package' ? 'Edit Bill' : 'Edit Material Out');
+        $editPageTitle = $isSalesQuotation ? 'Edit Quotation' : ($resolvedSalesEntryType === 'package' ? 'Edit Subscription' : 'Edit Material Out');
         $lockedEditProductType = $resolvedSalesEntryType === 'package' ? '1' : '0';
-        $productEntityLabel = $resolvedSalesEntryType === 'package' ? 'Package' : 'Material';
+        $productEntityLabel = $resolvedSalesEntryType === 'package' ? 'Subscription' : 'Material';
         $salesListRouteParams = $resolvedSalesEntryType === 'package' ? ['entry_type' => 'package'] : [];
+        $orderNumberLabel = $resolvedSalesEntryType === 'package' ? 'Subscription No' : 'Material Out No';
     @endphp
     <style>
         .d-none {
@@ -622,7 +637,7 @@
                     </div>
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
-                            <label>Order Number</label>
+                            <label>{{ $orderNumberLabel }}</label>
                             <div class="input-groupicon">
                                 <input type="text" id="order_number" class="form-control" placeholder="Order number"
                                     name="order_number" value="{{ $sales->order_number ?? '' }}">
@@ -649,7 +664,7 @@
                         <input type="hidden" id="staff_id" name="staff_id"
                             value="{{ (int) ($sales->staff_id ?? 0) > 0 ? $sales->staff_id : auth()->id() }}">
                     @endif
-                    <div class="col-lg-3 col-sm-6 col-6">
+                    <div class="col-lg-3 col-sm-6 col-6 d-none">
                         <div class="form-group">
                             <label>Material Date</label>
                             <div class="input-groupicon">
@@ -714,10 +729,10 @@
                                     );
                                 @endphp
                                 <div class="material-type-col" id="productLocationFilterEditWrap" style="display: none;">
-                                    <div class="mb-0 col-6">
+                                    <div class="mb-0 col-12">
                                         {{-- <label>Location</label> --}}
                                         <select id="productLocationFilterEdit" class="form-control form-select">
-                                            <option value="" {{ $selectedPackageLocation === '' ? 'selected' : '' }}>All Locations</option>
+                                            <option value="" {{ $selectedPackageLocation === '' ? 'selected' : '' }}>All Category</option>
                                             @foreach ($packageLocationOptions as $locationOption)
                                                 <option value="{{ strtolower($locationOption) }}"
                                                     {{ $selectedPackageLocation === strtolower($locationOption) ? 'selected' : '' }}>
@@ -1572,7 +1587,7 @@ $gstDataForAttribute = '[]';
                                 <button type="submit" class="btn btn-submit me-2" id="update-order-btn">
                                     <span class="spinner-border spinner-border-sm d-none" role="status"
                                         aria-hidden="true" id="btn-loader"></span>
-                                    <span id="btn-text">Update Order</span>
+                                    <span id="btn-text">Update</span>
                                 </button>
                                 <a href="{{ route('sales.list', $salesListRouteParams) }}" class="btn btn-cancel">Cancel</a>
                             </div>
@@ -2880,7 +2895,7 @@ $(document).on('input', '.quantity-input', function() {
                         function updateEditOrderPageTitle() {
                             const isQuotationMode = ($('#quotation_status').val() || '').toLowerCase() === 'quotation';
                             const entryType = String($('#order_entry_type_edit').val() || 'material');
-                            const titleText = isQuotationMode ? 'Edit Quotation' : (entryType === 'package' ? 'Edit Package' : 'Edit Material Out');
+                            const titleText = isQuotationMode ? 'Edit Quotation' : (entryType === 'package' ? 'Edit Subscription' : 'Edit Material Out');
                             $('#editOrderPageTitle').text(titleText);
                             document.title = titleText;
                         }
@@ -3256,7 +3271,7 @@ addProductToTable(
                             return false;
                         }
 
-                        function submitOrderUpdate(formData, authToken, successMessage = "Material Out updated successfully!") {
+                        function submitOrderUpdate(formData, authToken, successMessage = "Data updated successfully!") {
                             $.ajax({
                                 url: `/api/update_sale`,
                                 type: "POST",

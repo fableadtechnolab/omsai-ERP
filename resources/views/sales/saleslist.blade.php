@@ -1,14 +1,14 @@
 @extends('layout.app')
 
-@section('title', (($entryType ?? 'material') === 'package' ? 'Bill List' : 'Material Out List'))
+@section('title', ($entryType ?? 'material') === 'package' ? 'Subscription List' : 'Material Out List')
 
 @section('content')
     @php
         $currentEntryType = ($entryType ?? 'material') === 'package' ? 'package' : 'material';
         $isPackageListing = $currentEntryType === 'package';
-        $listPageTitle = $isPackageListing ? 'All Packeges' : 'All Material Out';
-        $listNewButtonLabel = $isPackageListing ? 'New Bill' : 'New Material Out';
-        $listNumberLabel = $isPackageListing ? 'Bill Number' : 'Material Out Number';
+        $listPageTitle = $isPackageListing ? 'All Subscriptions' : 'All Material Out';
+        $listNewButtonLabel = $isPackageListing ? 'New Subscription' : 'New Material Out';
+        $listNumberLabel = $isPackageListing ? 'Subscription No' : 'Material Out No';
         $editSalesBaseUrl = route('sales.edit', ['num' => '__ORDER_ID__']);
         if ($isPackageListing) {
             $editSalesBaseUrl .= '?entry_type=package';
@@ -114,13 +114,39 @@
             display: none;
         }
 
-        /* For Customer Name column */
-        .datanew td:nth-child(4) {
-            white-space: normal !important;
-            word-wrap: break-word;
-            max-width: 200px;
-            /* optional */
-        }
+        /* Keep long table values from breaking the package list layout */
+        @if ($isPackageListing)
+            .datanew th:nth-child(3),
+            .datanew td:nth-child(3) {
+                white-space: normal !important;
+                overflow-wrap: anywhere;
+                word-break: break-word;
+                min-width: 150px;
+            }
+
+            .datanew th:nth-child(4),
+            .datanew td:nth-child(4) {
+                white-space: nowrap !important;
+                min-width: 140px;
+            }
+
+            .datanew th:nth-child(6),
+            .datanew td:nth-child(6),
+            .datanew th:nth-child(7),
+            .datanew td:nth-child(7),
+            .datanew th:nth-child(8),
+            .datanew td:nth-child(8) {
+                white-space: nowrap;
+            }
+        @else
+            .datanew th:nth-child(4),
+            .datanew td:nth-child(4) {
+                white-space: normal !important;
+                overflow-wrap: anywhere;
+                word-break: break-word;
+                max-width: 200px;
+            }
+        @endif
 
         .order-staff-select {
             min-width: 145px;
@@ -136,10 +162,49 @@
             height: 32px;
         }
 
+        .page-header {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .page-header .page-stats {
+            gap: 0.75rem;
+            justify-self: center;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .page-header .page-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #1b2850;
+            padding: 6px 10px;
+            font-size: 14px;
+            min-height: 34px;
+            white-space: nowrap;
+        }
+
+        .page-header .page-btn {
+            justify-self: end;
+            /* ← add this */
+            white-space: nowrap;
+            /* ← prevent wrapping */
+        }
+
+        .page-header .page-meta strong {
+            font-weight: 600;
+        }
+
         @if ($isPackageListing)
             .datanew th:nth-child(7),
             .datanew td:nth-child(7) {
-                display: none !important;
+                display: table-cell !important;
             }
         @endif
 
@@ -877,6 +942,7 @@
         }
 
         @media screen and (min-width: 992px) and (max-width: 1199.98px) {
+
             .content,
             .card,
             .card-body,
@@ -917,6 +983,7 @@
         }
 
         @media screen and (min-width: 768px) and (max-width: 991.98px) {
+
             .content,
             .card,
             .card-body,
@@ -954,6 +1021,7 @@
 
 
         @media (max-width: 767.98px) {
+
             html,
             body {
                 overflow-x: hidden;
@@ -1014,7 +1082,7 @@
             /* Dark gray for other pages */
             color: #fff;
             border: none;
-              margin: 0 3px;
+            margin: 0 3px;
             padding: 4px 10px;
             border-radius: 6px;
             font-weight: bold;
@@ -1072,7 +1140,6 @@
             .fade-out.hidden {
                 opacity: 0;
             }
-
         </style>
 
         <script>
@@ -1094,10 +1161,23 @@
                 <h4>{{ $listPageTitle }}</h4>
                 <!-- <h6>Manage your sales</h6> -->
             </div>
+            @if ($isPackageListing)
+                <div class="page-stats d-flex align-items-center flex-wrap">
+                    <div class="page-meta">
+                        <strong>Total Paid:</strong>
+                        <span id="sales-total-paid">₹0.00</span>
+                    </div>
+                    <div class="page-meta">
+                        <strong>Pending Amount:</strong>
+                        <span id="sales-pending-amount">₹0.00</span>
+                    </div>
+                </div>
+            @endif
             <div class="page-btn">
-                 @if (app('hasPermission')(2, 'add'))
-                    <a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => $currentEntryType]) }}" class="btn btn-sm btn-added"><img
-                            src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img" class="me-1">{{ $listNewButtonLabel }}</a>
+                @if (app('hasPermission')(2, 'add'))
+                    <a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => $currentEntryType]) }}"
+                        class="btn btn-sm btn-added"><img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}"
+                            alt="img" class="me-1">{{ $listNewButtonLabel }}</a>
                 @endif
             </div>
         </div>
@@ -1137,14 +1217,14 @@
 
                         <!-- Total Filter -->
                         @if ($currentEntryType !== 'material')
-                        <div class="col-md-2 col-12 filter-field">
-                            @if (in_array(auth()->user()->role, ['admin', 'sub-admin']))
-                                <div class="mb-1 d-flex align-items-center filter-total-box"
-                                    style="color: #1b2850; border: 1px solid #ced4da; border-radius: 4px; padding: 0 8px; font-size: 14px; font-weight: bold; height: 31px; background: #fff;">
-                                    Total: <span style="color: #ff9f43" class="ms-1" id="filtered-total">₹0.00</span>
-                                </div>
-                            @endif
-                        </div>
+                            <div class="col-md-2 col-12 filter-field">
+                                @if (in_array(auth()->user()->role, ['admin', 'sub-admin']))
+                                    <div class="mb-1 d-flex align-items-center filter-total-box"
+                                        style="color: #1b2850; border: 1px solid #ced4da; border-radius: 4px; padding: 0 8px; font-size: 14px; font-weight: bold; height: 31px; background: #fff;">
+                                        Total: <span style="color: #ff9f43" class="ms-1" id="filtered-total">₹0.00</span>
+                                    </div>
+                                @endif
+                            </div>
                         @endif
 
 
@@ -1178,7 +1258,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-2 col-6 filter-field {{ ($financialYearEnabled ?? true) ? '' : 'd-none' }}"
+                        <div class="col-md-2 col-6 filter-field {{ $financialYearEnabled ?? true ? '' : 'd-none' }}"
                             id="sales-financial-year-filter">
                             <div class="mb-1">
                                 <select id="filter-financial-year" class="form-control form-control-sm">
@@ -1189,12 +1269,12 @@
 
                         <!-- Date Filter -->
                         <!-- <div class="col-md-2 col-6">
-                                                                                                            <div class="form-group mb-0">
-                                                                                                                <label for="filter-date" class="form-label">Date</label>
-                                                                                                                <input type="text" id="filter-date" placeholder="Choose Date"
-                                                                                                                    class="datetimepicker form-control form-control-sm">
-                                                                                                            </div>
-                                                                                                        </div> -->
+                                                                                                                <div class="form-group mb-0">
+                                                                                                                    <label for="filter-date" class="form-label">Date</label>
+                                                                                                                    <input type="text" id="filter-date" placeholder="Choose Date"
+                                                                                                                        class="datetimepicker form-control form-control-sm">
+                                                                                                                </div>
+                                                                                                            </div> -->
                         <!-- Date -->
                         <div class="col-md-2 col-6 filter-field">
                             <!-- <div class="form-group mb-0"> -->
@@ -1261,16 +1341,21 @@
                             <tr>
                                 <th>{{ $listNumberLabel }}</th>
                                 <th class="">Details</th>
-                                <th>Date</th>
-                                <th>Customer Name</th>
-                                @if ($currentEntryType !== 'material')
-                                    <th>Payment Status</th>
+                                @if (!$isPackageListing)
+                                    <th>Date</th>
                                 @endif
-                                {{-- <th>Return Status</th> --}}
-                                <th>Approved Status</th>
-                                <th @if($isPackageListing) style="display:none;" @endif>Assign Staff</th>
+                                <th>Customer Name</th>
+                                @if ($isPackageListing)
+                                    <th>Package Name</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                @else
+                                    <th>Approved Status</th>
+                                    <th>Assign Staff</th>
+                                @endif
                                 @if ($currentEntryType !== 'material')
                                     <th>Total</th>
+                                    <th>Payment Status</th>
                                 @endif
                                 <th class="text-center">Action</th>
                             </tr>
@@ -1523,8 +1608,7 @@
             </div>
         </div>
     </form>
-    <div class="modal fade" id="addBankModal" tabindex="-1" aria-labelledby="addBankModalLabel"
-        aria-hidden="true">
+    <div class="modal fade" id="addBankModal" tabindex="-1" aria-labelledby="addBankModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <form id="addBankForm">
@@ -1541,7 +1625,8 @@
                             </div>
                             <div class="col-6 mb-3">
                                 <label for="add_account_number" class="form-label">Account Number</label>
-                                <input type="text" class="form-control" id="add_account_number" name="account_number">
+                                <input type="text" class="form-control" id="add_account_number"
+                                    name="account_number">
                                 <div class="text-danger small" id="addAccountNumberError"></div>
                             </div>
                             <div class="col-6 mb-3">
@@ -1610,14 +1695,12 @@
 @push('js')
     <script>
         const userRole = "{{ auth()->user()->role }}";
-        const salesStaffOptions = @json(
-            collect($staffs ?? [])->map(function ($staff) {
-                return [
-                    'id' => (int) $staff->id,
-                    'name' => $staff->name,
-                ];
-            })->values()
-        );
+        const salesStaffOptions = @json(collect($staffs ?? [])->map(function ($staff) {
+                    return [
+                        'id' => (int) $staff->id,
+                        'name' => $staff->name,
+                    ];
+                })->values());
     </script>
 
     <script>
@@ -1856,9 +1939,10 @@
                 // Build action buttons HTML
                 let actionBtns = '';
                 @if (app('hasPermission')(2, 'view'))
-                // if (status === 'sales') {
-                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
-                    actionBtns += `<a href="javascript:void(0);" class="btn btn-sm btn-primary make-payment-btn"
+                    // if (status === 'sales') {
+                    if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status ===
+                        'sales') {
+                        actionBtns += `<a href="javascript:void(0);" class="btn btn-sm btn-primary make-payment-btn"
                         data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                         data-id="${order.id}" data-amount="${order.remaining_amount}"
                         data-method="${order.payment_method || ''}"
@@ -1871,15 +1955,15 @@
                         title="Make Payment">
                         <i class="fas fa-money-bill"></i> Pay
                     </a>`;
-                }
+                    }
                 @endif
 
                 @if (app('hasPermission')(2, 'view'))
-                if (currentEntryType !== 'material') {
-                    actionBtns += `<button class="btn btn-sm btn-secondary open-history" data-id="${order.id}" title="Payment History">
+                    if (currentEntryType !== 'material') {
+                        actionBtns += `<button class="btn btn-sm btn-secondary open-history" data-id="${order.id}" title="Payment History">
                         <i class="fas fa-history"></i> History
                     </button>`;
-                }
+                    }
                 @endif
 
                 if ((order.quotation_status || '').toLowerCase() === 'quotation') {
@@ -1957,13 +2041,13 @@
                 </span>
             </div>
             ${order.extra_paid > 0 ? `
-                                                    <div class="mobile-detail-row">
-                                                        <span class="mobile-detail-label" style="color: #dc3545;">Extra Paid:</span>
-                                                        <span class="mobile-detail-value" style="color: #dc3545; font-weight: bold;">
-                                                            ${currencySymbol}${parseFloat(order.extra_paid || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                        </span>
-                                                    </div>
-                                                ` : ''}
+                                                        <div class="mobile-detail-row">
+                                                            <span class="mobile-detail-label" style="color: #dc3545;">Extra Paid:</span>
+                                                            <span class="mobile-detail-value" style="color: #dc3545; font-weight: bold;">
+                                                                ${currencySymbol}${parseFloat(order.extra_paid || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                            </span>
+                                                        </div>
+                                                    ` : ''}
             <div class="mobile-detail-row">
                 <span class="mobile-detail-label">Payment Method:</span>
                 <span class="mobile-detail-value">
@@ -1975,20 +2059,20 @@
                                 <span class="mobile-detail-value" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
                             </div>
                             ${currentEntryType !== 'package' ? `
-                            <div class="mobile-detail-row">
-                                <span class="mobile-detail-label">Staff:</span>
-                                <span class="mobile-detail-value">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
-                            </div>
-                            ` : ''}
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Staff:</span>
+                                    <span class="mobile-detail-value">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
+                                </div>
+                                ` : ''}
                             ${parseFloat(order.remaining_amount || 0) > 0 &&
                             (order.quotation_status || 'sales').toLowerCase() === 'sales' ? `
-                                                                    <div class="mobile-detail-row">
-                                                                        <span class="mobile-detail-label">Remaining:</span>
-                                                                        <span class="mobile-detail-value" style="color: #dc3545; font-weight: bold;">
-                                                                            ${currencySymbol}${parseFloat(order.remaining_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                                        </span>
-                                                                    </div>
-                                                                    ` : ''}
+                                                                        <div class="mobile-detail-row">
+                                                                            <span class="mobile-detail-label">Remaining:</span>
+                                                                            <span class="mobile-detail-value" style="color: #dc3545; font-weight: bold;">
+                                                                                ${currencySymbol}${parseFloat(order.remaining_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                                            </span>
+                                                                        </div>
+                                                                        ` : ''}
                             <div class="mobile-action-buttons">
                                 ${actionBtns}
                             </div>
@@ -2119,13 +2203,13 @@
                     </span>
                 </div>
                 ${(order.extra_paid || 0) > 0 ? `
-                                                        <div class="order-detail-row-simple">
-                                                            <span class="order-detail-label-simple" style="color: #dc3545;">Extra Paid:</span>
-                                                            <span class="order-detail-value-simple" style="color: #dc3545; font-weight: bold;">
-                                                                ${currencySymbol}${parseFloat(order.extra_paid).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Advance/Refund)
-                                                            </span>
-                                                        </div>
-                                                    ` : ''}
+                                                            <div class="order-detail-row-simple">
+                                                                <span class="order-detail-label-simple" style="color: #dc3545;">Extra Paid:</span>
+                                                                <span class="order-detail-value-simple" style="color: #dc3545; font-weight: bold;">
+                                                                    ${currencySymbol}${parseFloat(order.extra_paid).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Advance/Refund)
+                                                                </span>
+                                                            </div>
+                                                        ` : ''}
                 <div class="order-detail-row-simple">
                     <span class="order-detail-label-simple">Payment Method:</span>
                     <span class="order-detail-value-simple">
@@ -2137,20 +2221,20 @@
                     <span class="order-detail-value-simple" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
                 </div>
                 ${currentEntryType !== 'package' ? `
-                <div class="order-detail-row-simple">
-                    <span class="order-detail-label-simple">Staff:</span>
-                    <span class="order-detail-value-simple">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
-                </div>
-                ` : ''}
+                    <div class="order-detail-row-simple">
+                        <span class="order-detail-label-simple">Staff:</span>
+                        <span class="order-detail-value-simple">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
+                    </div>
+                    ` : ''}
                 ${parseFloat(order.remaining_amount || 0) > 0 &&
 (order.quotation_status || 'sales').toLowerCase() === 'sales' ? `
-                                                        <div class="order-detail-row-simple">
-                                                            <span class="order-detail-label-simple">Remaining:</span>
-                                                            <span class="order-detail-value-simple" style="color: #dc3545; font-weight: bold;">
-                                                                ${currencySymbol}${parseFloat(order.remaining_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                            </span>
-                                                        </div>
-                                                    ` : ''}
+                                                            <div class="order-detail-row-simple">
+                                                                <span class="order-detail-label-simple">Remaining:</span>
+                                                                <span class="order-detail-value-simple" style="color: #dc3545; font-weight: bold;">
+                                                                    ${currencySymbol}${parseFloat(order.remaining_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                                </span>
+                                                            </div>
+                                                        ` : ''}
             </div>
             <div class="mobile-action-buttons-simple">
                 ${actionBtns}
@@ -2249,6 +2333,7 @@
 
         const salesCalendarYears = @json($years ?? []);
         const currentEntryType = @json($currentEntryType);
+        const isPackageListing = currentEntryType === 'package';
         const shouldShowPaymentStatusColumn = currentEntryType !== 'material';
 
         function buildFinancialYearOptions(yearValues) {
@@ -2277,6 +2362,21 @@
             options.forEach((financialYear) => {
                 $financialYear.append(`<option value="${financialYear}">${financialYear}</option>`);
             });
+        }
+
+        function formatCurrency(amount, currencySymbol = '₹', currencyPosition = 'left') {
+            const formattedValue = Number(amount || 0).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+            return currencyPosition === 'right' ?
+                `${formattedValue}${currencySymbol}` :
+                `${currencySymbol}${formattedValue}`;
+        }
+
+        function updateSalesHeaderTotals(totalPaid, pendingAmount, currencySymbol = '₹', currencyPosition = 'left') {
+            $('#sales-total-paid').text(formatCurrency(totalPaid, currencySymbol, currencyPosition));
+            $('#sales-pending-amount').text(formatCurrency(pendingAmount, currencySymbol, currencyPosition));
         }
 
         // Helper function to update Select2 display for filters
@@ -2432,7 +2532,8 @@
                             return;
                         }
 
-                        const newStaffId = response?.data?.staff_id ? String(response.data.staff_id) : '';
+                        const newStaffId = response?.data?.staff_id ? String(response.data
+                            .staff_id) : '';
                         const newStaffName = response?.data?.staff_name || '';
                         $select.data('prev-value', newStaffId);
                         $select.val(newStaffId);
@@ -2444,9 +2545,10 @@
 
                         const mobileOrder = $(`.mobile-order-item[data-order-id="${orderId}"]`);
                         if (mobileOrder.length) {
-                            const staffRow = mobileOrder.find('.mobile-detail-label').filter(function() {
-                                return $(this).text().trim() === 'Staff:';
-                            }).next('.mobile-detail-value');
+                            const staffRow = mobileOrder.find('.mobile-detail-label').filter(
+                                function() {
+                                    return $(this).text().trim() === 'Staff:';
+                                }).next('.mobile-detail-value');
                             if (staffRow.length) {
                                 staffRow.text(newStaffName || 'N/A');
                             }
@@ -2496,21 +2598,26 @@
                     },
                     success: function(response) {
                         if (!response || !response.status) {
-                            $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(function() {
-                                $(this).val(previousValue).data('prev-value', previousValue);
-                            });
+                            $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(
+                                function() {
+                                    $(this).val(previousValue).data('prev-value',
+                                        previousValue);
+                                });
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Update Failed',
-                                text: response?.message || 'Failed to update approved status.'
+                                text: response?.message ||
+                                    'Failed to update approved status.'
                             });
                             return;
                         }
 
-                        const newStatus = normalizeApprovedStatus(response?.data?.approved_status);
-                        $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(function() {
-                            $(this).val(newStatus).data('prev-value', newStatus);
-                        });
+                        const newStatus = normalizeApprovedStatus(response?.data
+                            ?.approved_status);
+                        $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(
+                            function() {
+                                $(this).val(newStatus).data('prev-value', newStatus);
+                            });
 
                         if (window.orderDataMap && window.orderDataMap[orderId]) {
                             window.orderDataMap[orderId].approved_status = newStatus;
@@ -2519,15 +2626,18 @@
                         Swal.fire({
                             icon: 'success',
                             title: 'Success',
-                            text: response?.message || 'Approved status updated successfully.',
+                            text: response?.message ||
+                                'Approved status updated successfully.',
                             timer: 1400,
                             showConfirmButton: false
                         });
                     },
                     error: function(xhr) {
-                        $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(function() {
-                            $(this).val(previousValue).data('prev-value', previousValue);
-                        });
+                        $(`.order-approved-status-select[data-order-id="${orderId}"]`).each(
+                            function() {
+                                $(this).val(previousValue).data('prev-value',
+                                previousValue);
+                            });
                         const message = xhr?.responseJSON?.message ||
                             'Failed to update approved status.';
                         Swal.fire({
@@ -2598,23 +2708,29 @@
                                 $('#paymentHistoryList').html(
                                     '<li>No payment history found.</li>');
                             } else {
-                            historyHtml = '';
+                                historyHtml = '';
 
-history.forEach(function(payment) {
+                                history.forEach(function(payment) {
 
-    const paymentMethod = payment.payment_method
-        ? payment.payment_method.charAt(0).toUpperCase() + payment.payment_method.slice(1).toLowerCase()
-        : 'N/A';
+                                    const paymentMethod = payment
+                                        .payment_method ?
+                                        payment.payment_method.charAt(0)
+                                        .toUpperCase() + payment.payment_method
+                                        .slice(1).toLowerCase() :
+                                        'N/A';
 
-    const paymentType = payment.payment_type
-        ? payment.payment_type.charAt(0).toUpperCase() + payment.payment_type.slice(1).toLowerCase()
-        : 'N/A';
+                                    const paymentType = payment.payment_type ?
+                                        payment.payment_type.charAt(0)
+                                        .toUpperCase() + payment.payment_type
+                                        .slice(1).toLowerCase() :
+                                        'N/A';
 
-    const paymentRemark = payment.remarks && String(payment.remarks).trim() !== ''
-        ? payment.remarks
-        : 'N/A';
+                                    const paymentRemark = payment.remarks &&
+                                        String(payment.remarks).trim() !== '' ?
+                                        payment.remarks :
+                                        'N/A';
 
-    historyHtml += `
+                                    historyHtml += `
         <li class="mb-2">
             <strong>Amount:</strong> ₹${parseFloat(payment.payment_amount).toLocaleString(undefined, {
                 minimumFractionDigits: 2,
@@ -2636,9 +2752,9 @@ history.forEach(function(payment) {
 
         <hr class="my-1"/>
     `;
-});
+                                });
 
-$('#paymentHistoryList').html(historyHtml);
+                                $('#paymentHistoryList').html(historyHtml);
                                 // Add Summary
                                 if (response.summary) {
                                     let summaryHtml = `
@@ -2751,18 +2867,24 @@ $('#paymentHistoryList').html(historyHtml);
                     error: function(xhr) {
                         const errors = xhr.responseJSON?.errors || {};
 
-                        $('#addBankNameError').text(errors.bank_name ? errors.bank_name[0] : '');
-                        $('#addAccountNumberError').text(errors.account_number ? errors.account_number[0] : '');
-                        $('#addIfscCodeError').text(errors.ifsc_code ? errors.ifsc_code[0] : '');
-                        $('#addBranchNameError').text(errors.branch_name ? errors.branch_name[0] : '');
-                        $('#addOpeningBalanceError').text(errors.opening_balance ? errors.opening_balance[0] : '');
+                        $('#addBankNameError').text(errors.bank_name ? errors.bank_name[0] :
+                        '');
+                        $('#addAccountNumberError').text(errors.account_number ? errors
+                            .account_number[0] : '');
+                        $('#addIfscCodeError').text(errors.ifsc_code ? errors.ifsc_code[0] :
+                        '');
+                        $('#addBranchNameError').text(errors.branch_name ? errors.branch_name[
+                            0] : '');
+                        $('#addOpeningBalanceError').text(errors.opening_balance ? errors
+                            .opening_balance[0] : '');
                         $('#addBankStatusError').text(errors.status ? errors.status[0] : '');
 
                         if (!Object.keys(errors).length) {
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Error',
-                                text: xhr.responseJSON?.message || 'Failed to add bank.',
+                                text: xhr.responseJSON?.message ||
+                                    'Failed to add bank.',
                                 confirmButtonText: 'OK'
                             });
                         }
@@ -3317,6 +3439,16 @@ $('#paymentHistoryList').html(historyHtml);
                                 currencySymbol + totalAmount;
                             $('#filtered-total').text(totalDisplay);
 
+                            let totalPaidAmount = 0;
+                            let pendingAmount = 0;
+                            (Array.isArray(response.data) ? response.data : []).forEach(order => {
+                                const total = parseFloat(order.total_amount || 0);
+                                const remaining = parseFloat(order.remaining_amount || 0) || 0;
+                                totalPaidAmount += Math.max(total - remaining, 0);
+                                pendingAmount += Math.max(remaining, 0);
+                            });
+                            updateSalesHeaderTotals(totalPaidAmount, pendingAmount, currencySymbol,
+                                currencyPosition);
 
                             response.data.forEach(order => {
 
@@ -3337,7 +3469,8 @@ $('#paymentHistoryList').html(historyHtml);
                                 let actionBtns = ``;
 
                                 // if (status === 'sales') {
-                                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status ===
+                                if (currentEntryType !== 'material' && parseFloat(order
+                                        .remaining_amount || 0) > 0 && status ===
                                     'sales') {
                                     actionBtns += `<a href="javascript:void(0);" class="me-3 make-payment-btn" data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                                         data-id="${order.id}" data-amount="${order.remaining_amount}" data-method="${order.payment_method || ''}"
@@ -3425,20 +3558,32 @@ $('#paymentHistoryList').html(historyHtml);
                                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                                     <span class="toggle-icon">+</span>
                                 </button>`,
-                                    order.created_date,
-                                    order.user?.name || '',
                                 ];
 
-                                if (shouldShowPaymentStatusColumn) {
-                                    tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
+                                if (!isPackageListing) {
+                                    tableRow.push(order.created_date);
                                 }
+                                tableRow.push(order.user?.name || '');
 
-                                tableRow.push(
-                                    renderApprovedStatusSelect(order),
-                                    renderStaffSelect(order),
-                                );
+                                if (isPackageListing) {
+                                    const pkgItems = order.package_items || [];
+                                    tableRow.push(pkgItems.map(i => i.name).join(', ') || '-');
+                                    tableRow.push(pkgItems.map(i => i.start_date).join(', ') ||
+                                        '-');
+                                    tableRow.push(pkgItems.map(i => i.end_date).join(', ') ||
+                                        '-');
+                                } else {
+                                    tableRow.push(
+                                        renderApprovedStatusSelect(order),
+                                        renderStaffSelect(order),
+                                    );
+                                }
                                 if (currentEntryType !== 'material') {
                                     tableRow.push(displayAmount || '0.00');
+                                    if (shouldShowPaymentStatusColumn) {
+                                        tableRow.push(getStatusBadge(order.payment_status,
+                                            'payment', order.extra_paid || 0));
+                                    }
                                 }
                                 tableRow.push(actionBtns);
 
@@ -3680,7 +3825,8 @@ $('#paymentHistoryList').html(historyHtml);
                     method: 'GET',
                     data: {
                         date: selectedDate,
-                        financial_year: normalizeFilterValue($('#filter-financial-year').val() || ''),
+                        financial_year: normalizeFilterValue($('#filter-financial-year').val() ||
+                            ''),
                         selectedSubAdminId: selectedSubAdminId
                     },
                     headers: {
@@ -3742,7 +3888,8 @@ $('#paymentHistoryList').html(historyHtml);
                         data: {
                             month: selectedMonth,
                             year: selectedYear,
-                            financial_year: normalizeFilterValue($('#filter-financial-year').val() || ''),
+                            financial_year: normalizeFilterValue($('#filter-financial-year').val() ||
+                                ''),
                             selectedSubAdminId: selectedSubAdminId
                         },
                         success: function(response) {
@@ -3906,6 +4053,16 @@ $('#paymentHistoryList').html(historyHtml);
             const currencySymbol = '₹';
             const currencyPosition = 'left';
 
+            let totalPaidAmount = 0;
+            let pendingAmount = 0;
+            (Array.isArray(data) ? data : []).forEach(order => {
+                const total = parseFloat(order.total_amount || 0);
+                const remaining = parseFloat(order.remaining_amount || 0) || 0;
+                totalPaidAmount += Math.max(total - remaining, 0);
+                pendingAmount += Math.max(remaining, 0);
+            });
+            updateSalesHeaderTotals(totalPaidAmount, pendingAmount, currencySymbol, currencyPosition);
+
             data.forEach(order => {
                 const formattedDate = order.created_date || order.created_at || 'N/A';
                 const amount = parseFloat(order.total_amount).toLocaleString(undefined, {
@@ -3920,7 +4077,8 @@ $('#paymentHistoryList').html(historyHtml);
                 let actionBtns = ``;
 
                 // if (status === 'sales') {
-                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
+                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status ===
+                    'sales') {
                     actionBtns += `<a href="javascript:void(0);" class="me-3 make-payment-btn" data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                                         data-id="${order.id}" data-amount="${order.remaining_amount}" data-method="${order.payment_method || ''}"
                                         data-emi-months="${order.remaining_emi_months}" data-emi-duration="${order.emi_duration || 0}"
@@ -3976,16 +4134,16 @@ $('#paymentHistoryList').html(historyHtml);
 
                 @endif
                                         ${!['sales-manager', 'purchase-manager', 'inventory-manager'].includes(userRole) ? `
-                                                                                        @if (app('hasPermission')(2, 'delete'))
-                                                                                        <a class="me-3 delete-order" href="javascript:void(0);" data-id="${order.id}">
-                                                                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                                                                <path d="M5 20C5 20.5304 5.21071 21.0391 5.58579 21.4142C5.96086 21.7893 6.46957 22 7 22H17C17.5304 22 18.0391 21.7893 18.4142 21.4142C18.7893 21.0391 19 20.5304 19 20V8H21V6H17V4C17 3.46957 16.7893 2.96086 16.4142 2.58579C16.0391 2.21071 15.5304 2 15 2H9C8.46957 2 7.96086 2.21071 7.58579 2.58579C7.21071 2.96086 7 3.46957 7 4V6H3V8H5V20ZM9 4H15V6H9V4ZM8 8H17V20H7V8H8Z" fill="#092C4C"/>
-                                                                                                <path d="M9 10H11V18H9V10ZM13 10H15V18H13V10Z" fill="#092C4C"/>
-                                                                                            </svg>
-                                                                                        </a>
-                                                                                        @endif
+                                                                                            @if (app('hasPermission')(2, 'delete'))
+                                                                                            <a class="me-3 delete-order" href="javascript:void(0);" data-id="${order.id}">
+                                                                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                                                                    <path d="M5 20C5 20.5304 5.21071 21.0391 5.58579 21.4142C5.96086 21.7893 6.46957 22 7 22H17C17.5304 22 18.0391 21.7893 18.4142 21.4142C18.7893 21.0391 19 20.5304 19 20V8H21V6H17V4C17 3.46957 16.7893 2.96086 16.4142 2.58579C16.0391 2.21071 15.5304 2 15 2H9C8.46957 2 7.96086 2.21071 7.58579 2.58579C7.21071 2.96086 7 3.46957 7 4V6H3V8H5V20ZM9 4H15V6H9V4ZM8 8H17V20H7V8H8Z" fill="#092C4C"/>
+                                                                                                    <path d="M9 10H11V18H9V10ZM13 10H15V18H13V10Z" fill="#092C4C"/>
+                                                                                                </svg>
+                                                                                            </a>
+                                                                                            @endif
 
-                                                                                    ` : ''}
+                                                                                        ` : ''}
     `
                 // Your existing HTML table rendering here...
                 const orderData = {
@@ -4002,20 +4160,29 @@ $('#paymentHistoryList').html(historyHtml);
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                         <span class="toggle-icon">+</span>
                     </button>`,
-                    order.created_date || 'N/A',
-                    order.user?.name || 'N/A',
                 ];
 
-                if (shouldShowPaymentStatusColumn) {
-                    tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
+                if (!isPackageListing) {
+                    tableRow.push(order.created_date || 'N/A');
                 }
+                tableRow.push(order.user?.name || 'N/A');
 
-                tableRow.push(
-                    renderApprovedStatusSelect(order),
-                    renderStaffSelect(order),
-                );
+                if (isPackageListing) {
+                    const pkgItems = order.package_items || [];
+                    tableRow.push(pkgItems.map(i => i.name).join(', ') || '-');
+                    tableRow.push(pkgItems.map(i => i.start_date).join(', ') || '-');
+                    tableRow.push(pkgItems.map(i => i.end_date).join(', ') || '-');
+                } else {
+                    tableRow.push(
+                        renderApprovedStatusSelect(order),
+                        renderStaffSelect(order),
+                    );
+                }
                 if (currentEntryType !== 'material') {
                     tableRow.push(displayAmount || '0.00');
+                    if (shouldShowPaymentStatusColumn) {
+                        tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
+                    }
                 }
                 tableRow.push(actionBtns);
 
@@ -4113,7 +4280,8 @@ $('#paymentHistoryList').html(historyHtml);
                 let actionBtns = ``;
 
                 // if (status === 'sales') {
-                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status === 'sales') {
+                if (currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 && status ===
+                    'sales') {
                     actionBtns += `<a href="javascript:void(0);" class="me-3 make-payment-btn" data-bs-toggle="modal" data-bs-target="#makePaymentModal"
                                         data-id="${order.id}" data-amount="${order.remaining_amount}" data-method="${order.payment_method || ''}"
                                         data-emi-months="${order.remaining_emi_months}" data-emi-duration="${order.emi_duration || 0}"
@@ -4170,15 +4338,15 @@ $('#paymentHistoryList').html(historyHtml);
                         @endif
 
                                          ${!['sales-manager', 'purchase-manager', 'inventory-manager'].includes(userRole) ? `
-                                                                                                                                 @if (app('hasPermission')(2, 'delete'))
-                                                                                        <a class="me-3 delete-order" href="javascript:void(0);" data-id="${order.id}">
-                                                                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                                                                <path d="M5 20C5 20.5304 5.21071 21.0391 5.58579 21.4142C5.96086 21.7893 6.46957 22 7 22H17C17.5304 22 18.0391 21.7893 18.4142 21.4142C18.7893 21.0391 19 20.5304 19 20V8H21V6H17V4C17 3.46957 16.7893 2.96086 16.4142 2.58579C16.0391 2.21071 15.5304 2 15 2H9C8.46957 2 7.96086 2.21071 7.58579 2.58579C7.21071 2.96086 7 3.46957 7 4V6H3V8H5V20ZM9 4H15V6H9V4ZM8 8H17V20H7V8H8Z" fill="#092C4C"/>
-                                                                                                <path d="M9 10H11V18H9V10ZM13 10H15V18H13V10Z" fill="#092C4C"/>
-                                                                                            </svg>
-                                                                                        </a>
-                                                                                        @endif
-                                                                                    ` : ''}
+                                                                                                                                     @if (app('hasPermission')(2, 'delete'))
+                                                                                            <a class="me-3 delete-order" href="javascript:void(0);" data-id="${order.id}">
+                                                                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                                                                    <path d="M5 20C5 20.5304 5.21071 21.0391 5.58579 21.4142C5.96086 21.7893 6.46957 22 7 22H17C17.5304 22 18.0391 21.7893 18.4142 21.4142C18.7893 21.0391 19 20.5304 19 20V8H21V6H17V4C17 3.46957 16.7893 2.96086 16.4142 2.58579C16.0391 2.21071 15.5304 2 15 2H9C8.46957 2 7.96086 2.21071 7.58579 2.58579C7.21071 2.96086 7 3.46957 7 4V6H3V8H5V20ZM9 4H15V6H9V4ZM8 8H17V20H7V8H8Z" fill="#092C4C"/>
+                                                                                                    <path d="M9 10H11V18H9V10ZM13 10H15V18H13V10Z" fill="#092C4C"/>
+                                                                                                </svg>
+                                                                                            </a>
+                                                                                            @endif
+                                                                                        ` : ''}
     `
 
                 const orderData = {
@@ -4200,16 +4368,15 @@ $('#paymentHistoryList').html(historyHtml);
                     order.user?.name || 'N/A',
                 ];
 
-                if (shouldShowPaymentStatusColumn) {
-                    tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
-                }
-
                 tableRow.push(
                     renderApprovedStatusSelect(order),
                     renderStaffSelect(order),
                 );
                 if (currentEntryType !== 'material') {
                     tableRow.push(displayAmount || '0.00');
+                    if (shouldShowPaymentStatusColumn) {
+                        tableRow.push(getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0));
+                    }
                 }
                 tableRow.push(actionBtns);
 

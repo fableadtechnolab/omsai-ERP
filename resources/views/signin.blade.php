@@ -143,7 +143,7 @@
                             <div class="face-login-divider">OR</div>
                             <div class="form-login">
                                 <button type="button" class="btn btn-face-login" id="faceLoginBtn">
-                                    <i class="fa-solid fa-camera"></i>Login with Face
+                                    <i class="fas fa-camera"></i>Login with Face
                                 </button>
                             </div>
 

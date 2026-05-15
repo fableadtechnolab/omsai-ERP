@@ -1,6 +1,15 @@
+@php
+    $initialPosEntryType = request('entry_type');
+    $initialResolvedPosEntryType = in_array($initialPosEntryType, ['material', 'package'], true) ? $initialPosEntryType : 'material';
+    $initialPosQuotationMode = request('sale_type') === 'quotation';
+    $initialPosPageTitle = $initialPosQuotationMode
+        ? 'Add Quotation'
+        : ($initialResolvedPosEntryType === 'package' ? 'Add Subscription' : 'Add Material Out');
+@endphp
+
 @extends('layout.app')
 
-@section('title', 'Add Material Out')
+@section('title', $initialPosPageTitle)
 
 @section('content')
     <style>
@@ -1534,7 +1543,7 @@
             $showNewBillModal = request('new_bill') == 1 && !request()->has('sale_type');
             $posPageTitle = $isQuotationMode
                 ? 'Add Quotation'
-                : ($resolvedEntryType === 'package' ? 'Add Package' : 'Add Material Out');
+                : ($resolvedEntryType === 'package' ? 'Add Subscription' : 'Add Material Out');
             $isMaterialEntryMode = !$isQuotationMode && $resolvedEntryType === 'material';
         @endphp
         <input type="hidden" id="quotation_status" name="quotation_status"
@@ -1690,7 +1699,7 @@
                         @endif
                     </select>
                     <select id="productLocationFilter" class="form-select product-type-select">
-                        <option value="">All Locations</option>
+                        <option value="">All Category</option>
                         @foreach ($packageLocationOptions as $locationOption)
                             <option value="{{ strtolower($locationOption) }}">{{ ucwords($locationOption) }}</option>
                         @endforeach
@@ -1869,7 +1878,7 @@
                                     @else
                                         <input type="hidden" id="staff_id" name="staff_id" value="{{ auth()->id() }}">
                                     @endif
-                                    <div class="col-md-4 col-12 mt-2">
+                                    <div class="col-md-4 col-12 mt-2 d-none">
                                         <div class="select-split pos-order-date-group">
                                             <div class="select-group w-100">
                                                 <label>Order Date</label>
@@ -3125,7 +3134,7 @@
 
         function updatePosPageTitle(isQuotationMode) {
             const entryType = String($('#order_entry_type').val() || 'material');
-            const titleText = isQuotationMode ? 'Add Quotation' : (entryType === 'package' ? 'Add Package' : 'Add Material Out');
+            const titleText = isQuotationMode ? 'Add Quotation' : (entryType === 'package' ? 'Add Subscription' : 'Add Material Out');
             $('#posPageTitle').text(titleText);
             document.title = titleText;
         }

@@ -47,13 +47,13 @@
                 @if (app('hasPermission')(28, 'view') || app('hasPermission')(1, 'add'))
                     <li class="submenu">
                         <a href="javascript:void(0);"><i class="fa fa-cube"></i><span>
-                                Packeges</span> <span class="menu-arrow"></span></a>
+                                Packages</span> <span class="menu-arrow"></span></a>
                         <ul>
                             @if (app('hasPermission')(28, 'view'))
-                                <li><a href="{{ route('plans.list') }}">All Packeges</a></li>
+                                <li><a href="{{ route('plans.list') }}">All Packages</a></li>
                             @endif
                             @if (app('hasPermission')(28, 'add'))
-                                <li><a href="{{ route('plans.add') }}">New Packeges</a></li>
+                                <li><a href="{{ route('plans.add') }}">New Packages</a></li>
                             @endif
                         </ul>
                     </li>
@@ -99,13 +99,13 @@
                     <li class="submenu">
                         <a href="javascript:void(0);">
                             <i class="fa fa-box"></i>
-                            <span>Packege Bill</span> <span class="menu-arrow"></span></a>
+                            <span>Subscription</span> <span class="menu-arrow"></span></a>
                         <ul>
                             @if (app('hasPermission')(2, 'view'))
-                                <li><a href="{{ route('sales.list', ['entry_type' => 'package']) }}">All Packege Bills</a></li>
+                                <li><a href="{{ route('sales.list', ['entry_type' => 'package']) }}">All Subscription</a></li>
                             @endif
                             @if (app('hasPermission')(2, 'add'))
-                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}">New Packege Bill</a></li>
+                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}">New Subscription</a></li>
                             @endif
                         </ul>
                     </li>
