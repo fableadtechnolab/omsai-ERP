@@ -1171,7 +1171,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'No Selection',
-                        text: 'Please select at least one product to generate the PDF.',
+                        text: 'Please select at least one Package to generate the PDF.',
                         confirmButtonColor: '#ff9f43',
                         confirmButtonText: 'OK'
                     });
@@ -1829,7 +1829,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'No Selection',
-                        text: 'Please select at least one product to generate the PDF.',
+                        text: 'Please select at least one Package to generate the PDF.',
                         confirmButtonColor: '#ff9f43',
                         confirmButtonText: 'OK'
                     });

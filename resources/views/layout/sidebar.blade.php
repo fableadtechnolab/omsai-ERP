@@ -17,6 +17,71 @@
                                 Dashboard</span> </a>
                     </li>
                 @endif
+                {{-- Customers --}}
+                @if (app('hasPermission')(9, 'view') || app('hasPermission')(9, 'add'))
+                    <li class="submenu">
+                        <a href="javascript:void(0);">
+                            {{-- <img src="{{ env('ImagePath') . '/admin/assets/img/icons/users1.svg' }}"
+                                alt="img"> --}}
+                            <i class="fa fa-users"></i>
+                            <span> Customers</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                            @if (app('hasPermission')(9, 'view'))
+                                <li><a href="{{ route('customer.list') }}">All Customers</a></li>
+                            @endif
+                            @if (app('hasPermission')(9, 'add'))
+                                <li><a href="{{ route('customer.add') }}">New Customer</a></li>
+                            @endif
+                        </ul>
+                    </li>
+                @endif
+                @if (app('hasPermission')(2, 'view') || app('hasPermission')(2, 'add'))
+                    <li class="submenu">
+                        <a href="javascript:void(0);">
+                            <i class="fa fa-box"></i>
+                            <span>Subscription</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                            @if (app('hasPermission')(2, 'view'))
+                                <li><a href="{{ route('sales.list', ['entry_type' => 'package']) }}">All Subscription</a></li>
+                            @endif
+                            @if (app('hasPermission')(2, 'add'))
+                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}">New Subscription</a></li>
+                            @endif
+                        </ul>
+                    </li>
+                @endif
+                {{-- Sales and Orders --}}
+                @if (app('hasPermission')(2, 'view') || app('hasPermission')(2, 'add'))
+                    <li class="submenu">
+                        <a href="javascript:void(0);"><img
+                                src="{{ env('ImagePath') . '/admin/assets/img/icons/sales1.svg' }}"
+                                alt="img"><span> Material Out</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                            @if (app('hasPermission')(2, 'view'))
+                                <li><a href="{{ route('sales.list', ['entry_type' => 'material']) }}">All Material Out</a></li>
+                            @endif
+                            @if (app('hasPermission')(2, 'add'))
+                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'material']) }}">New Material Out</a></li>
+                            @endif
+                        </ul>
+                    </li>
+                @endif
+                {{-- Purchases --}}
+                @if (app('hasPermission')(3, 'view') || app('hasPermission')(3, 'add'))
+                    <li class="submenu">
+                        <a href="javascript:void(0);"><img
+                                src="{{ env('ImagePath') . '/admin/assets/img/icons/purchase1.svg' }}"
+                                alt="img"><span>Material In</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                            @if (app('hasPermission')(3, 'view'))
+                                <li><a href="{{ route('purchase.lists') }}">All Material In</a></li>
+                            @endif
+                            @if (app('hasPermission')(3, 'add'))
+                                <li><a href="{{ route('purchase.add') }}">New Material In</a></li>
+                            @endif
+                        </ul>
+                    </li>
+                @endif
                 {{-- Products --}}
                 @if (app('hasPermission')(1, 'view') || app('hasPermission')(1, 'add'))
                     <li class="submenu">
@@ -58,77 +123,7 @@
                         </ul>
                     </li>
                 @endif
-
-                 {{-- Customers --}}
-                @if (app('hasPermission')(9, 'view') || app('hasPermission')(9, 'add'))
-                    <li class="submenu">
-                        <a href="javascript:void(0);">
-                            {{-- <img src="{{ env('ImagePath') . '/admin/assets/img/icons/users1.svg' }}"
-                                alt="img"> --}}
-                            <i class="fa fa-users"></i>
-                            <span> Customers</span> <span class="menu-arrow"></span></a>
-                        <ul>
-                            @if (app('hasPermission')(9, 'view'))
-                                <li><a href="{{ route('customer.list') }}">All Customers</a></li>
-                            @endif
-                            @if (app('hasPermission')(9, 'add'))
-                                <li><a href="{{ route('customer.add') }}">New Customer</a></li>
-                            @endif
-                        </ul>
-                    </li>
-                @endif
-
-                {{-- Sales and Orders --}}
-                @if (app('hasPermission')(2, 'view') || app('hasPermission')(2, 'add'))
-                    <li class="submenu">
-                        <a href="javascript:void(0);"><img
-                                src="{{ env('ImagePath') . '/admin/assets/img/icons/sales1.svg' }}"
-                                alt="img"><span> Material Out</span> <span class="menu-arrow"></span></a>
-                        <ul>
-                            @if (app('hasPermission')(2, 'view'))
-                                <li><a href="{{ route('sales.list', ['entry_type' => 'material']) }}">All Material Out</a></li>
-                            @endif
-                            @if (app('hasPermission')(2, 'add'))
-                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'material']) }}">New Material Out</a></li>
-                            @endif
-                        </ul>
-                    </li>
-                @endif
-
-                @if (app('hasPermission')(2, 'view') || app('hasPermission')(2, 'add'))
-                    <li class="submenu">
-                        <a href="javascript:void(0);">
-                            <i class="fa fa-box"></i>
-                            <span>Subscription</span> <span class="menu-arrow"></span></a>
-                        <ul>
-                            @if (app('hasPermission')(2, 'view'))
-                                <li><a href="{{ route('sales.list', ['entry_type' => 'package']) }}">All Subscription</a></li>
-                            @endif
-                            @if (app('hasPermission')(2, 'add'))
-                                <li><a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}">New Subscription</a></li>
-                            @endif
-                        </ul>
-                    </li>
-                @endif
-
-                {{-- Purchases --}}
-                @if (app('hasPermission')(3, 'view') || app('hasPermission')(3, 'add'))
-                    <li class="submenu">
-                        <a href="javascript:void(0);"><img
-                                src="{{ env('ImagePath') . '/admin/assets/img/icons/purchase1.svg' }}"
-                                alt="img"><span>Material In</span> <span class="menu-arrow"></span></a>
-                        <ul>
-                            @if (app('hasPermission')(3, 'view'))
-                                <li><a href="{{ route('purchase.lists') }}">All Material In</a></li>
-                            @endif
-                            @if (app('hasPermission')(3, 'add'))
-                                <li><a href="{{ route('purchase.add') }}">New Material In</a></li>
-                            @endif
-                        </ul>
-                    </li>
-                @endif
-
-                  {{-- Vendors --}}
+                {{-- Vendors --}}
                 @if (app('hasPermission')(10, 'view') || app('hasPermission')(10, 'add'))
                     <li class="submenu">
                         <a href="javascript:void(0);">
