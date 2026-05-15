@@ -746,6 +746,65 @@
         background: #f8f9fc;
     }
 
+    .package-expiry-modal .modal-content {
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 16px 48px rgba(15, 23, 42, 0.18);
+    }
+
+    .package-expiry-modal .modal-header {
+        border-bottom: 1px solid #eef2f7;
+        padding: 22px 24px 16px;
+    }
+
+    .package-expiry-modal .modal-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #243041;
+    }
+
+    .package-expiry-modal .modal-body {
+        padding: 18px 24px 24px;
+    }
+
+    .package-expiry-helper {
+        margin-bottom: 16px;
+        color: #5c6b7a;
+        font-size: 14px;
+    }
+
+    .package-expiry-total {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 78px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #fff4e8;
+        color: #d66a11;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .package-expiry-table thead th {
+        white-space: nowrap;
+    }
+
+    .package-expiry-end-date {
+        color: #dc3545;
+        font-weight: 700;
+    }
+
+    .package-expiry-ok-btn {
+        min-width: 86px;
+        border: 0;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #ff9f43, #ff7b22);
+        color: #fff;
+        font-weight: 700;
+        box-shadow: 0 8px 18px rgba(255, 159, 67, 0.28);
+    }
+
     .package-mobile-toggle-column,
     .package-mobile-details-row {
         display: none;
@@ -1155,7 +1214,7 @@
                         <div class="dash-count das3">
                             <div class="dash-counts">
                                 <h4>{{ number_format($salesInvoiceCount, 0) }}</h4>
-                                <h5>Package Bill Invoice</h5>
+                                <h5>Subscription` Bill Invoice</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="file"></i>
@@ -1273,7 +1332,7 @@
                         <div class="package-summary-card active-card">
                             <div class="package-summary-content">
                                 <h4>{{ number_format($activePackagesCount ?? 0, 0) }}</h4>
-                                <h5>Total Active Packages</h5>
+                                <h5>Total Active Subscription</h5>
                             </div>
                             <div class="package-summary-icon">
                                 <i data-feather="package"></i>
@@ -1284,7 +1343,7 @@
                         <div class="package-summary-card expired-card">
                             <div class="package-summary-content">
                                 <h4>{{ number_format($expiredPackagesCount ?? 0, 0) }}</h4>
-                                <h5>Total Expired Packages</h5>
+                                <h5>Total Expired Subscription</h5>
                             </div>
                             <div class="package-summary-icon">
                                 <i data-feather="clock"></i>
@@ -1444,6 +1503,62 @@
             </div>
         </div>
 
+        @if (($expiringTomorrowPackagesCount ?? 0) > 0)
+            <div class="modal fade package-expiry-modal" id="packageExpiryReminderModal" tabindex="-1"
+                aria-labelledby="packageExpiryReminderLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-xl">
+                    <div class="modal-content">
+                        <div class="modal-header align-items-start">
+                            <div>
+                                <h5 class="modal-title" id="packageExpiryReminderLabel">Packages Expiring Tomorrow</h5>
+                                <div class="package-expiry-helper">
+                                    These customers have packages ending on
+                                    {{ \Carbon\Carbon::tomorrow()->format('d/m/Y') }}.
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="package-expiry-total">Total: {{ $expiringTomorrowPackagesCount }}</span>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                        </div>
+                        <div class="modal-body">
+                            <div class="table-responsive">
+                                <table class="table package-table package-expiry-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Customer</th>
+                                            <th>Phone</th>
+                                            <th>Package</th>
+                                            <th>End Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($expiringTomorrowPackages as $package)
+                                            <tr>
+                                                <td>{{ $loop->iteration }}</td>
+                                                <td>{{ $package->customer_name ?? 'N/A' }}</td>
+                                                <td>{{ $package->customer_phone ?? 'N/A' }}</td>
+                                                <td>{{ $package->package_name ?? 'N/A' }}</td>
+                                                <td class="package-expiry-end-date">
+                                                    {{ \Carbon\Carbon::parse($package->end_date)->format('d/m/Y') }}
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="text-center mt-4">
+                                <button type="button" class="btn package-expiry-ok-btn px-4"
+                                    data-bs-dismiss="modal">Ok</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         @php
             use Carbon\Carbon;
             $currentYear = Carbon::now()->year;
@@ -1452,7 +1567,7 @@
 
         <div class="row">
             @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
-                <div class="col-lg-6 col-sm-12 col-12 d-flex">
+                <!-- <div class="col-lg-6 col-sm-12 col-12 d-flex">
                     <div class="card flex-fill">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <div class="card-title mb-0">Package Bill</div>
@@ -1468,10 +1583,10 @@
                             <div class="h-250" style="width: 100%;" id="saleschart"></div>
                         </div>
                     </div>
-                </div>
+                </div> -->
             @endif
             @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
-                <div class="col-lg-6 col-sm-12 col-12 d-flex">
+                <!-- <div class="col-lg-6 col-sm-12 col-12 d-flex">
                     <div class="card flex-fill">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <div class="card-title mb-0">Material In</div>
@@ -1487,7 +1602,7 @@
                             <div class="h-250" style="width: 100%;" id="purchasechart"></div>
                         </div>
                     </div>
-                </div>
+                </div> -->
             @endif
 
             @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
@@ -1495,7 +1610,7 @@
                     <div class="card mb-0">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h4 class="card-title mb-0">Latest Package Bills</h4>
+                                <h4 class="card-title mb-0">Latest Subscription Bills</h4>
                                 <a href="{{ route('sales.list') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="table-responsive dataview">
@@ -1957,6 +2072,29 @@
                     // console.error(xhr.responseText);
                 }
             });
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const modalElement = document.getElementById('packageExpiryReminderModal');
+            if (!modalElement || typeof bootstrap === 'undefined') {
+                return;
+            }
+
+            const reminderModal = new bootstrap.Modal(modalElement);
+            const triggerButton = document.getElementById('packageExpiryReminderBtn');
+            const sessionKey = 'package-expiry-reminder-{{ auth()->id() }}-{{ now()->format('Y-m-d') }}';
+
+            if (triggerButton) {
+                triggerButton.addEventListener('click', function() {
+                    reminderModal.show();
+                });
+            }
+
+            if (!sessionStorage.getItem(sessionKey)) {
+                reminderModal.show();
+                sessionStorage.setItem(sessionKey, 'shown');
+            }
         });
     </script>
 @endpush

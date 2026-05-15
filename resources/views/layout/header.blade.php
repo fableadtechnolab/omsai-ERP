@@ -176,6 +176,45 @@
         position: relative;
     }
 
+    .package-alert-trigger {
+        position: relative;
+    }
+
+    .package-alert-btn {
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        /* border: 1px solid #e5e7eb; */
+        border-radius: 6px;
+        background: #fff;
+        color: #0d6efd;
+        transition: all 0.2s ease;
+    }
+
+    .package-alert-btn:hover {
+        background: #f8fbff;
+        border-color: #cfe2ff;
+        color: #0b5ed7;
+    }
+
+    .package-alert-badge {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: #ff6b35;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+    }
+
     /* Bell */
     .notification-bell {
         font-size: 20px;
@@ -1312,6 +1351,16 @@
             </div>
 
             <!-- Notifications -->
+            @if (request()->routeIs('auth.dashboard') && ($expiringTomorrowPackagesCount ?? 0) > 0)
+                <li class="nav-item me-3 package-alert-trigger">
+                    <button type="button" class="nav-link package-alert-btn p-0" id="packageExpiryReminderBtn"
+                        title="View package expiry reminder">
+                        <i class="fa fa-eye"></i>
+                    </button>
+                    <!-- <span class="package-alert-badge">{{ $expiringTomorrowPackagesCount }}</span> -->
+                </li>
+            @endif
+
             <li class="nav-item dropdown me-3 notification-wrapper">
                 <a href="javascript:void(0);" class="nav-link position-relative" id="notificationToggle">
                     <i class="fa fa-bell notification-bell"></i>
