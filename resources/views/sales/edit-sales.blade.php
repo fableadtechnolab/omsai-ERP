@@ -213,9 +213,9 @@
 
         @media (max-width: 767.98px) {
             .page-header {
-                flex-wrap: wrap;
+                /* flex-wrap: wrap; */
                 align-items: flex-start;
-                gap: 10px;
+                /* gap: 10px; */
             }
 
             .material-selection-row {
