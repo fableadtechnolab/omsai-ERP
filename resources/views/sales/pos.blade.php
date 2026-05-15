@@ -21,10 +21,14 @@
             /* min-height: 59px; */
             /* border-radius: 5px; */
             /* padding: 8px 7px; */
-                padding: 10px 48px !important;
+                padding: 0px 35px !important;
 
         }
 
+        .setvaluecash ul li {
+    width: 100% !important;
+    /* margin-right: 10px; */
+}
         .disabled-product {
             opacity: 0.6;
             pointer-events: none;
@@ -566,9 +570,9 @@
                 overflow: hidden;
             }
 
-            #paymentSection>ul {
+            /* #paymentSection>ul {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+            } */
 
             #paymentSection .paymentmethod {
                 min-height: 52px;
