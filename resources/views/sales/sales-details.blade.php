@@ -139,8 +139,14 @@
                 </a>
                 @endif
 
+                @php
+                    $salesListParams = ($sales->entry_type ?? 'material') === 'package'
+                        ? ['entry_type' => 'package']
+                        : [];
+                @endphp
+
                 @if (app('hasPermission')(2, 'view'))
-                <a href="{{ route('sales.list') }}" class="btn" style="background: #1b2850; color: #fff;">
+                <a href="{{ route('sales.list', $salesListParams) }}" class="btn" style="background: #1b2850; color: #fff;">
                     <i class="fa fa-arrow-left me-1"></i> Back
                 </a>
                 @endif

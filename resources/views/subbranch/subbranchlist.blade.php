@@ -510,7 +510,7 @@
                                 <div class="mt-3">
                                     <strong>Actions:</strong>
                                     <div class="mt-2">
-                                        ${getActionButtons(branch.id)}
+                                        ${getActionButtons(branch)}
                                     </div>
                                 </div>
                             </div>
@@ -694,11 +694,12 @@
                                     icon: response.status ? "success" : "info",
                                     confirmButtonColor: "#ff9f43",
                                     confirmButtonText: "OK"
+                                }).then(function() {
+                                    if (response.status) {
+                                        // Reload the page after successful deletion to refresh the list
+                                        window.location.reload();
+                                    }
                                 });
-
-                                if (response.status) {
-                                    fetchBranches(currentPage);
-                                }
                             },
                             error: function(xhr) {
                                 let errorMessage = "Something went wrong.";
