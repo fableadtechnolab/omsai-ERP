@@ -497,7 +497,7 @@
             With GST
         </label>
     </div>
-    <a href="{{ route('sales.list', $salesListRouteParams) }}" class="pos-back-btn">
+    <a href="{{ route('sales.list', array_merge($salesListRouteParams, ['entry_type' => $resolvedSalesEntryType])) }}" class="pos-back-btn">
         <i class="fa-solid fa-arrow-left"></i>
         Back
     </a>
@@ -1589,7 +1589,7 @@ $gstDataForAttribute = '[]';
                                         aria-hidden="true" id="btn-loader"></span>
                                     <span id="btn-text">Update</span>
                                 </button>
-                                <a href="{{ route('sales.list', $salesListRouteParams) }}" class="btn btn-cancel">Cancel</a>
+                                <a href="{{ route('sales.list', array_merge($salesListRouteParams, ['entry_type' => $resolvedSalesEntryType])) }}" class="btn btn-cancel">Cancel</a>
                             </div>
                         </div>
                     </div>
