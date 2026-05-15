@@ -111,6 +111,7 @@ Route::middleware(['auth:web', 'auto.permission'])->group(function () {
 
     Route::get('/forgetpassword', [AuthController::class, 'forgetpassword'])->name('auth.forgetpassword');
     Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('auth.dashboard');
+    Route::get('/package-expiry-reminder', [AuthController::class, 'getExpiringSoonPackages'])->name('package.expiry.reminder');
     Route::get('/profile', [AuthController::class, 'profile'])->name('auth.profile');
     Route::get('/taxrates', [AuthController::class, 'taxrates'])->name('auth.taxrates');
     Route::get('/currency', [AuthController::class, 'currency'])->name('auth.currency');
