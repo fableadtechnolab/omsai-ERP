@@ -487,13 +487,13 @@
     <div class="d-flex" id="editSalesGstOptions" style="{{ $resolvedSalesEntryType === 'material' ? 'display: none !important;' : '' }}">
         <label class="custom-radio-label" style="margin-right: 1rem;">
             <input type="radio" name="gst_option" id="without_gst" value="without_gst"
-                {{ $sales->gst_option === 'without_gst' ? 'checked' : '' }} />
+                {{ $resolvedSalesEntryType === 'package' ? '' : ($sales->gst_option === 'without_gst' ? 'checked' : '') }} />
             Without GST
         </label>
 
         <label class="custom-radio-label">
             <input type="radio" name="gst_option" id="with_gst" value="with_gst"
-                {{ $sales->gst_option === 'with_gst' ? 'checked' : '' }} />
+                {{ $resolvedSalesEntryType === 'package' ? 'checked' : ($sales->gst_option === 'with_gst' ? 'checked' : '') }} />
             With GST
         </label>
     </div>
@@ -1818,15 +1818,23 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             return String($('#productTypeFilterEdit').val() || '0') === '0';
                         }
 
+                        function isEditPackageEntryModeEnabled() {
+                            return String($('#order_entry_type_edit').val() || '').trim() === 'package';
+                        }
+
+                        let editPackageGstDefaultApplied = false;
+
                         function getSelectedEditLocationFilter() {
                             return String($('#productLocationFilterEdit').val() || '').trim().toLowerCase();
                         }
 
                         function applyEditMaterialModeUi() {
                             const isMaterialMode = isEditMaterialModeEnabled();
+                            const isPackageEntryMode = isEditPackageEntryModeEnabled();
+                            const hideShippingForMode = isMaterialMode || isPackageEntryMode;
 
                             $('#editSalesGstOptions').toggle(!isMaterialMode);
-                            $('#shipping_input_col').toggle(!isMaterialMode);
+                            $('#shipping_input_col').toggle(!hideShippingForMode);
                             $('#payment_method_col').toggle(!isMaterialMode);
                             $('#edit-sales-grand-total-row').toggle(!isMaterialMode);
                             $('#editStaffField').toggle(isMaterialMode);
@@ -1836,6 +1844,15 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                             if (isMaterialMode) {
                                 $('#productLocationFilterEdit').val('');
+                            }
+
+                            if (isPackageEntryMode) {
+                                $('#shipping-input').val('0');
+                                $('.shipping-cost').hide();
+                                if (!editPackageGstDefaultApplied) {
+                                    $('input[name="gst_option"][value="with_gst"]').prop('checked', true);
+                                    editPackageGstDefaultApplied = true;
+                                }
                             }
 
                             if (isMaterialMode) {
@@ -2727,9 +2744,14 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('.labour-cost').toggle(labourSubtotal > 0);
 
                             // Shipping cost
-                            const shippingCost = parseFloat($('#shipping-input').val()) || 0;
+                            const isPackageEntryMode = isEditPackageEntryModeEnabled();
+                            let shippingCost = parseFloat($('#shipping-input').val()) || 0;
+                            if (isPackageEntryMode) {
+                                shippingCost = 0;
+                                $('#shipping-input').val('0');
+                            }
                             $('#shipping-cost-display').text(formatNumber(shippingCost));
-                            $('.shipping-cost').toggle(!isMaterialMode && shippingCost > 0);
+                            $('.shipping-cost').toggle(!isMaterialMode && !isPackageEntryMode && shippingCost > 0);
 
                             // TDS (applies only when enabled in settings)
                             const tdsPercentageInput = isTdsEnabled ? (parseFloat($('#tds-percentage-input').val()) || 0) : 0;

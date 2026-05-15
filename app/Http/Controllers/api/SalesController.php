@@ -443,8 +443,14 @@ class SalesController extends Controller
                     ->orWhere('barcode', 'like', "%{$search}%")
                     ->orWhereHas('category', function ($categoryQuery) use ($search) {
                         $categoryQuery->where('name', 'like', "%{$search}%");
-                    });
+                });
             });
+        }
+
+        $latestLimit = (int) $request->query('latest_limit', 0);
+        if ($latestLimit > 0) {
+            $latestLimit = min($latestLimit, 100);
+            $productsQuery->orderByDesc('id')->limit($latestLimit);
         }
 
         $products = $productsQuery->get();

@@ -1747,11 +1747,13 @@
 
                 <div class="d-flex gap-3" id="mobileGstOptions">
     <label class="custom-radio-label m-0">
-        <input type="radio" name="gst_option_mobile" id="without_gst_mobile" value="without" checked>
+        <input type="radio" name="gst_option_mobile" id="without_gst_mobile" value="without"
+            {{ $resolvedEntryType === 'package' ? '' : 'checked' }}>
         Without GST
     </label>
     <label class="custom-radio-label m-0">
-        <input type="radio" name="gst_option_mobile" id="with_gst_mobile" value="with">
+        <input type="radio" name="gst_option_mobile" id="with_gst_mobile" value="with"
+            {{ $resolvedEntryType === 'package' ? 'checked' : '' }}>
         With GST
     </label>
 </div>
@@ -1795,7 +1797,8 @@
                     <div class="product-catalog-search">
                         <img src="{{ env('ImagePath') . '/admin/assets/img/icons/search.svg' }}" alt="Search">
                         <input type="text" id="productCatalogSearch" class="form-control form-control-sm"
-                            placeholder="Search products by name, category, SKU or barcode..." autocomplete="off">
+                            placeholder="{{ $resolvedEntryType === 'package' ? 'Search package name...' : 'Search material name...' }}"
+                            autocomplete="off">
                     </div>
                 </div>
 
@@ -1820,12 +1823,14 @@
                             <div class="pos-top-controls-left">
                                 <div class="pos-gst-options" id="desktopGstOptions">
                                     <label class="custom-radio-label">
-                                        <input type="radio" name="gst_option" id="without_gst" value="without" checked />
+                                        <input type="radio" name="gst_option" id="without_gst" value="without"
+                                            {{ $resolvedEntryType === 'package' ? '' : 'checked' }} />
                                         Without GST
                                     </label>
 
                                     <label class="custom-radio-label">
-                                        <input type="radio" name="gst_option" id="with_gst" value="with" />
+                                        <input type="radio" name="gst_option" id="with_gst" value="with"
+                                            {{ $resolvedEntryType === 'package' ? 'checked' : '' }} />
                                         With GST
                                     </label>
                                 </div>
@@ -2016,7 +2021,8 @@
 
                         </div>
                         <div class="pt-0">
-                            <div class="totalitem">
+                            <div class="totalitem" id="posTotalItemsRow"
+                                style="{{ $resolvedEntryType === 'package' ? 'display: none;' : '' }}">
                                 <h4>Total items : 0</h4>
                                 <a href="javascript:void(0);" class="clear_items">Clear all</a>
                             </div>
@@ -2056,7 +2062,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="row " id="materialShippingSection">
+                            <div class="row " id="materialShippingSection"
+                                style="{{ $resolvedEntryType === 'package' ? 'display: none;' : '' }}">
                                 <div class="col-lg-12">
                                     <div class="select-split ">
                                         <div class="select-group w-100">
@@ -2356,7 +2363,7 @@
 
                             <div class="btn-totallabel">
                                 <h6 id="posBottomTotalLabel">Total Amount : 60.00$</h6>
-                                <h5>Generate Bill <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                <h5><span id="posPrimaryActionLabel">{{ $resolvedEntryType === 'package' ? 'Generate Subscription' : 'Generate Material Out' }}</span> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                         fill="currentColor" class="bi bi-arrow-right" viewBox="0 0 16 16"
                                         style="margin-bottom: 0.1rem;">
                                         <path fill-rule="evenodd"
@@ -3175,6 +3182,7 @@
         const LOCKED_PRODUCT_TYPE = @json($lockedProductType);
         const IS_MATERIAL_ENTRY_MODE = @json($isMaterialEntryMode);
         const RENEWAL_PREFILL = @json($renewalPrefill);
+        let packageGstDefaultApplied = false;
         let renewalPrefillApplied = false;
 
         function isPackagePlan(planValue) {
@@ -3187,6 +3195,24 @@
 
         function isMaterialEntryModeEnabled() {
             return IS_MATERIAL_ENTRY_MODE === true;
+        }
+
+        function isPackageEntryModeEnabled() {
+            return String($('#order_entry_type').val() || '').trim() === 'package';
+        }
+
+        function getPosPrimaryActionLabels() {
+            if (isPackageEntryModeEnabled()) {
+                return {
+                    action: 'Generate Subscription',
+                    loading: 'Placing Subscription...'
+                };
+            }
+
+            return {
+                action: 'Generate Material Out',
+                loading: 'Placing Material Out...'
+            };
         }
 
         function findExistingPackageItem(excludeProductId = null) {
@@ -3231,16 +3257,20 @@
 
         function applyEntryTypeModeUi() {
             const isMaterialMode = isMaterialEntryModeEnabled();
+            const isPackageMode = isPackageEntryModeEnabled();
+            const actionLabels = getPosPrimaryActionLabels();
 
             $('#mobileGstOptions').toggle(!isMaterialMode);
             $('#desktopGstOptions').toggle(!isMaterialMode);
             $('#productLocationFilter').toggle(!isMaterialMode);
-            $('#materialShippingSection').toggle(!isMaterialMode);
+            $('#materialShippingSection').toggle(!isMaterialMode && !isPackageMode);
+            $('#posTotalItemsRow').toggle(!isPackageMode);
             $('#materialTdsSection').toggle(!isMaterialMode);
             $('#posCalculationSummary').toggle(!isMaterialMode);
             $('#paymentSection').toggle(!isMaterialMode);
             $('#posBottomTotalLabel').toggle(!isMaterialMode);
             $('#posStaffField').toggle(isMaterialMode);
+            $('#posPrimaryActionLabel').text(actionLabels.action);
 
             if (isMaterialMode) {
                 $('#productLocationFilter').val('');
@@ -3251,6 +3281,16 @@
                 $('.paymentmethod').removeClass('active');
                 if (typeof window.resetPosPaymentUi === "function") {
                     window.resetPosPaymentUi();
+                }
+            }
+
+            if (isPackageMode) {
+                $('#shipping').val('0');
+                $('.shipping-summary-row').hide();
+                if (!packageGstDefaultApplied) {
+                    $('input[name="gst_option"][value="with"]').prop('checked', true).trigger('change');
+                    $('input[name="gst_option_mobile"][value="with"]').prop('checked', true);
+                    packageGstDefaultApplied = true;
                 }
             }
 
@@ -3931,6 +3971,9 @@
 
                 // ================= FINAL TOTAL =================
                 let shipping = parseFloat($("#shipping").val()) || 0;
+                if (isPackageEntryModeEnabled()) {
+                    shipping = 0;
+                }
                 const rawTdsPercentage = isTdsEnabled ? ($("#tds_percentage").val() || "").trim() : "";
                 const tdsPercentageInput = isTdsEnabled ? (parseFloat(rawTdsPercentage) || 0) : 0;
                 const tdsPercentage = Math.max(0, Math.min(100, tdsPercentageInput));
@@ -4017,7 +4060,7 @@
                     $(".subtotal-summary-row").hide();
                 }
 
-                if (shipping > 0) {
+                if (!isPackageEntryModeEnabled() && shipping > 0) {
                     $(".shipping-summary-row").show();
                 } else {
                     $(".shipping-summary-row").hide();
@@ -4767,8 +4810,9 @@
                 const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
 
                 // Show loading text and disable the button
+                const actionLabels = getPosPrimaryActionLabels();
                 $btn.html(
-                    '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Placing Order...'
+                    '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> ' + actionLabels.loading
                 ).prop('disabled', true);
 
                 // Reset errors
@@ -5217,9 +5261,34 @@
             const $productCatalogSearch = $('#productCatalogSearch');
             const $productCatalogContainer = $('#productCatalogContainer');
             const $orderEntryType = $('#order_entry_type');
+            const ADD_MATERIAL_URL = @json(url('add-product'));
+            const ADD_PACKAGE_URL = @json(url('add-plan'));
             let catalogSearchDebounceTimer = null;
 
             applyEntryTypeModeUi();
+
+            function getCatalogEntityLabel() {
+                const selectedType = String($productTypeFilter.val() || '0');
+                if (selectedType === '1') {
+                    return 'package';
+                }
+                if (selectedType === '0') {
+                    return 'material';
+                }
+                const entryType = String($orderEntryType.val() || 'material').trim();
+                return entryType === 'package' ? 'package' : 'product';
+            }
+
+            function updateCatalogSearchPlaceholder() {
+                const entityLabel = getCatalogEntityLabel();
+                if (entityLabel === 'package') {
+                    $productCatalogSearch.attr('placeholder', 'Search package name...');
+                } else if (entityLabel === 'material') {
+                    $productCatalogSearch.attr('placeholder', 'Search material name...');
+                } else {
+                    $productCatalogSearch.attr('placeholder', 'Search product name...');
+                }
+            }
 
             function pruneSelectedItemsByType(selectedType) {
                 if (selectedType !== '0' && selectedType !== '1') {
@@ -5262,6 +5331,10 @@
                     requestData.is_plan = selectedType;
                 }
 
+                if (selectedType === '0' && searchTerm === '') {
+                    requestData.latest_limit = 12;
+                }
+
                 if (selectedType === '1' && selectedLocation) {
                     requestData.located_in = selectedLocation;
                 }
@@ -5278,9 +5351,11 @@
                     success: function(response) {
                         const currencySymbol = response.currency_symbol || 'Rs.';
                         const currencyPosition = response.currency_position || 'left';
+                        const responseProducts = response && response.status && Array.isArray(response.data) ? response.data : [];
+                        refreshPackageLocationOptions(responseProducts);
 
                         if (response.status) {
-                            renderCatalogProducts(response.data, currencySymbol, currencyPosition);
+                            renderCatalogProducts(responseProducts, currencySymbol, currencyPosition);
                         } else {
                             renderCatalogProducts([], currencySymbol, currencyPosition);
                         }
@@ -5291,11 +5366,52 @@
                 });
             }
 
+            function formatLocationOptionLabel(location) {
+                const normalized = String(location || '').trim().toLowerCase();
+                if (!normalized) {
+                    return '';
+                }
+
+                return normalized.replace(/[_-]+/g, ' ').replace(/\b\w/g, function(char) {
+                    return char.toUpperCase();
+                });
+            }
+
+            function refreshPackageLocationOptions(products) {
+                const selectedType = String($productTypeFilter.val() || '0');
+                const entryType = String($orderEntryType.val() || 'material').trim();
+                if (selectedType !== '1' && entryType !== 'package') {
+                    return;
+                }
+
+                const currentValue = String($productLocationFilter.val() || '').trim().toLowerCase();
+                const existingLocations = ($productLocationFilter.find('option') || []).map(function() {
+                    return String($(this).val() || '').trim().toLowerCase();
+                }).get().filter(Boolean);
+                const responseLocations = (Array.isArray(products) ? products : []).map(function(product) {
+                    return String(product?.located_in || '').trim().toLowerCase();
+                }).filter(Boolean);
+                const uniqueLocations = Array.from(new Set(existingLocations.concat(responseLocations))).sort();
+
+                let optionsHtml = '<option value="">All Category</option>';
+                uniqueLocations.forEach(function(location) {
+                    const isSelected = location === currentValue ? ' selected' : '';
+                    optionsHtml += `<option value="${location}"${isSelected}>${formatLocationOptionLabel(location)}</option>`;
+                });
+
+                $productLocationFilter.html(optionsHtml);
+                if (currentValue && uniqueLocations.includes(currentValue)) {
+                    $productLocationFilter.val(currentValue);
+                }
+            }
+
             function renderCatalogProducts(products, currencySymbol, currencyPosition) {
                 var productsHtml = '';
                 const selectedType = String($productTypeFilter.val() || '0');
                 const selectedLocation = String($productLocationFilter.val() || '').trim().toLowerCase();
-                const emptyLabel = selectedType === '1' ? 'package' : (selectedType === '0' ? 'material' : 'product');
+                const emptyLabel = getCatalogEntityLabel();
+                const addItemUrl = emptyLabel === 'package' ? ADD_PACKAGE_URL : ADD_MATERIAL_URL;
+                const addItemText = emptyLabel === 'package' ? 'Add Packages' : 'Add Material';
                 const filteredProducts = products.filter(function(product) {
                     if (selectedType !== '1' || !selectedLocation) {
                         return true;
@@ -5306,7 +5422,7 @@
 
                 if (filteredProducts.length === 0) {
                     productsHtml =
-                        `<div class="col-12"><p>No ${emptyLabel}s found for the selected filter. <a href="{{ url('add-product') }}">Add Packeges</a></p></div>`;
+                        `<div class="col-12"><p>No ${emptyLabel}s found for the selected filter. <a href="${addItemUrl}">${addItemText}</a></p></div>`;
                 } else {
                     filteredProducts.forEach(function(product) {
                         let productImage =
@@ -5429,6 +5545,7 @@
                         text: 'Previously selected items from another type were removed automatically.'
                     });
                 }
+                updateCatalogSearchPlaceholder();
                 loadCatalogProducts();
                 applyEntryTypeModeUi();
             });
@@ -5444,6 +5561,7 @@
                 }, 250);
             });
 
+            updateCatalogSearchPlaceholder();
             loadCatalogProducts();
 
             // Initialize with empty state

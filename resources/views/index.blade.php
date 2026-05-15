@@ -1490,7 +1490,7 @@
                                     <table class="table package-table">
                                         <thead>
                                             <tr>
-                                                <th>Package Name</th>
+                                                <th>Package</th>
                                                 <th>Customer</th>
                                                 <th>Start Date</th>
                                                 <th>End Date</th>
@@ -1569,7 +1569,7 @@
                                     <table class="table package-table expired-package-table">
                                         <thead>
                                             <tr>
-                                                <th>Package Name</th>
+                                                <th>Package</th>
                                                 <th>Customer</th>
                                                 <th>Start Date</th>
                                                 <th>End Date</th>
@@ -1719,7 +1719,7 @@
                                         <tr>
                                             <th>Subscription No</th>
                                             <th class="details-column">Details</th>
-                                            <th>Package Name</th>
+                                            <th>Package</th>
                                             <th>Grand Total</th>
                                             <th>Date</th>
                                         </tr>
