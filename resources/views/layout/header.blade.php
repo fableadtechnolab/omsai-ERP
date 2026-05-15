@@ -1285,6 +1285,172 @@
             margin-left: 77px;
         }
     }
+
+    .eye-btn-hader {
+        background-color: #ff9f43 !important;
+        color: white !important;
+        border-radius: 25px !important;
+        border: none;
+    }
+
+    .package-expiry-modal .modal-content {
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 16px 48px rgba(15, 23, 42, 0.18);
+    }
+
+    .package-expiry-modal .modal-header {
+        border-bottom: 1px solid #eef2f7;
+        padding: 22px 24px 16px;
+    }
+
+    .package-expiry-modal .modal-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #243041;
+    }
+
+    .package-expiry-total {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 78px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #fff4e8;
+        color: #d66a11;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .package-expiry-close-btn {
+        width: 36px;
+        height: 36px;
+        border: 1px solid #d7deea;
+        border-radius: 50%;
+        background: #fff;
+        color: #5c6b7a;
+        font-size: 22px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .package-expiry-close-btn:hover {
+        background: #f4f7fb;
+        color: #243041;
+        border-color: #c7d2e3;
+    }
+
+    .package-expiry-close-btn:focus {
+        outline: none;
+        box-shadow: 0 0 0 0.2rem rgba(36, 48, 65, 0.18);
+    }
+
+    .package-expiry-modal .modal-body {
+        padding: 18px 24px 24px;
+    }
+
+    .package-expiry-modal .package-expiry-table {
+        table-layout: fixed;
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    .package-expiry-modal .package-expiry-table thead th {
+        white-space: nowrap;
+        background: #f8f9fc;
+        border-bottom: 1px solid #e3e6f0;
+        font-weight: 600;
+        color: #2e3f51;
+        font-size: 13px;
+        padding: 12px 15px;
+        vertical-align: middle;
+    }
+
+    .package-expiry-modal .package-expiry-table tbody td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #f1f3f7;
+        font-size: 14px;
+        vertical-align: middle;
+        color: #445467;
+    }
+
+    .package-expiry-modal .package-expiry-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .package-expiry-modal .package-expiry-table th:nth-child(1),
+    .package-expiry-modal .package-expiry-table td:nth-child(1) {
+        width: 6%;
+    }
+
+    .package-expiry-modal .package-expiry-table th:nth-child(2),
+    .package-expiry-modal .package-expiry-table td:nth-child(2) {
+        width: 34%;
+    }
+
+    .package-expiry-modal .package-expiry-table th:nth-child(3),
+    .package-expiry-modal .package-expiry-table td:nth-child(3) {
+        width: 20%;
+    }
+
+    .package-expiry-modal .package-expiry-table th:nth-child(4),
+    .package-expiry-modal .package-expiry-table td:nth-child(4) {
+        width: 20%;
+    }
+
+    .package-expiry-modal .package-expiry-table th:nth-child(5),
+    .package-expiry-modal .package-expiry-table td:nth-child(5) {
+        width: 20%;
+    }
+
+    .package-expiry-modal .package-expiry-table .package-expiry-customer-cell,
+    .package-expiry-modal .package-expiry-table .package-expiry-package-cell {
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+    }
+
+    .package-expiry-modal .package-customer-name {
+        display: block;
+        font-weight: 500;
+        color: #445467;
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .package-expiry-modal .package-customer-username {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: #7b8795;
+        line-height: 1.2;
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .package-expiry-modal .package-expiry-end-date {
+        color: #dc3545;
+        font-weight: 700;
+    }
+
+    .package-expiry-ok-btn {
+        min-width: 86px;
+        border: 0;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #ff9f43, #ff7b22);
+        color: #fff;
+        font-weight: 700;
+        box-shadow: 0 8px 18px rgba(255, 159, 67, 0.28);
+    }
 </style>
 
 
@@ -1351,15 +1517,13 @@
             </div>
 
             <!-- Notifications -->
-            @if (request()->routeIs('auth.dashboard') && ($expiringTomorrowPackagesCount ?? 0) > 0)
-                <li class="nav-item me-3 package-alert-trigger">
-                    <button type="button" class="nav-link package-alert-btn p-0" id="packageExpiryReminderBtn"
-                        title="View package expiry reminder">
-                        <i class="fa fa-eye"></i>
-                    </button>
-                    <!-- <span class="package-alert-badge">{{ $expiringTomorrowPackagesCount }}</span> -->
-                </li>
-            @endif
+            <li class="nav-item me-3 package-alert-trigger">
+                <button type="button" class="nav-link package-alert-btn eye-btn-hader" id="packageExpiryReminderBtn"
+                    title="View package expiry reminder">
+                    <i class="fa fa-eye"></i>
+                </button>
+                <!-- <span class="package-alert-badge"></span> -->
+            </li>
 
             <li class="nav-item dropdown me-3 notification-wrapper">
                 <a href="javascript:void(0);" class="nav-link position-relative" id="notificationToggle">
@@ -1504,10 +1668,154 @@
     </div>
 </div>
 
+<div class="modal fade package-expiry-modal" id="packageExpiryReminderModal" tabindex="-1"
+    aria-labelledby="packageExpiryReminderLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header align-items-start">
+                <div>
+                    <h5 class="modal-title" id="packageExpiryReminderLabel">Subscriptions Expired Soon</h5>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="package-expiry-total">Total: <span id="packageExpiryReminderCount">0</span></span>
+                    <button type="button" class="package-expiry-close-btn" data-bs-dismiss="modal"
+                        aria-label="Close">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table package-expiry-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Customer</th>
+                                <th>Phone</th>
+                                <th>Package</th>
+                                <th>End Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="packageExpiryReminderBody">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center mt-4">
+                    <button type="button" class="btn package-expiry-ok-btn px-4" data-bs-dismiss="modal">Ok</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('js')
     <script>
         const currentUserRole = "{{ auth()->user()->role }}";
         const currentUserId = "{{ auth()->user()->id }}";
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const triggerButton = document.getElementById('packageExpiryReminderBtn');
+            const modalElement = document.getElementById('packageExpiryReminderModal');
+            const tableBody = document.getElementById('packageExpiryReminderBody');
+            const totalCountElement = document.getElementById('packageExpiryReminderCount');
+
+            if (!triggerButton || !modalElement || !tableBody || !totalCountElement || typeof bootstrap ===
+                'undefined') {
+                return;
+            }
+
+            const reminderModal = new bootstrap.Modal(modalElement);
+            const endpoint = "{{ route('package.expiry.reminder') }}";
+
+            const escapeHtml = (value) => {
+                const text = String(value ?? '');
+                return text
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            };
+
+            const formatDate = (value) => {
+                if (!value) {
+                    return 'N/A';
+                }
+
+                const date = new Date(value + 'T00:00:00');
+                if (Number.isNaN(date.getTime())) {
+                    return value;
+                }
+
+                const day = String(date.getDate()).padStart(2, '0');
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const year = date.getFullYear();
+                return day + '/' + month + '/' + year;
+            };
+
+            const renderRows = (packages) => {
+                if (!Array.isArray(packages) || packages.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No expiring packages found</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = packages.map((item, index) => {
+                    const customerName = escapeHtml(item.customer_name || 'N/A');
+                    const customerUsername = item.customer_username ?
+                        '<span class="package-customer-username">' + escapeHtml(item.customer_username) + '</span>' :
+                        '';
+                    const phone = escapeHtml(item.customer_phone || 'N/A');
+                    const packageName = escapeHtml(item.package_name || 'N/A');
+                    const endDate = formatDate(item.end_date);
+
+                    return '<tr>' +
+                        '<td>' + (index + 1) + '</td>' +
+                        '<td class="package-expiry-customer-cell"><span class="package-customer-name">' + customerName +
+                        '</span>' + customerUsername + '</td>' +
+                        '<td>' + phone + '</td>' +
+                        '<td class="package-expiry-package-cell">' + packageName + '</td>' +
+                        '<td class="package-expiry-end-date">' + endDate + '</td>' +
+                        '</tr>';
+                }).join('');
+            };
+
+            const loadAndOpenReminder = async () => {
+                tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Loading...</td></tr>';
+                totalCountElement.textContent = '0';
+                reminderModal.show();
+
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute(
+                                'content') || ''
+                        },
+                        credentials: 'same-origin'
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch reminder data.');
+                    }
+
+                    const data = await response.json();
+                    totalCountElement.textContent = String(data.count ?? 0);
+                    renderRows(data.packages ?? []);
+                } catch (error) {
+                    tableBody.innerHTML =
+                        '<tr><td colspan="5" class="text-center text-danger">Unable to load reminder data.</td></tr>';
+                }
+            };
+
+            triggerButton.addEventListener('click', function(event) {
+                event.preventDefault();
+                loadAndOpenReminder();
+            });
+        });
     </script>
 
     <script>

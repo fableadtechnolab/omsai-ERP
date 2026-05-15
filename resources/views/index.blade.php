@@ -748,7 +748,7 @@
 
     .package-expiry-modal .modal-content {
         border: 0;
-        border-radius: 16px;
+        /* border-radius: 16px; */
         box-shadow: 0 16px 48px rgba(15, 23, 42, 0.18);
     }
 
@@ -786,13 +786,99 @@
         font-weight: 700;
     }
 
+    .package-expiry-close-btn {
+        width: 36px;
+        height: 36px;
+        border: 1px solid #d7deea;
+        border-radius: 50%;
+        background: #fff;
+        color: #5c6b7a;
+        font-size: 22px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .package-expiry-close-btn:hover {
+        background: #f4f7fb;
+        color: #243041;
+        border-color: #c7d2e3;
+    }
+
+    .package-expiry-close-btn:focus {
+        outline: none;
+        box-shadow: 0 0 0 0.2rem rgba(36, 48, 65, 0.18);
+    }
+
     .package-expiry-table thead th {
         white-space: nowrap;
+    }
+
+    .package-expiry-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .package-expiry-table th:nth-child(1),
+    .package-expiry-table td:nth-child(1) {
+        width: 6%;
+    }
+
+    .package-expiry-table th:nth-child(2),
+    .package-expiry-table td:nth-child(2) {
+        width: 34%;
+    }
+
+    .package-expiry-table th:nth-child(3),
+    .package-expiry-table td:nth-child(3) {
+        width: 20%;
+    }
+
+    .package-expiry-table th:nth-child(4),
+    .package-expiry-table td:nth-child(4) {
+        width: 20%;
+    }
+
+    .package-expiry-table th:nth-child(5),
+    .package-expiry-table td:nth-child(5) {
+        width: 20%;
     }
 
     .package-expiry-end-date {
         color: #dc3545;
         font-weight: 700;
+    }
+
+    .package-expiry-customer-cell,
+    .package-expiry-package-cell {
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+    }
+
+    .package-customer-name {
+        display: block;
+        font-weight: 500;
+        color: #445467;
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .package-customer-username {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: #7b8795;
+        line-height: 1.2;
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .package-expiry-ok-btn {
@@ -1112,7 +1198,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h5>
-                                <h6>Total Package Bill Amount</h6>
+                                <h6>Total Subscriptions Amount</h6>
                             </div>
                         </div>
                     </a>
@@ -1191,7 +1277,7 @@
                                         {{ $currencySymbol }}
                                     @endif
                                 </h4>
-                                <h5>Total Package Bill Amount</h5>
+                                <h5>Total Subscriptions Amount</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="user-check"></i>
@@ -1214,7 +1300,7 @@
                         <div class="dash-count das3">
                             <div class="dash-counts">
                                 <h4>{{ number_format($salesInvoiceCount, 0) }}</h4>
-                                <h5>Subscription` Bill Invoice</h5>
+                                <h5>Subscriptions Invoice</h5>
                             </div>
                             <div class="dash-imgs">
                                 <i data-feather="file"></i>
@@ -1357,7 +1443,7 @@
                     <div class="col-lg-6">
                         <div class="package-table-card">
                             <div class="package-table-header">
-                                <h4 class="package-table-title">Active Packages</h4>
+                                <h4 class="package-table-title">Active Subscriptions</h4>
                                 <a href="{{ url('/sales') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="package-table-body">
@@ -1377,7 +1463,12 @@
                                             @forelse ($activePackages ?? [] as $package)
                                                 <tr>
                                                     <td class="package-name-cell">{{ $package->package_name ?? 'N/A' }}</td>
-                                                    <td class="customer-name-cell">{{ $package->customer_name ?? 'N/A' }}</td>
+                                                    <td class="customer-name-cell">
+                                                        <span class="package-customer-name">{{ $package->customer_name ?? 'N/A' }}</span>
+                                                        @if (!empty($package->customer_username))
+                                                            <span class="package-customer-username">{{ $package->customer_username }}</span>
+                                                        @endif
+                                                    </td>
                                                     <td>{{ \Carbon\Carbon::parse($package->start_date)->format('d M Y') }}</td>
                                                     <td>{{ \Carbon\Carbon::parse($package->end_date)->format('d M Y') }}</td>
                                                     <td>
@@ -1431,7 +1522,7 @@
                     <div class="col-lg-6">
                         <div class="package-table-card">
                             <div class="package-table-header">
-                                <h4 class="package-table-title">Expired Packages</h4>
+                                <h4 class="package-table-title">Expired Subscriptions</h4>
                                 <a href="{{ url('/sales') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="package-table-body">
@@ -1451,7 +1542,12 @@
                                             @forelse ($expiredPackages ?? [] as $package)
                                                 <tr>
                                                     <td class="package-name-cell">{{ $package->package_name ?? 'N/A' }}</td>
-                                                    <td class="customer-name-cell">{{ $package->customer_name ?? 'N/A' }}</td>
+                                                    <td class="customer-name-cell">
+                                                        <span class="package-customer-name">{{ $package->customer_name ?? 'N/A' }}</span>
+                                                        @if (!empty($package->customer_username))
+                                                            <span class="package-customer-username">{{ $package->customer_username }}</span>
+                                                        @endif
+                                                    </td>
                                                     <td>{{ \Carbon\Carbon::parse($package->start_date)->format('d M Y') }}</td>
                                                     <td>{{ \Carbon\Carbon::parse($package->end_date)->format('d M Y') }}</td>
                                                     <td>
@@ -1502,62 +1598,6 @@
                 @endif
             </div>
         </div>
-
-        @if (($expiringTomorrowPackagesCount ?? 0) > 0)
-            <div class="modal fade package-expiry-modal" id="packageExpiryReminderModal" tabindex="-1"
-                aria-labelledby="packageExpiryReminderLabel" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-xl">
-                    <div class="modal-content">
-                        <div class="modal-header align-items-start">
-                            <div>
-                                <h5 class="modal-title" id="packageExpiryReminderLabel">Packages Expiring Tomorrow</h5>
-                                <div class="package-expiry-helper">
-                                    These customers have packages ending on
-                                    {{ \Carbon\Carbon::tomorrow()->format('d/m/Y') }}.
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="package-expiry-total">Total: {{ $expiringTomorrowPackagesCount }}</span>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                    aria-label="Close"></button>
-                            </div>
-                        </div>
-                        <div class="modal-body">
-                            <div class="table-responsive">
-                                <table class="table package-table package-expiry-table">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>Customer</th>
-                                            <th>Phone</th>
-                                            <th>Package</th>
-                                            <th>End Date</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($expiringTomorrowPackages as $package)
-                                            <tr>
-                                                <td>{{ $loop->iteration }}</td>
-                                                <td>{{ $package->customer_name ?? 'N/A' }}</td>
-                                                <td>{{ $package->customer_phone ?? 'N/A' }}</td>
-                                                <td>{{ $package->package_name ?? 'N/A' }}</td>
-                                                <td class="package-expiry-end-date">
-                                                    {{ \Carbon\Carbon::parse($package->end_date)->format('d/m/Y') }}
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="text-center mt-4">
-                                <button type="button" class="btn package-expiry-ok-btn px-4"
-                                    data-bs-dismiss="modal">Ok</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
 
         @php
             use Carbon\Carbon;
@@ -1610,18 +1650,18 @@
                     <div class="card mb-0">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h4 class="card-title mb-0">Latest Subscription Bills</h4>
+                                <h4 class="card-title mb-0">Latest Subscriptions</h4>
                                 <a href="{{ route('sales.list') }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="table-responsive dataview">
                                 <table class="table">
                                     <thead>
                                         <tr>
-                                            <th>Package Bill ID</th>
+                                            <th>Subscription No</th>
                                             <th class="details-column">Details</th>
-                                            <th>Material Name</th>
+                                            <th>Package Name</th>
                                             <th>Grand Total</th>
-                                            <th>Package Bill Date</th>
+                                            <th>Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1677,7 +1717,7 @@
                                                 </td>
 
                                                 <td class="d-none d-md-table-cell">
-                                                    {{ Carbon::parse($item->order_date)->format('d F Y h') }}
+                                                    {{ Carbon::parse($item->order_date)->format('d F Y') }}
                                                 </td>
                                             </tr>
                                             <tr class="material-mobile-details-row">
@@ -1709,7 +1749,7 @@
                                                         <div class="mobile-details-row">
                                                             <span class="mobile-details-label">Package Bill Date:</span>
                                                             <span class="mobile-details-value">
-                                                                {{ Carbon::parse($item->order_date)->format('d F Y ') }}
+                                                                {{ Carbon::parse($item->order_date)->format('d F Y') }}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -1746,7 +1786,7 @@
                                             <th class="details-column">Details</th>
                                             <th>Material Name</th>
                                             <th>Grand Total</th>
-                                            <th>Material In Date</th>
+                                            <th>Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1802,7 +1842,7 @@
                                                 </td>
 
                                                 <td class="d-none d-md-table-cell">
-                                                    {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y h') }}
+                                                    {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y') }}
                                                 </td>
                                             </tr>
                                             <tr class="material-mobile-details-row">
@@ -1877,75 +1917,75 @@
         });
     </script>
     <script>
-        const currentYear = {{ $currentYear }};
-        const previousYear = {{ $previousYear }};
-        const salesThisMonth = @json($salesChartThisMonth);
-        const purchaseThisMonth = @json($purchaseChartThisMonth);
+        // const currentYear = {{ $currentYear }};
+        // const previousYear = {{ $previousYear }};
+        // const salesThisMonth = @json($salesChartThisMonth);
+        // const purchaseThisMonth = @json($purchaseChartThisMonth);
 
-        const salesChartData = {
-            [currentYear]: @json($salesChartthisyear),
-            [previousYear]: @json($salesChartpreviousyear),
-            'thisMonth': salesThisMonth
-        };
+        // const salesChartData = {
+        //     [currentYear]: @json($salesChartthisyear),
+        //     [previousYear]: @json($salesChartpreviousyear),
+        //     'thisMonth': salesThisMonth
+        // };
 
-        const purchaseChartData = {
-            [currentYear]: @json($purchaseChartthisyear),
-            [previousYear]: @json($purchaseChartpreviousyear),
-            'thisMonth': purchaseThisMonth
-        };
+        // const purchaseChartData = {
+        //     [currentYear]: @json($purchaseChartthisyear),
+        //     [previousYear]: @json($purchaseChartpreviousyear),
+        //     'thisMonth': purchaseThisMonth
+        // };
 
-        // ✅ Updated chart options
-        const options = {
-            grid: {
-                borderWidth: 1,
-                borderColor: 'rgba(67, 87, 133, .09)',
-                hoverable: true
-            },
-            xaxis: {
-                ticks: [], // dynamically set below
-                tickColor: 'rgba(67, 87, 133, .09)',
-                font: {
-                    color: '#8e9cad',
-                    size: 9
-                },
-                autoscaleMargin: 0.02
-            },
-            yaxis: {
-                tickColor: 'rgba(67, 87, 133, .09)',
-                font: {
-                    color: '#8e9cad',
-                    size: 10
-                },
-                tickFormatter: function(val, axis) {
-                    return val.toLocaleString();
-                }
-            },
-            legend: {
-                show: true,
-                position: "nw"
-            },
-            tooltip: true,
-            tooltipOpts: {
-                content: function(label, xval, yval, flotItem) {
-                    return label + ": " + yval.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2
-                    });
-                },
-                shifts: {
-                    x: 10,
-                    y: 20
-                },
-                defaultTheme: false
-            }
-        };
+        // // ✅ Updated chart options
+        // const options = {
+        //     grid: {
+        //         borderWidth: 1,
+        //         borderColor: 'rgba(67, 87, 133, .09)',
+        //         hoverable: true
+        //     },
+        //     xaxis: {
+        //         ticks: [], // dynamically set below
+        //         tickColor: 'rgba(67, 87, 133, .09)',
+        //         font: {
+        //             color: '#8e9cad',
+        //             size: 9
+        //         },
+        //         autoscaleMargin: 0.02
+        //     },
+        //     yaxis: {
+        //         tickColor: 'rgba(67, 87, 133, .09)',
+        //         font: {
+        //             color: '#8e9cad',
+        //             size: 10
+        //         },
+        //         tickFormatter: function(val, axis) {
+        //             return val.toLocaleString();
+        //         }
+        //     },
+        //     legend: {
+        //         show: true,
+        //         position: "nw"
+        //     },
+        //     tooltip: true,
+        //     tooltipOpts: {
+        //         content: function(label, xval, yval, flotItem) {
+        //             return label + ": " + yval.toLocaleString(undefined, {
+        //                 minimumFractionDigits: 2,
+        //                 maximumFractionDigits: 2
+        //             });
+        //         },
+        //         shifts: {
+        //             x: 10,
+        //             y: 20
+        //         },
+        //         defaultTheme: false
+        //     }
+        // };
 
-        // ✅ Fixed: Tick generator for day labels 1–31
-        function getDayTicks(length) {
-            return Array.from({
-                length
-            }, (_, i) => [i, (i + 1).toString()]);
-        }
+        // // ✅ Fixed: Tick generator for day labels 1–31
+        // function getDayTicks(length) {
+        //     return Array.from({
+        //         length
+        //     }, (_, i) => [i, (i + 1).toString()]);
+        // }
 
         // Optional: Only show every 2nd or 5th tick (use if labels are still crowded)
         // function getDayTicks(length) {
@@ -1953,37 +1993,37 @@
         //         .filter(([, label]) => parseInt(label) % 2 === 1); // odd days only
         // }
 
-        function renderChart(containerId, label, data, barColor, isMonthly = true) {
-            const series = data.map((val, idx) => [idx, val]);
+        // function renderChart(containerId, label, data, barColor, isMonthly = true) {
+        //     const series = data.map((val, idx) => [idx, val]);
 
-            options.xaxis.ticks = isMonthly ? [
-                    [0, 'Jan'],
-                    [1, 'Feb'],
-                    [2, 'Mar'],
-                    [3, 'Apr'],
-                    [4, 'May'],
-                    [5, 'Jun'],
-                    [6, 'Jul'],
-                    [7, 'Aug'],
-                    [8, 'Sep'],
-                    [9, 'Oct'],
-                    [10, 'Nov'],
-                    [11, 'Dec']
-                ] :
-                getDayTicks(data.length); // ✅ this ensures 1–31 labels
+        //     options.xaxis.ticks = isMonthly ? [
+        //             [0, 'Jan'],
+        //             [1, 'Feb'],
+        //             [2, 'Mar'],
+        //             [3, 'Apr'],
+        //             [4, 'May'],
+        //             [5, 'Jun'],
+        //             [6, 'Jul'],
+        //             [7, 'Aug'],
+        //             [8, 'Sep'],
+        //             [9, 'Oct'],
+        //             [10, 'Nov'],
+        //             [11, 'Dec']
+        //         ] :
+        //         getDayTicks(data.length); // ✅ this ensures 1–31 labels
 
-            $.plot(containerId, [{
-                label,
-                data: series,
-                bars: {
-                    show: true,
-                    barWidth: 0.3, // ✅ adjusted for tight spacing
-                    align: "center",
-                    fillColor: barColor
-                },
-                color: barColor
-            }], options);
-        }
+        //     $.plot(containerId, [{
+        //         label,
+        //         data: series,
+        //         bars: {
+        //             show: true,
+        //             barWidth: 0.3, // ✅ adjusted for tight spacing
+        //             align: "center",
+        //             fillColor: barColor
+        //         },
+        //         color: barColor
+        //     }], options);
+        // }
 
         // $(document).ready(function () {
         //     renderChart('#saleschart', 'Sales', salesChartData[currentYear], '#44c4fa');
@@ -2008,38 +2048,38 @@
         //     });
         // });
 
-        $(document).ready(function() {
-            $('.chart-select2').select2({
-                minimumResultsForSearch: -1,
-                width: '100%'
-            });
-            @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
-                renderChart('#saleschart', 'Package Bill', salesChartData[currentYear], '#44c4fa');
-                $('#salesYearSelect').on('change', function() {
-                    const year = $(this).val();
-                    if (year === 'month') {
-                        renderChart('#saleschart', 'Package Bill (This Month)', salesChartData['thisMonth'],
-                            '#44c4fa', false);
-                    } else {
-                        renderChart('#saleschart', 'Package Bill', salesChartData[year], '#44c4fa');
-                    }
-                });
-            @endif
+        // $(document).ready(function() {
+        //     $('.chart-select2').select2({
+        //         minimumResultsForSearch: -1,
+        //         width: '100%'
+        //     });
+        //     @if (in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin']) && $role !== 'staff')
+        //         renderChart('#saleschart', 'Package Bill', salesChartData[currentYear], '#44c4fa');
+        //         $('#salesYearSelect').on('change', function() {
+        //             const year = $(this).val();
+        //             if (year === 'month') {
+        //                 renderChart('#saleschart', 'Package Bill (This Month)', salesChartData['thisMonth'],
+        //                     '#44c4fa', false);
+        //             } else {
+        //                 renderChart('#saleschart', 'Package Bill', salesChartData[year], '#44c4fa');
+        //             }
+        //         });
+        //     @endif
 
-            @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
-                renderChart('#purchasechart', 'Material In', purchaseChartData[currentYear], '#fa6c7c');
-                $('#purchaseYearSelect').on('change', function() {
-                    const year = $(this).val();
-                    if (year === 'month') {
-                        renderChart('#purchasechart', 'Material In (This Month)', purchaseChartData[
-                            'thisMonth'], '#fa6c7c', false);
-                    } else {
-                        renderChart('#purchasechart', 'Material In', purchaseChartData[year], '#fa6c7c');
-                    }
-                });
-            @endif
+        //     @if (in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin']) && $role !== 'staff')
+        //         renderChart('#purchasechart', 'Material In', purchaseChartData[currentYear], '#fa6c7c');
+        //         $('#purchaseYearSelect').on('change', function() {
+        //             const year = $(this).val();
+        //             if (year === 'month') {
+        //                 renderChart('#purchasechart', 'Material In (This Month)', purchaseChartData[
+        //                     'thisMonth'], '#fa6c7c', false);
+        //             } else {
+        //                 renderChart('#purchasechart', 'Material In', purchaseChartData[year], '#fa6c7c');
+        //             }
+        //         });
+        //     @endif
 
-        });
+        // });
     </script>
     <script>
         $(document).ready(function() {
@@ -2072,29 +2112,6 @@
                     // console.error(xhr.responseText);
                 }
             });
-        });
-    </script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const modalElement = document.getElementById('packageExpiryReminderModal');
-            if (!modalElement || typeof bootstrap === 'undefined') {
-                return;
-            }
-
-            const reminderModal = new bootstrap.Modal(modalElement);
-            const triggerButton = document.getElementById('packageExpiryReminderBtn');
-            const sessionKey = 'package-expiry-reminder-{{ auth()->id() }}-{{ now()->format('Y-m-d') }}';
-
-            if (triggerButton) {
-                triggerButton.addEventListener('click', function() {
-                    reminderModal.show();
-                });
-            }
-
-            if (!sessionStorage.getItem(sessionKey)) {
-                reminderModal.show();
-                sessionStorage.setItem(sessionKey, 'shown');
-            }
         });
     </script>
 @endpush

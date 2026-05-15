@@ -44,16 +44,7 @@ class AuthController extends Controller
         $user = auth()->user();
 
         
-        $selectedSubAdminId = session('selectedSubAdminId');
-
-        // ✅ Decide BranchID based on role/session
-        if (! empty($selectedSubAdminId)) {
-            $BranchID = $selectedSubAdminId;
-        } elseif ($user->role === 'staff' && $user->branch_id) {
-            $BranchID = $user->branch_id;
-        } else {
-            $BranchID = $user->id;
-        }
+        $BranchID = $this->resolveBranchIdForUser($user);
 
         $currentYear  = Carbon::now()->year;
         $previousYear = $currentYear - 1;
@@ -269,7 +260,8 @@ class AuthController extends Controller
             'oi.start_date',
             'oi.end_date',
             'p.name as package_name',
-            'u.name as customer_name'
+            'u.name as customer_name',
+            'u.username as customer_username'
         )
             ->orderBy('oi.end_date', 'asc')
             ->limit(10)
@@ -302,47 +294,16 @@ class AuthController extends Controller
             'oi.start_date',
             'oi.end_date',
             'p.name as package_name',
-            'u.name as customer_name'
+            'u.name as customer_name',
+            'u.username as customer_username'
         )
             ->orderBy('oi.end_date', 'desc')
             ->limit(10)
             ->get();
 
-        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
-
-        // Packages expiring tomorrow: show reminder one day before the end date
-        $expiringTomorrowQuery = DB::table('order_items as oi')
-            ->join('products as p', 'oi.product_id', '=', 'p.id')
-            ->join('users as u', 'oi.user_id', '=', 'u.id')
-            ->join('orders as o', 'oi.order_id', '=', 'o.id')
-            ->where('oi.isDeleted', '!=', 1)
-            ->where('p.is_plan', 1)
-            ->where('o.isDeleted', '!=', 1)
-            ->where(function ($query) {
-                $query->whereNull('o.quotation_status')
-                    ->orWhere('o.quotation_status', '!=', 'quotation');
-            })
-            ->where('oi.branch_id', $BranchID)
-            ->where('oi.start_date', '<=', $today)
-            ->whereDate('oi.end_date', '=', $tomorrow);
-
-        if ($user->role === 'staff') {
-            $expiringTomorrowQuery->where('o.staff_id', $user->id);
-        }
-
-        $expiringTomorrowPackagesCount = (clone $expiringTomorrowQuery)->count();
-
-        $expiringTomorrowPackages = $expiringTomorrowQuery->select(
-            'oi.id',
-            'oi.start_date',
-            'oi.end_date',
-            'p.name as package_name',
-            'u.name as customer_name',
-            'u.phone as customer_phone'
-        )
-            ->orderBy('u.name', 'asc')
-            ->limit(20)
-            ->get();
+        $expiringSoonData = $this->getExpiringSoonPackagesData($BranchID, $user);
+        $expiringTomorrowPackagesCount = $expiringSoonData['count'];
+        $expiringTomorrowPackages = $expiringSoonData['packages'];
 
         // ✅ Branch-specific settings
         $settings         = DB::table('settings')->where('branch_id', $BranchID)->first();
@@ -377,6 +338,86 @@ class AuthController extends Controller
             'expiringTomorrowPackages',
             'expiringTomorrowPackagesCount',
         ));
+    }
+
+    public function getExpiringSoonPackages(Request $request)
+    {
+        $user = auth()->user();
+        $BranchID = $this->resolveBranchIdForUser($user);
+        $expiringSoonData = $this->getExpiringSoonPackagesData($BranchID, $user);
+
+        return response()->json([
+            'status' => true,
+            'count' => $expiringSoonData['count'],
+            'packages' => $expiringSoonData['packages'],
+        ]);
+    }
+
+    private function resolveBranchIdForUser($user)
+    {
+        $selectedSubAdminId = session('selectedSubAdminId');
+
+        if (! empty($selectedSubAdminId)) {
+            return $selectedSubAdminId;
+        }
+
+        if ($user->role === 'staff' && $user->branch_id) {
+            return $user->branch_id;
+        }
+
+        return $user->id;
+    }
+
+    private function getExpiringSoonPackagesData($BranchID, $user)
+    {
+        $query = $this->buildExpiringSoonPackagesQuery($BranchID, $user);
+
+        $count = (clone $query)->count();
+        $packages = $query->select(
+            'oi.id',
+            'oi.start_date',
+            'oi.end_date',
+            'p.name as package_name',
+            'u.name as customer_name',
+            'u.username as customer_username',
+            'u.phone as customer_phone'
+        )
+            ->orderBy('u.name', 'asc')
+            ->limit(20)
+            ->get();
+
+        return [
+            'count' => $count,
+            'packages' => $packages,
+        ];
+    }
+
+    private function buildExpiringSoonPackagesQuery($BranchID, $user)
+    {
+        $today = Carbon::today()->format('Y-m-d');
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        $query = DB::table('order_items as oi')
+            ->join('products as p', 'oi.product_id', '=', 'p.id')
+            ->join('users as u', 'oi.user_id', '=', 'u.id')
+            ->join('orders as o', 'oi.order_id', '=', 'o.id')
+            ->where('oi.isDeleted', '!=', 1)
+            ->where('p.is_plan', 1)
+            ->where('o.isDeleted', '!=', 1)
+            ->where(function ($innerQuery) {
+                $innerQuery->whereNull('o.quotation_status')
+                    ->orWhere('o.quotation_status', '!=', 'quotation');
+            })
+            ->where('oi.branch_id', $BranchID)
+            ->where('oi.start_date', '<=', $today)
+            ->whereDate('oi.end_date', '>=', $today)
+            ->whereDate('oi.end_date', '<=', $tomorrow);
+
+        if ($user->role === 'staff') {
+            $query->where('o.staff_id', $user->id);
+        }
+
+        return $query;
     }
 
     private function getSalesDataByMonth($month, $BranchID)
@@ -599,3 +640,5 @@ class AuthController extends Controller
     }
 
 }
+
+

@@ -236,12 +236,17 @@
             }
         }
 
+        /* Username column word wrap - all screen sizes */
+        table.datanew tbody td:nth-child(2) {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            white-space: normal;
+            max-width: 150px;
+        }
+
         @media (min-width: 769px) and (max-width: 991.98px) {
             table.datanew tbody td:nth-child(2) {
-                max-width: 190px;
-                word-break: break-word;
-                overflow-wrap: anywhere;
-                white-space: normal;
+                max-width: 120px;
             }
         }
 
