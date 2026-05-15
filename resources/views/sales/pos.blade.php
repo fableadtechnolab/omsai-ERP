@@ -15,12 +15,14 @@
     <style>
         .setvaluecash ul li a {
             border: 1px solid #e9ecef;
-            color: #000;
+            /* color: #000; */
             font-size: 12px;
             font-weight: 600;
-            min-height: 59px;
-            border-radius: 5px;
-            padding: 8px 7px;
+            /* min-height: 59px; */
+            /* border-radius: 5px; */
+            /* padding: 8px 7px; */
+                padding: 10px 48px !important;
+
         }
 
         .disabled-product {
@@ -147,7 +149,12 @@
             position: fixed;
             bottom: 0;
             background-color: white;
-            width: 35%;
+            width: 38%;
+        }
+
+        .card-order .card-body {
+            --pos-payment-panel-height: 0px;
+            padding-bottom: calc(var(--pos-payment-panel-height) + 20px);
         }
 
         .body_space {
@@ -229,6 +236,68 @@
 
         .payment_panel {
             z-index: 999;
+        }
+
+        .payment_panel {
+            /* border: 1px solid #e5e7eb;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0; */
+            /* box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.1); */
+            max-height: calc(100vh - 90px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #paymentSection {
+            padding: 12px 12px 8px;
+            overflow-y: auto;
+        }
+
+        #paymentSection>ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+        }
+
+        #paymentSection>ul>li {
+            list-style: none;
+            margin: 0;
+        }
+
+        #paymentSection .paymentmethod {
+            min-height: 58px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            text-align: center;
+            transition: all 0.2s ease;
+            width: 100%;
+            white-space: nowrap;
+        }
+
+        #paymentSection .paymentmethod i {
+            margin: 0 !important;
+            font-size: 15px !important;
+            line-height: 1;
+        }
+
+        #paymentSection .paymentmethod:hover {
+            border-color: #ff9f43;
+            color: #ff9f43;
+            background: #fff7ed;
+        }
+
+        .payment_panel .btn-totallabel {
+            position: sticky;
+            bottom: 0;
+            z-index: 3;
+            margin-top: auto;
         }
 
         .price {
@@ -420,7 +489,11 @@
             }
 
             .card-order .card-body {
-                padding-bottom: 170px;
+                padding-bottom: calc(var(--pos-payment-panel-height) + 20px);
+            }
+
+            #paymentSection>ul {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
             }
         }
 
@@ -430,7 +503,7 @@
                 right: 16px;
                 left: auto;
                 bottom: 220px;
-                width: min(360px, calc(50vw - 32px));
+                width: min(560px, calc(100vw - 32px));
                 margin-left: 0;
                 border-radius: 14px;
                 background-color: white;
@@ -445,9 +518,9 @@
             }
 
             .payment_panel .setvaluecash ul {
-                /* display: grid; */
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 13px;
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 10px;
                 margin: 0;
                 padding: 0;
             }
@@ -459,7 +532,7 @@
             }
 
             .payment_panel .setvaluecash ul li a {
-                min-height: 44px;
+                min-height: 54px;
                 height: 100%;
                 display: flex;
                 align-items: center;
@@ -467,6 +540,7 @@
                 gap: 6px;
                 padding: 8px;
                 text-align: center;
+                white-space: nowrap;
             }
 
             .payment_panel .btn-totallabel {
@@ -474,7 +548,7 @@
             }
 
             .card-order .card-body {
-                padding-bottom: 190px;
+                padding-bottom: calc(var(--pos-payment-panel-height) + 20px);
             }
         }
 
@@ -490,6 +564,14 @@
                 border-radius: 14px 14px 0 0;
                 /* box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); */
                 overflow: hidden;
+            }
+
+            #paymentSection>ul {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            #paymentSection .paymentmethod {
+                min-height: 52px;
             }
             .gst-info {
                 margin: 4px 0 !important;
@@ -718,7 +800,7 @@
             /* Give space below so content not hide */
             .card-order .card-body {
                 margin-top: 10px;
-                padding: 12px 12px 0px;
+                padding: 12px 12px calc(var(--pos-payment-panel-height) + 20px);
             }
 
             /* Make radio inline properly */
@@ -3171,6 +3253,10 @@
                     window.resetPosPaymentUi();
                 }
             }
+
+            if (typeof requestPosPaymentPanelLayoutSync === "function") {
+                requestPosPaymentPanelLayoutSync();
+            }
         }
 
         function resetPosAddBankForm() {
@@ -3389,6 +3475,26 @@
             });
         }
 
+        function syncPosPaymentPanelLayout() {
+            const panel = document.getElementById('posPaymentPanel');
+            const paymentSection = document.getElementById('paymentSection');
+            const cardBody = document.querySelector('.card-order .card-body');
+
+            if (!panel || !paymentSection || !cardBody) {
+                return;
+            }
+
+            const panelVisible = window.getComputedStyle(panel).display !== 'none' && $(paymentSection).is(':visible');
+            const panelHeight = panelVisible ? Math.ceil(panel.getBoundingClientRect().height) : 0;
+            cardBody.style.setProperty('--pos-payment-panel-height', `${panelHeight}px`);
+        }
+
+        function requestPosPaymentPanelLayoutSync() {
+            window.requestAnimationFrame(function() {
+                window.setTimeout(syncPosPaymentPanelLayout, 230);
+            });
+        }
+
         document.querySelectorAll('.paymentmethod').forEach(el => {
             el.addEventListener('click', function() {
                 document.querySelectorAll('input[name="payment_method"]').forEach(radio => radio.checked =
@@ -3431,6 +3537,7 @@
                     $("#posPaidAmount, #posPendingAmount, #posCashOnlineCashAmount, #posCashOnlineOnlineAmount")
                         .val("");
                     $("#posPaidType").val("");
+                    requestPosPaymentPanelLayoutSync();
                     return;
                 }
 
@@ -3445,6 +3552,7 @@
                         $("#posPendingDate").val($("#order_date").val() || "");
                     }
 
+                    requestPosPaymentPanelLayoutSync();
                     return;
                 }
 
@@ -3536,6 +3644,7 @@
 
                 const pendingAmount = Math.max(total - paidAmount, 0);
                 $("#posPendingAmount").val(pendingAmount.toFixed(2));
+                requestPosPaymentPanelLayoutSync();
             }
 
             function getPosPaymentMeta() {
@@ -3609,6 +3718,18 @@
             });
 
             refreshPosPaymentUi(true);
+            syncPosPaymentPanelLayout();
+            $(window).on('load resize orientationchange', requestPosPaymentPanelLayoutSync);
+
+            if (typeof ResizeObserver !== 'undefined') {
+                const paymentPanel = document.getElementById('posPaymentPanel');
+                if (paymentPanel) {
+                    const paymentPanelObserver = new ResizeObserver(function() {
+                        syncPosPaymentPanelLayout();
+                    });
+                    paymentPanelObserver.observe(paymentPanel);
+                }
+            }
         });
 
         $(document).ready(function() {
@@ -3657,6 +3778,7 @@
                         $("#posPendingDateBox, #posPaidTypeBox, #posPaidAmountFields, #cashOnlineBox, #bankSelectionBox")
                             .hide();
                     }
+                    requestPosPaymentPanelLayoutSync();
 
                     } else {
 
@@ -3664,6 +3786,7 @@
                         $("#quotation_status").val("sales");
 
                         $("#paymentSection").slideDown();
+                        requestPosPaymentPanelLayoutSync();
                     }
                 });
 

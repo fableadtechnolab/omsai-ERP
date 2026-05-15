@@ -120,6 +120,7 @@ class InventoryController extends Controller
                     ->limit(1)
             ])
             ->where('isDeleted', 0)
+            ->where('is_plan', 0)
             ->orderBy('id', 'desc');
 
         // Category filter
@@ -211,6 +212,7 @@ class InventoryController extends Controller
                     ->limit(1)
             ])
             ->where('isDeleted', 0)
+            ->where('is_plan', 0)
             ->orderBy('id', 'desc');
 
         // ✅ Category filter
