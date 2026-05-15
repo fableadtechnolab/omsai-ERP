@@ -58,7 +58,7 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-3 col-sm-6 col-6">
+                        <div class="col-lg-3 col-sm-6 col-6 d-none">
                             <div class="form-group">
                                 <label>Start Date</label>
                                 <input type="text" class="form-control" name="start_date" id="start_date" placeholder="dd/mm/yyyy" autocomplete="off">
@@ -66,7 +66,7 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-3 col-sm-6 col-6">
+                        <div class="col-lg-3 col-sm-6 col-6 d-none">
                             <div class="form-group">
                                 <label>End Date</label>
                                 <input type="text" class="form-control" name="end_date" id="end_date" placeholder="dd/mm/yyyy" autocomplete="off">
@@ -424,16 +424,8 @@
 
                 const startDateForApi = formatDateForApi($startDateInput.val());
                 const endDateForApi = formatDateForApi($endDateInput.val());
-                if (startDateForApi) {
-                    formData.set('start_date', startDateForApi);
-                } else {
-                    formData.delete('start_date');
-                }
-                if (endDateForApi) {
-                    formData.set('end_date', endDateForApi);
-                } else {
-                    formData.delete('end_date');
-                }
+                formData.set('start_date', startDateForApi || null);
+                formData.set('end_date', endDateForApi || null);
 
                 $('.error_name, .error_plan_duration_days, .error_price, .error_located_in, .error_start_date, .error_end_date, .error_gst_option, .error_product_gst, .error_images').text('');
 

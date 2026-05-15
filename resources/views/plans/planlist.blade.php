@@ -235,8 +235,7 @@
                                 <th>Package</th>
                                 <th class="details-column">Details</th>
                                 <th>Duration</th>
-                                <th>Start Date</th>
-                                <th>End Date</th>
+                                <th>Category</th>
                                 <th>Price</th>
                                 <th>Status</th>
                                 <th>Action</th>
@@ -444,8 +443,7 @@
                             const rows = [];
                             response.data.forEach(plan => {
                                 const duration = plan.plan_duration_days ? (plan.plan_duration_days + ' days') : '-';
-                                const startDate = formatPlanDate(plan.start_date);
-                                const endDate = formatPlanDate(plan.end_date);
+                                const location = plan.located_in || '-';
                                 const price = Number(plan.price || 0).toFixed(2);
                                 const statusLabel = getStatusLabel(plan.status);
                                 const planImage = resolvePlanImage(plan);
@@ -464,8 +462,7 @@
                                         <div class="collapse mt-2 d-lg-none" id="details-${plan.id}">
                                             <div class="card card-body p-2 bg-light border">
                                                 <p class="mb-1"><strong>Duration:</strong> ${duration}</p>
-                                                <p class="mb-1"><strong>Start Date:</strong> ${startDate}</p>
-                                                <p class="mb-1"><strong>End Date:</strong> ${endDate}</p>
+                                                <p class="mb-1"><strong>Location:</strong> ${location}</p>
                                                 <p class="mb-1"><strong>Price:</strong> ${price}</p>
                                                 <p class="mb-1"><strong>Status:</strong> ${plan.status ?? 'active'}</p>
                                                 <div class="mt-2">
@@ -476,8 +473,7 @@
                                     </div>`,
                                     detailsToggle,
                                     duration,
-                                    startDate,
-                                    endDate,
+                                    location,
                                     price,
                                     statusLabel,
                                     getActionButtons(plan.id)
