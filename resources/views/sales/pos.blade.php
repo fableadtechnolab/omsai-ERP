@@ -1550,12 +1550,18 @@
             value="{{ $isQuotationMode ? 'quotation' : 'sales' }}">
         <input type="hidden" id="order_entry_type" name="entry_type" value="{{ $resolvedEntryType ?? 'material' }}">
 
+        @php
+            $salesListRouteParams = $resolvedEntryType === 'package'
+                ? ['entry_type' => 'package']
+                : [];
+        @endphp
+
         <div class="page-header">
             <div class="page-title">
                 <h4 id="posPageTitle">{{ $posPageTitle }}</h4>
             </div>
             <div class="page-btn">
-                 <a href="{{ route('sales.list') }}" class="pos-back-btn">
+                 <a href="{{ route('sales.list', $salesListRouteParams) }}" class="pos-back-btn">
                                 <i class="fa-solid fa-arrow-left"></i>
                                 Back
                             </a>
