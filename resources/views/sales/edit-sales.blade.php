@@ -714,7 +714,7 @@
                                     );
                                 @endphp
                                 <div class="material-type-col" id="productLocationFilterEditWrap" style="display: none;">
-                                    <div class="mb-0">
+                                    <div class="mb-0 col-6">
                                         {{-- <label>Location</label> --}}
                                         <select id="productLocationFilterEdit" class="form-control form-select">
                                             <option value="" {{ $selectedPackageLocation === '' ? 'selected' : '' }}>All Locations</option>
