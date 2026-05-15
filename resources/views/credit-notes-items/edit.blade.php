@@ -42,9 +42,9 @@
                         </div>
                         <div class="col-lg-4 col-sm-6 col-6" id="order_number_div" style="{{ in_array($creditNoteItem->type_id, [2, 'payment']) ? 'display: none;' : '' }}">
                             <div class="form-group">
-                                <label>Order Number <span class="manitory">*</span></label>
+                                <label>Subscription No<span class="manitory">*</span></label>
                                 <select name="order_number" id="order_number" class="form-control order_number-select2">
-                                    <option value="">Select Order Number</option>
+                                    <option value="">Select Subscription No</option>
                                     @foreach($invoiceNumbers as $number)
                                         <option value="{{ $number }}" {{ ($creditNoteItem->order->order_number ?? '') == $number ? 'selected' : '' }}>{{ $number }}</option>
                                     @endforeach

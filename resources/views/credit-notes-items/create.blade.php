@@ -61,7 +61,7 @@
                         </div>
                         <div class="col-lg-4 col-sm-6 col-6" id="order_number_div">
                             <div class="form-group">
-                                <label>Order Number <span class="manitory">*</span></label>
+                                <label>Subscription No <span class="manitory">*</span></label>
                                 <select name="order_number" id="order_number" class="form-control select2 ordder-number">
                                     <option value="">Select Order Number</option>
                                     @foreach ($invoiceNumbers as $number)

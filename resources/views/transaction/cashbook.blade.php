@@ -326,7 +326,7 @@
                     <table class="table datatable-cashbook" id="cashbookTable">
                         <thead>
                             <tr>
-                                <th id="refColumnTitle">Order No</th>
+                                <th id="refColumnTitle">Subscription No</th>
                                 <th>Date</th>
                                 <th>Particulars</th>
                                 <th>Amount</th>
@@ -516,7 +516,7 @@
                 } else if (status === 'expense') {
                     $('#refColumnTitle').text('Expense No');
                 } else {
-                    $('#refColumnTitle').text('Order No');
+                    $('#refColumnTitle').text('Subscription No');
                 }
 
                 fetchCashbook();
@@ -676,7 +676,7 @@
                 } else if (currentStatus === 'expense') {
                     $('#refColumnTitle').text('Expense No');
                 } else {
-                    $('#refColumnTitle').text('Order No');
+                    $('#refColumnTitle').text('Subscription No');
                 }
                 fetchCashbook(1); // reset to page 1
             });

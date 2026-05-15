@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Packages Bill Report')
+@section('title', 'Subscription Report')
 
 @section('content')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" />
@@ -422,7 +422,7 @@
     <div class="content">
         <div class="page-header">
             <div class="page-title">
-                <h4>Packages Bill Report</h4>
+                <h4>Subscription Report</h4>
 
             </div>
             <div class="total-expense-summary">
@@ -437,7 +437,7 @@
             <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between flex-wrap">
                 <h6 class="fw-bold mb-0 text-secondary d-flex align-items-center">
                     <i class="fa-solid fa-chart-column me-2 text-primary"></i>
-                    Top Sold Packages
+                    Top Sold Package
                 </h6>
 
                 <!-- 🔹 Summary inline with title -->
@@ -552,7 +552,7 @@
                                         <span class="checkmarks"></span>
                                     </label>
                                 </th>
-                                <th>Packages Name</th>
+                                <th>Package Name</th>
                                 <th class="text-center">Details</th>
                                 <th>SKU</th>
                                 <th>Category</th>

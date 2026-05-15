@@ -478,9 +478,13 @@
             return `${day}-${month}-${year}`;
         }
 
+        function getLedgerItemLabel(type) {
+            return type === 'customer' ? 'Package(s)' : 'Material(s)';
+        }
+
         // Helper function to build expandable row content for Paid Payments
         function buildPaidPaymentExpandableRowContent(payment, order, productNames, paymentMethod, currency,
-            currencyPosition) {
+            currencyPosition, itemLabel) {
             const formatCurrency = (amount) => currencyPosition === 'left' ? `${currency}${amount}` :
             `${amount}${currency}`;
 
@@ -488,7 +492,7 @@
                 <td colspan="7" class="ledger-details-content">
                     <div class="ledger-details-list">
                         <div class="ledger-detail-row-simple">
-                            <span class="ledger-detail-label-simple">Material(s):</span>
+                            <span class="ledger-detail-label-simple">${itemLabel}:</span>
                             <span class="ledger-detail-value-simple">${productNames}</span>
                         </div>
                         <div class="ledger-detail-row-simple">
@@ -513,7 +517,8 @@
         }
 
         // Helper function to build expandable row content for Pending Payments
-        function buildPendingPaymentExpandableRowContent(payment, order, productNames, currency, currencyPosition) {
+        function buildPendingPaymentExpandableRowContent(payment, order, productNames, currency, currencyPosition,
+            itemLabel) {
             const formatCurrency = (amount) => currencyPosition === 'left' ? `${currency}${amount}` :
             `${amount}${currency}`;
 
@@ -521,7 +526,7 @@
                 <td colspan="5" class="ledger-details-content">
                     <div class="ledger-details-list">
                         <div class="ledger-detail-row-simple">
-                            <span class="ledger-detail-label-simple">Material(s):</span>
+                            <span class="ledger-detail-label-simple">${itemLabel}:</span>
                             <span class="ledger-detail-value-simple">${productNames}</span>
                         </div>
                         <div class="ledger-detail-row-simple">
@@ -558,7 +563,8 @@
                             paymentData.productNames,
                             paymentData.paymentMethod,
                             paymentData.currency,
-                            paymentData.currencyPosition
+                            paymentData.currencyPosition,
+                            paymentData.itemLabel
                         ));
                     row.after(detailsRow);
                 } else {
@@ -597,7 +603,8 @@
                             paymentData.order,
                             paymentData.productNames,
                             paymentData.currency,
-                            paymentData.currencyPosition
+                            paymentData.currencyPosition,
+                            paymentData.itemLabel
                         ));
                     row.after(detailsRow);
                 } else {
@@ -775,7 +782,8 @@
 
                 let html = '';
                 let type = $('#type').val();
-                let billNoLabel = (type === 'customer') ? 'Order Number' : 'Bill No.';
+                let billNoLabel = (type === 'customer') ? 'Subscription No' : 'Bill No.';
+                let itemLabel = getLedgerItemLabel(type);
 
                 // Store payment data for expandable rows
                 ledgerDataMap.paidPayments = {};
@@ -799,7 +807,7 @@
                         <tr>
                             <th>${billNoLabel}</th>
                             <th class="text-center">Details</th>
-                            <th>Material(s)</th>
+                            <th>${itemLabel}</th>
                             <th>Total Amount</th>
                             <th>Paid Amount</th>
                             <th>Payment Date</th>
@@ -822,7 +830,8 @@
                             productNames: productNames,
                             paymentMethod: paymentMethod,
                             currency: currency,
-                            currencyPosition: currencyPosition
+                            currencyPosition: currencyPosition,
+                            itemLabel: itemLabel
                         };
 
                         // Toggle button for Details column
@@ -876,7 +885,7 @@
                         <tr>
                             <th>${billNoLabel}</th>
                             <th class="text-center">Details</th>
-                            <th>Material(s)</th>
+                            <th>${itemLabel}</th>
                             <th>Total Amount</th>
                             <th>Remaining Amount</th>
                         </tr>
@@ -894,7 +903,8 @@
                             order: order,
                             productNames: productNames,
                             currency: currency,
-                            currencyPosition: currencyPosition
+                            currencyPosition: currencyPosition,
+                            itemLabel: itemLabel
                         };
 
                         // Toggle button for Details column

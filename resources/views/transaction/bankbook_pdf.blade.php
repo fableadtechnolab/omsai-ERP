@@ -112,7 +112,7 @@
                 <thead>
                     <tr>
                         <!-- <th style="width:5%;">Sr No</th> -->
-                        <th style="width:15%;">{{ $status === 'expense' ? 'Expense No' : ($status === 'credit' ? 'Order No' : 'Bill No') }}</th>
+                        <th style="width:15%;">{{ $status === 'expense' ? 'Expense No' : ($status === 'credit' ? 'Subscription No' : 'Bill No') }}</th>
                         <th style="width:15%;">Date</th>
                         <th style="width:30%;">Particulars</th>
                         <th style="width:20%;">Bank Name</th>

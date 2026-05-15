@@ -228,7 +228,7 @@
             <table class="table-style">
                 <thead>
                     <tr>
-                        <th>Bill / Order Number</th>
+                        <th>Bill / Subscription No</th>
                         <th>User / Vendor</th>
                         <th>Total Amount</th>
                         <th>Paid Amount</th>
@@ -286,7 +286,7 @@
             <table class="table-style">
                 <thead>
                     <tr>
-                        <th>Bill / Order Number</th>
+                        <th>Bill / Subscription No</th>
                         <th>User / Vendor</th>
                         <th>Total Amount</th>
                         <th>Remaining Amount</th>
