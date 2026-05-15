@@ -562,7 +562,7 @@
                     "pricing pricing";
                 align-items: flex-start;
                 position: relative;
-                overflow: hidden;
+                /* overflow: hidden; */
                 gap: 10px;
                 padding: 10px 42px 10px 0;
             }
@@ -593,7 +593,7 @@
                 text-align: right;
                 flex-shrink: 0;
                 position: absolute;
-                top: 110px;
+                top: 0px;
                 right: 0px;
                 z-index: 2;
             }
@@ -912,7 +912,7 @@
             display: flex;
             align-items: center;
             justify-content: flex-start;
-            padding: 4px 10px 4px 0;
+            padding: 0px 0px 4px 15px;
             border-bottom: 1px solid #eee;
             /* width: 600px; */
             gap: 5px;
