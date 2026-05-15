@@ -232,12 +232,14 @@
                                 ->pluck('start_date')
                                 ->filter()
                                 ->unique()
+                                 ->map(fn($date) => \Carbon\Carbon::parse($date)->format('d M Y'))
                                 ->values()
                                 ->all();
                             $endDates = collect($order->orderItems)
                                 ->pluck('end_date')
                                 ->filter()
                                 ->unique()
+                                 ->map(fn($date) => \Carbon\Carbon::parse($date)->format('d M Y'))
                                 ->values()
                                 ->all();
                         @endphp

@@ -242,39 +242,12 @@ class SubBranchController extends Controller
             ], 403);
         }
 
-        // ✅ If sub-admin branch, dynamically check all tables
-        if ($branch->role === 'sub-admin') {
-            $tables       = DB::select('SHOW TABLES');
-            $databaseName = DB::getDatabaseName();
-            $keyName      = 'Tables_in_' . $databaseName;
-
-            foreach ($tables as $table) {
-                $tableName = $table->$keyName;
-
-                // Skip system tables if any (optional)
-                if (in_array($tableName, ['migrations', 'password_resets', 'personal_access_tokens'])) {
-                    continue;
-                }
-
-                // Check if table has a branch_id column
-                if (Schema::hasColumn($tableName, 'branch_id')) {
-                    $exists = DB::table($tableName)
-                        ->where('branch_id', $id)
-                        ->where(function ($query) use ($tableName) {
-                            if (Schema::hasColumn($tableName, 'isDeleted')) {
-                                $query->where('isDeleted', 0);
-                            }
-                        })
-                        ->exists();
-
-                    if ($exists) {
-                        return response()->json([
-                            'status'  => false,
-                            'message' => "This branch cannot be deleted. Records exist in the '{$tableName}' table.",
-                        ], 403);
-                    }
-                }
-            }
+        // Prevent deleting the root/first branch record if needed
+        if ($branch->id === 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'The primary branch cannot be deleted.',
+            ], 403);
         }
 
         // ✅ Safe to delete

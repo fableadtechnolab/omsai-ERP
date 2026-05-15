@@ -1940,7 +1940,7 @@ class SalesController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => 'Order deleted successfully.',
+            'message' => 'Record deleted successfully.',
         ]);
     }
 
@@ -3522,8 +3522,8 @@ public function update_sale(Request $request)
                         return optional($item->product)->name ?: 'N/A';
                     })->filter()->unique()->values()->all();
 
-                    $startDates = $order->orderItems->pluck('start_date')->filter()->unique()->values()->all();
-                    $endDates = $order->orderItems->pluck('end_date')->filter()->unique()->values()->all();
+                    $startDates = $order->orderItems->pluck('start_date')->filter()->unique()->map(fn($date) => \Carbon\Carbon::parse($date)->format('d-m-Y'))->values()->all();
+                    $endDates = $order->orderItems->pluck('end_date')->filter()->unique()->map(fn($date) => \Carbon\Carbon::parse($date)->format('d-m-Y'))->values()->all();
 
                     $sheet->setCellValue('A' . $row, $order->order_number ?? 'N/A');
                     $sheet->setCellValue('B' . $row, $order->created_at->format('d-m-Y'));
