@@ -536,7 +536,7 @@
                 @if (app('hasPermission')(1, 'add'))
                 <a href="{{ route('product.add') }}" class="btn btn-sm btn-added">
                     <img src="{{ env('ImagePath') . '/admin/assets/img/icons/plus.svg' }}" alt="img" class="me-1">New
-                    Product
+                    Material
                 </a>
                 @endif
             </div>
@@ -623,7 +623,7 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Edit Product</h5>
+                    <h5 class="modal-title">Edit Material</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal">x</button>
                 </div>
                 <div class="modal-body">
@@ -631,7 +631,7 @@
                         <input type="hidden" name="id" id="editProductId">
                         <div class="row">
                         <div class="col-md-6 mb-3 col-6">
-                            <label class="form-label">Product Name</label>
+                            <label class="form-label">Material Name</label>
                             <input type="text" class="form-control" name="name" id="editProductName" readonly>
                         </div>
                         <!-- <div class="mb-3">
