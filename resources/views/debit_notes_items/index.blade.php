@@ -348,7 +348,7 @@
                 <table class="table datatable">
                     <thead>
                         <tr>
-                            <th>Order / Bill Number</th>
+                            <th>Subscription / Bill No</th>
                             <th class="details-column">Details</th>
                             <th>Customer / Vendor Name</th>
                             <th>Type</th>

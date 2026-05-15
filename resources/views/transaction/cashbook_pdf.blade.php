@@ -114,7 +114,7 @@
                 <thead>
                     <tr>
                         <!-- <th style="width: 10%;">Sr No</th> -->
-                        <th style="width: 25%;">{{ $status === 'expense' ? 'Expense No' : ($status === 'debit' ? 'Bill No' : 'Order No') }}</th>
+                        <th style="width: 25%;">{{ $status === 'expense' ? 'Expense No' : ($status === 'debit' ? 'Bill No' : 'Subscription No') }}</th>
                         <th style="width: 15%;">Date</th>
                         <th style="width: 30%;">Particulars</th>
                         <th style="width: 20%;">Amount</th>

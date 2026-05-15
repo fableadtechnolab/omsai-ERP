@@ -262,7 +262,7 @@
                         <div class="card shadow-sm border-0 dash-count das2 p-0 mb-0">
                             <div class="card-body summary-card-body">
                                 <div>
-                                    <h6 class="text-uppercase mb-2" style="font-size: 14px; opacity: 0.9;">Total Material Out</h6>
+                                    <h6 class="text-uppercase mb-2" style="font-size: 14px; opacity: 0.9;">Total Subscriptions</h6>
                                     <h3 class="summary-value">&#8377;<span id="total_sales">0.00</span></h3>
                                 </div>
                                 <span class="summary-icon" aria-hidden="true">
@@ -319,7 +319,7 @@
                     <div class="card-header bg-white d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">
                             <i class="fa fa-chart-line text-primary mr-2"></i>
-                            Material-wise Profit & Loss Report
+                            Package-wise Profit & Loss Report
                         </h5>
                         <div class="btn-group">
                             <a href="{{ route('profit-loss-report.pdf') }}" id="pdf_export_btn"
@@ -331,7 +331,7 @@
                     </div>
                     <!-- Product Color Legend -->
                     <div id="product_legend" class="mt-2 ms-4">
-                        <h6 class="mb-1"><strong>Material Colors:</strong></h6>
+                        <h6 class="mb-1"><strong>Package Colors:</strong></h6>
                         <div id="legend_items" class="row" style="gap: 10px;">
                             <!-- Legend items will be populated here -->
                         </div>
@@ -364,9 +364,9 @@
                                 </select>
                             </div>
                             <div class="col-6 col-md-4 col-xl-2 mb-3 report-filter-item">
-                                <label class="form-label font-weight-bold"><strong>Material</strong></label>
+                                <label class="form-label font-weight-bold"><strong>Package</strong></label>
                                 <select class="form-control" id="product_id">
-                                    <option value="all" selected>All Materials</option>
+                                    <option value="all" selected>All Packages</option>
                                     @foreach ($products as $product)
                                         <option value="{{ $product->id }}">{{ $product->name }}</option>
                                     @endforeach
@@ -642,7 +642,7 @@
                             display: true,
                             title: {
                                 display: true,
-                                text: 'Products'
+                                text: 'Packages'
                             },
                             ticks: {
                             maxRotation: 45,   // rotate labels
@@ -658,7 +658,7 @@
                             display: true,
                             title: {
                                 display: true,
-                                text: 'Profit / Loss Amount (â‚¹)'
+                                text: 'Profit / Loss Amount (₹)'
                             },
                             beginAtZero: false,
                             grid: {
@@ -677,7 +677,7 @@
                             },
                             ticks: {
                                 callback: function(value) {
-                                    return 'â‚¹' + formatCurrency(value);
+                                    return '₹' + formatCurrency(value);
                                 }
                             }
                         }
@@ -690,7 +690,7 @@
                             callbacks: {
                                 label: function(context) {
                                     const value = context.parsed.y;
-                                    const label = value >= 0 ? 'Profit: â‚¹' + formatCurrency(value) : 'Loss: â‚¹' + formatCurrency(Math.abs(value));
+                                    const label = value >= 0 ? 'Profit: ₹' + formatCurrency(value) : 'Loss: ₹' + formatCurrency(Math.abs(value));
                                     return label;
                                 }
                             }

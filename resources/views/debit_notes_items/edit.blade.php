@@ -55,9 +55,9 @@
 
                     <div class="col-lg-4 col-sm-6 col-6" id="order_number_div" style="display: none;">
                         <div class="form-group">
-                            <label>Order Number <span class="manitory">*</span></label>
+                            <label>Subscription No <span class="manitory">*</span></label>
                             <select name="order_number" id="order_number" class="form-control order_number-select2">
-                                <option value="">Select Order Number</option>
+                                <option value="">Select Subscription No</option>
                                 {{-- Data will be loaded via AJAX --}}
                             </select>
                             <div class="text-danger error-order_id"></div>

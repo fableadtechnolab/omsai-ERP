@@ -317,7 +317,7 @@
                     <table class="table responsive-table">
                         <thead>
                             <tr>
-                                <th id="order_number_th">Order Number</th>
+                                <th id="order_number_th">Subscription No</th>
                                 <th>Date</th>
                                 <th>Total Amount</th>
                                 <th>Remaining Amount</th>
@@ -387,7 +387,7 @@
                     <table class="table responsive-table">
                         <thead>
                             <tr>
-                                <th id="history_order_number_th">Order Number</th>
+                                <th id="history_order_number_th">Subscription No</th>
                                 <th>Date</th>
                                 <th>Customer</th>
                                 <th>Method</th>
@@ -1274,8 +1274,8 @@
                     customerSelect.setAttribute('required', 'required');
                     vendorSelect.removeAttribute('required');
                     pendingTableTitle.textContent = 'Pending Orders';
-                    orderNumberTh.textContent = 'Order Number';
-                    if (historyOrderNumberTh) historyOrderNumberTh.textContent = 'Order Number';
+                    orderNumberTh.textContent = 'Subscription No';
+                    if (historyOrderNumberTh) historyOrderNumberTh.textContent = 'Subscription No';
                 } else if (type === 'payment') {
                     customerSelectContainer.classList.add('d-none');
                     vendorSelectContainer.classList.remove('d-none');

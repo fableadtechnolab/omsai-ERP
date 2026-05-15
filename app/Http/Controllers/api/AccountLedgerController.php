@@ -379,7 +379,7 @@ class AccountLedgerController extends Controller
                 $sheet->setCellValue("A{$row}", '--- PAID PAYMENTS ---');
                 $sheet->getStyle("A{$row}")->getFont()->setBold(true);
                 $row++;
-                $headers = ['Order Number', 'Total Amount', 'Paid Amount', 'Date'];
+                $headers = ['Subscription No', 'Total Amount', 'Paid Amount', 'Date'];
                 $col     = 'A';
                 foreach ($headers as $header) {
                     $sheet->setCellValue("{$col}{$row}", $header);
@@ -417,7 +417,7 @@ class AccountLedgerController extends Controller
                 $sheet->setCellValue("A{$row}", '--- PENDING PAYMENTS ---');
                 $sheet->getStyle("A{$row}")->getFont()->setBold(true);
                 $row++;
-                $headers = ['Order Number', 'Total Amount', 'Remaining Amount', 'Date'];
+                $headers = ['Subscription No', 'Total Amount', 'Remaining Amount', 'Date'];
                 $col     = 'A';
                 foreach ($headers as $header) {
                     $sheet->setCellValue("{$col}{$row}", $header);

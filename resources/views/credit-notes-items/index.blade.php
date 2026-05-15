@@ -324,7 +324,7 @@
         </div>
          
         <div class="d-flex justify-content-end">
-            <div class="d-flex align-items-center credit-mobile mb-2 ">
+            <div class="d-flex align-items-center credit-mobile mb-2" style="background-color: #f8f9fa; color: #ff9f43; font-weight: bold; padding: 7px 10px; border: 1px solid #d1d1d1; border-radius: 8px;">
                 <span style="color: #495057; margin-right: 8px; font-size: 14px; ">Total Settlement Amount:</span>
                 <span style="font-size: 16px;">{{ $currencySymbol }}<span
                         id="total_settlement_amount">0.00</span></span>
@@ -349,7 +349,7 @@
                     <table class="table" id="creditNoteItemsTable" style="width: 100%">
                         <thead>
                             <tr>
-                                <th>Order / Bill  Number</th>
+                                <th>Subscription / Bill No</th>
                                 <th class="details-column">Details</th>
                                 <th>Customer Name / Vendor Name</th>
                                 <th>Type</th>

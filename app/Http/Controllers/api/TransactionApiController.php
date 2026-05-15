@@ -827,7 +827,7 @@ class TransactionApiController extends Controller
         } elseif ($status === 'expense') {
             $firstColumnHeader = 'Expense No';
         } else {
-            $firstColumnHeader = 'Order No';
+            $firstColumnHeader = 'Subscription No';
         }
 
         if ($status === 'expense') {

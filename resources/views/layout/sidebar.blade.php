@@ -366,7 +366,7 @@
                         </a>
                         <ul>
                             @if (app('hasPermission')(2, 'view'))
-                                <li><a href="{{ route('sales.report') }}">Packages Bill Report</a></li>
+                                <li><a href="{{ route('sales.report') }}">Subscription Report</a></li>
                                 @if (!empty($settings) && $settings->tds_apply)
                                     <li><a href="{{ route('tds.report') }}">TDS Report</a></li>
                                 @endif
@@ -401,14 +401,14 @@
                                 <li><a href="{{ route('setting.smtpsettings') }}">Smtp Settings</a></li>
                             @endif
                             @if (app('hasPermission')(14, 'view'))
-                                <li><a href="{{ route('setting.facebookappconfiguration') }}">WhatsApp
-                                        Configuration</a></li>
+                                <!-- <li><a href="{{ route('setting.facebookappconfiguration') }}">WhatsApp
+                                        Configuration</a></li> -->
                             @endif
                             @if (app('hasPermission')(15, 'view'))
                                 <li><a href="{{ route('auth.taxrates') }}">Tax Rates</a></li>
                             @endif
                             @if (app('hasPermission')(14, 'view'))
-                                <li><a href="{{ route('setting.connecteddevices') }}">Connected Devices</a></li>
+                                <!-- <li><a href="{{ route('setting.connecteddevices') }}">Connected Devices</a></li> -->
                             @endif
                         </ul>
                     </li>

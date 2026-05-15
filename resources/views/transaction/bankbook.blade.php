@@ -381,7 +381,7 @@
                     <table class="table datanew" id="bankBookTable">
                         <thead>
                             <tr>
-                                <th id="refColumnTitle">Order No</th>
+                                <th id="refColumnTitle">Subscription No</th>
                                 <th>Date</th>
                                 <th>Particulars</th>
                                 <th>Bank Name</th>
@@ -570,7 +570,7 @@
                 if (currentStatus === 'debit') {
                     $('#refColumnTitle').text('Bill No ');
                 } else {
-                    $('#refColumnTitle').text('Order No');
+                    $('#refColumnTitle').text('Subscription No');
                 }
 
                 loadBankBook();
@@ -825,7 +825,7 @@
                 } else if (currentStatus === 'expense') {
                     $('#refColumnTitle').text('Expense No');
                 } else {
-                    $('#refColumnTitle').text('Order No');
+                    $('#refColumnTitle').text('Subscription No');
                 }
                 loadBankBook(1);
             });
