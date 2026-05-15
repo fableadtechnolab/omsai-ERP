@@ -240,6 +240,7 @@ class AuthController extends Controller
             ->where('oi.isDeleted', '!=', 1)
             ->where('p.is_plan', 1)
             ->where('o.isDeleted', '!=', 1)
+            ->where('o.entry_type', 'package')
             ->where(function ($query) {
                 $query->whereNull('o.quotation_status')
                     ->orWhere('o.quotation_status', '!=', 'quotation');
@@ -275,6 +276,7 @@ class AuthController extends Controller
             ->where('oi.isDeleted', '!=', 1)
             ->where('p.is_plan', 1)
             ->where('o.isDeleted', '!=', 1)
+            ->where('o.entry_type', 'package')
             ->where(function ($query) {
                 $query->whereNull('o.quotation_status')
                     ->orWhere('o.quotation_status', '!=', 'quotation');
@@ -406,6 +408,7 @@ class AuthController extends Controller
             ->where('oi.isDeleted', '!=', 1)
             ->where('p.is_plan', 1)
             ->where('o.isDeleted', '!=', 1)
+            ->where('o.entry_type', 'package')
             ->where(function ($innerQuery) {
                 $innerQuery->whereNull('o.quotation_status')
                     ->orWhere('o.quotation_status', '!=', 'quotation');
@@ -642,4 +645,3 @@ class AuthController extends Controller
     }
 
 }
-
