@@ -979,6 +979,40 @@
         color: #721c24;
     }
 
+    .package-action-head,
+    .package-action-cell {
+        width: 72px;
+        text-align: center;
+        vertical-align: middle !important;
+    }
+
+    .renew-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid #ffd4af;
+        background: #fff4e8;
+        color: #ff8f2a;
+        transition: all 0.2s ease;
+    }
+
+    /* .renew-action-btn:hover {
+        border-color: #ff9f43;
+        background: #ff9f43;
+        color: #ffffff;
+        box-shadow: 0 6px 14px rgba(255, 159, 67, 0.28);
+    } */
+
+    .renew-action-btn i,
+    .renew-action-btn svg {
+        width: 15px;
+        height: 15px;
+        stroke-width: 2.2;
+    }
+
     /* Word wrap for package table cells */
     /* .package-name-cell,
     .customer-name-cell {
@@ -1137,6 +1171,11 @@
         .package-table tbody tr:not(.package-mobile-details-row) td:nth-child(3),
         .package-table tbody tr:not(.package-mobile-details-row) td:nth-child(4),
         .package-table tbody tr:not(.package-mobile-details-row) td:nth-child(5) {
+            display: none;
+        }
+
+        .expired-package-table .package-action-head,
+        .expired-package-table .package-action-cell {
             display: none;
         }
 
@@ -1527,7 +1566,7 @@
                             </div>
                             <div class="package-table-body">
                                 <div class="table-responsive">
-                                    <table class="table package-table">
+                                    <table class="table package-table expired-package-table">
                                         <thead>
                                             <tr>
                                                 <th>Package Name</th>
@@ -1535,11 +1574,19 @@
                                                 <th>Start Date</th>
                                                 <th>End Date</th>
                                                 <th>Status</th>
+                                                <th class="package-action-head">Action</th>
                                                 <th class="package-mobile-toggle-column"></th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @forelse ($expiredPackages ?? [] as $package)
+                                                @php
+                                                    $renewUrl = route('sales.add', [
+                                                        'sale_type' => 'sales',
+                                                        'entry_type' => 'package',
+                                                        'renew_order_item' => $package->id,
+                                                    ]);
+                                                @endphp
                                                 <tr>
                                                     <td class="package-name-cell">{{ $package->package_name ?? 'N/A' }}</td>
                                                     <td class="customer-name-cell">
@@ -1553,6 +1600,11 @@
                                                     <td>
                                                         <span class="status-badge status-expired">Expired</span>
                                                     </td>
+                                                    <td class="package-action-cell">
+                                                        <a href="{{ $renewUrl }}" class="renew-action-btn" title="Renew Subscription" aria-label="Renew Subscription">
+                                                            <i data-feather="rotate-cw"></i>
+                                                        </a>
+                                                    </td>
                                                     <td class="package-mobile-toggle-column">
                                                         <button class="package-mobile-toggle-btn" type="button"
                                                             data-bs-toggle="collapse"
@@ -1563,7 +1615,7 @@
                                                     </td>
                                                 </tr>
                                                 <tr class="package-mobile-details-row">
-                                                    <td colspan="6" class="package-mobile-details-cell">
+                                                    <td colspan="7" class="package-mobile-details-cell">
                                                         <div class="collapse" id="expired-package-{{ $loop->index }}">
                                                             <div class="package-mobile-details">
                                                                 <div class="package-mobile-detail-item">
@@ -1580,13 +1632,21 @@
                                                                         <span class="status-badge status-expired">Expired</span>
                                                                     </span>
                                                                 </div>
+                                                                <div class="package-mobile-detail-item">
+                                                                    <span class="package-mobile-detail-label">Action</span>
+                                                                    <span class="package-mobile-detail-value">
+                                                                        <a href="{{ $renewUrl }}" class="renew-action-btn" title="Renew Subscription" aria-label="Renew Subscription">
+                                                                            <i data-feather="rotate-cw"></i>
+                                                                        </a>
+                                                                    </span>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="6" class="text-center text-muted">No expired packages found</td>
+                                                    <td colspan="7" class="text-center text-muted">No expired packages found</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>

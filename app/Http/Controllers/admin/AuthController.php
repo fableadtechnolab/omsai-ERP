@@ -291,9 +291,11 @@ class AuthController extends Controller
 
         $expiredPackages = $expiredPackagesQuery->select(
             'oi.id',
+            'oi.product_id',
             'oi.start_date',
             'oi.end_date',
             'p.name as package_name',
+            'u.id as customer_id',
             'u.name as customer_name',
             'u.username as customer_username'
         )
@@ -640,5 +642,4 @@ class AuthController extends Controller
     }
 
 }
-
 

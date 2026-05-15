@@ -18,6 +18,7 @@ use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class SalesController extends Controller
 {
@@ -841,7 +842,7 @@ class SalesController extends Controller
         return view('sales/salesreport', compact('customers', 'categories'));
     }
 
-    public function pos()
+    public function pos(Request $request)
     {
         $user       = auth()->user();
         $userRole   = $user->role ?? '';
@@ -896,6 +897,58 @@ class SalesController extends Controller
 
         $customers = $customersQuery->get();
 
+        $renewalPrefill = null;
+        $renewOrderItemId = (int) $request->query('renew_order_item');
+        if ($renewOrderItemId > 0) {
+            $renewalItemQuery = DB::table('order_items as oi')
+                ->join('products as p', 'oi.product_id', '=', 'p.id')
+                ->join('users as u', 'oi.user_id', '=', 'u.id')
+                ->join('orders as o', 'oi.order_id', '=', 'o.id')
+                ->leftJoin('user_details as ud', 'ud.user_id', '=', 'u.id')
+                ->where('oi.id', $renewOrderItemId)
+                ->where('oi.isDeleted', '!=', 1)
+                ->where('p.is_plan', 1)
+                ->where('o.isDeleted', '!=', 1)
+                ->where(function ($query) {
+                    $query->whereNull('o.quotation_status')
+                        ->orWhere('o.quotation_status', '!=', 'quotation');
+                })
+                ->where('oi.branch_id', $branchIdToUse)
+                ->select(
+                    'oi.id',
+                    'oi.product_id',
+                    'oi.start_date',
+                    'oi.end_date',
+                    'u.id as customer_id',
+                    'u.name as customer_name',
+                    'u.phone as customer_phone',
+                    'u.username as customer_username',
+                    'ud.address as customer_address',
+                    'p.name as package_name'
+                );
+
+            if (strtolower($userRole) === 'staff' && !empty($userId)) {
+                $renewalItemQuery->where('o.staff_id', $userId);
+            }
+
+            $renewalItem = $renewalItemQuery->first();
+
+            if ($renewalItem) {
+                $renewalPrefill = [
+                    'order_item_id' => (int) $renewalItem->id,
+                    'product_id' => (int) $renewalItem->product_id,
+                    'package_name' => $renewalItem->package_name,
+                    'customer_id' => (int) $renewalItem->customer_id,
+                    'customer_name' => $renewalItem->customer_name,
+                    'customer_phone' => $renewalItem->customer_phone,
+                    'customer_username' => $renewalItem->customer_username,
+                    'customer_address' => $renewalItem->customer_address,
+                    'start_date' => $renewalItem->start_date,
+                    'end_date' => $renewalItem->end_date,
+                ];
+            }
+        }
+
         $staffs = User::where('role', 'staff')
             ->where('branch_id', $branchIdToUse)
             ->where('isDeleted', 0)
@@ -928,7 +981,8 @@ class SalesController extends Controller
             'currency_symbol',
             'currency_position',
             'setting',
-            'banks'
+            'banks',
+            'renewalPrefill'
         ));
     }
 

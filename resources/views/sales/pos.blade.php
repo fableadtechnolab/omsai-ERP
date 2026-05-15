@@ -3086,6 +3086,8 @@
         const PACKAGE_PLAN_TYPE = '1';
         const LOCKED_PRODUCT_TYPE = @json($lockedProductType);
         const IS_MATERIAL_ENTRY_MODE = @json($isMaterialEntryMode);
+        const RENEWAL_PREFILL = @json($renewalPrefill);
+        let renewalPrefillApplied = false;
 
         function isPackagePlan(planValue) {
             return String(planValue ?? '0') === PACKAGE_PLAN_TYPE;
@@ -3252,6 +3254,66 @@
 
             const parsed = moment(rawValue, ['YYYY-MM-DD', 'DD/MM/YYYY', moment.ISO_8601], true);
             return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '';
+        }
+
+        function applyRenewalPrefillIfNeeded() {
+            if (renewalPrefillApplied || !RENEWAL_PREFILL) {
+                return;
+            }
+
+            const customerId = String(RENEWAL_PREFILL.customer_id || '').trim();
+            const productId = String(RENEWAL_PREFILL.product_id || '').trim();
+            if (!customerId || !productId) {
+                renewalPrefillApplied = true;
+                return;
+            }
+
+            const $customerSelect = $('#customer_name');
+            if ($customerSelect.length) {
+                const customerOptionExists = $customerSelect.find(`option[value="${customerId}"]`).length > 0;
+                if (customerOptionExists) {
+                    $customerSelect.val(customerId).trigger('change');
+                } else {
+                    $('#customer_phone').val(normalizeCustomerPhone(RENEWAL_PREFILL.customer_phone || ''));
+                    $('#customer_username').val(RENEWAL_PREFILL.customer_username || '');
+                    $('#customer_address').val(RENEWAL_PREFILL.customer_address || '');
+                }
+            }
+
+            const $productCard = $(`.productset[data-id="${productId}"]`);
+            if (!$productCard.length) {
+                return;
+            }
+
+            $productCard.trigger('click');
+
+            const selectedItemKey = String(RENEWAL_PREFILL.product_id);
+            if (!selectedItems.has(selectedItemKey)) {
+                return;
+            }
+
+            const item = selectedItems.get(selectedItemKey);
+            const startDate = normalizeDateInputValue(RENEWAL_PREFILL.start_date);
+            const endDate = normalizeDateInputValue(RENEWAL_PREFILL.end_date);
+
+            if (startDate) {
+                item.start_date = startDate;
+            }
+            if (endDate) {
+                item.end_date = endDate;
+            }
+
+            selectedItems.set(selectedItemKey, item);
+            updateTotalItems();
+
+            if (startDate) {
+                $(`.package-start-date[data-id="${selectedItemKey}"]`).val(formatPosOrderDateForDisplay(startDate));
+            }
+            if (endDate) {
+                $(`.package-end-date[data-id="${selectedItemKey}"]`).val(formatPosOrderDateForDisplay(endDate));
+            }
+
+            renewalPrefillApplied = true;
         }
 
         function initPackageDatePickersPos() {
@@ -5217,6 +5279,7 @@
 
                 $productCatalogContainer.html('<div class="row">' + productsHtml + '</div>');
                 window.refreshProductAvailabilityUI();
+                applyRenewalPrefillIfNeeded();
             }
 
             $productTypeFilter.on('change', function() {
