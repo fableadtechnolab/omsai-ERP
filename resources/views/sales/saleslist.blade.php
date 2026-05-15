@@ -163,17 +163,23 @@
         }
 
         .page-header {
-            display: grid;
-            grid-template-columns: auto 1fr auto;
+            display: flex;
             align-items: center;
             gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .page-header .page-title {
+            flex: 1 1 auto;
+            min-width: 180px;
         }
 
         .page-header .page-stats {
-            gap: 0.75rem;
-            justify-self: center;
             display: flex;
+            align-items: center;
+            gap: 0.75rem;
             flex-wrap: wrap;
+            margin-left: auto;
         }
 
         .page-header .page-meta {
@@ -191,10 +197,7 @@
         }
 
         .page-header .page-btn {
-            justify-self: end;
-            /* ← add this */
             white-space: nowrap;
-            /* ← prevent wrapping */
         }
 
         .page-header .page-meta strong {
@@ -1050,6 +1053,46 @@
             .sales-filter-toolbar,
             .table-responsive {
                 overflow-x: hidden !important;
+            }
+
+            .page-header {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .page-header .page-title {
+                order: 1;
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+                .page-header .page-title {
+                    text-align: start !important;
+                }
+
+            .page-header .page-btn {
+                order: 2;
+                display: flex;
+                justify-content: flex-end;
+                flex: 0 1 auto;
+                margin-top: 0;
+            }
+
+            .page-header .page-stats {
+                order: 3;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: flex-start;
+                gap: 0.5rem;
+                width: 100%;
+                margin-top: 0.5rem;
+            }
+
+            .page-header .page-meta {
+                flex: 1 1 auto;
+                min-width: 150px;
             }
 
             .sales-filter-toolbar .row {

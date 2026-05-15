@@ -394,18 +394,26 @@
             }
 
             // Helper function to get action buttons HTML
-            function getActionButtons(branchId) {
-                return `
-                    <a class="me-3" href="/view-subbranch/${branchId}">
+            function getActionButtons(branch) {
+                let buttons = `
+                    <a class="me-3" href="/view-subbranch/${branch.id}">
                         <img src="${imagePath}admin/assets/img/icons/eye.svg" alt="View">
                     </a>
-                    <a class="me-3" href="/edit-subbranch/${branchId}">
+                    <a class="me-3" href="/edit-subbranch/${branch.id}">
                         <img src="${imagePath}admin/assets/img/icons/edit.svg" alt="Edit">
                     </a>
-                    <a class="me-3 confirm-text delete-btn" href="javascript:void(0);" data-id="${branchId}">
-                        <img src="${imagePath}admin/assets/img/icons/delete.svg" alt="Delete">
-                    </a>
                 `;
+
+                // Prevent deleting the primary admin branch and the first branch record
+                if (branch.role !== 'admin' && branch.id !== 1) {
+                    buttons += `
+                        <a class="me-3 confirm-text delete-btn" href="javascript:void(0);" data-id="${branch.id}">
+                            <img src="${imagePath}admin/assets/img/icons/delete.svg" alt="Delete">
+                        </a>
+                    `;
+                }
+
+                return buttons;
             }
 
             // Fetch branches with pagination
@@ -533,7 +541,7 @@
                         // Column 7: City
                         city,
                         // Column 8: Action Buttons
-                        getActionButtons(branch.id)
+                        getActionButtons(branch)
                     ]);
                 });
 
