@@ -212,6 +212,21 @@
             const authToken = localStorage.getItem("authToken");
             const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
 
+            function getDisplayName(primaryValue, fallbackValue = '') {
+                return (primaryValue ?? fallbackValue ?? '').toString().trim();
+            }
+
+            function getCombinedDisplayName(primaryValue, secondaryValue = '') {
+                const primary = (primaryValue ?? '').toString().trim();
+                const secondary = (secondaryValue ?? '').toString().trim();
+
+                if (primary && secondary && primary.toLowerCase() !== secondary.toLowerCase()) {
+                    return `${primary} (${secondary})`;
+                }
+
+                return primary || secondary;
+            }
+
             function appendCreditNoteTypeOption(typeId, typeName) {
                 const optionExists = $('#credite_note_id option[value="' + typeId + '"]').length > 0;
 
@@ -276,7 +291,7 @@
 
                         $('#order_id').val(data.order.id);
                         $('#user_id').val(data.order.user_id);
-                        $('#user_name').val(data.order.user_name);
+                        $('#user_name').val(getCombinedDisplayName(data.order.user_name, data.order.user_username ?? data.order.user?.username));
                         $('#total_amt').val(data.order.total_amount);
                         $('#total_paid').val(data.order.paid_amount);
                         $('#remaining_amt').val(data.order.remaining_amount);
@@ -393,7 +408,7 @@
 
                         $('#purchase_id').val(data.purchase.id);
                         $('#user_id').val(data.purchase.vendor_id);
-                        $('#user_name').val(data.purchase.vendor_name);
+                        $('#user_name').val(getDisplayName(data.purchase.vendor_name, data.purchase.vendor?.name));
                         $('#total_amt').val(data.purchase.total_amount);
                         $('#total_paid').val(data.purchase.paid_amount);
                         $('#remaining_amt').val(data.purchase.remaining_amount);

@@ -13,6 +13,18 @@ use Illuminate\Support\Facades\Storage;
 
 class TransactionController extends Controller
 {
+    private function combineDisplayName(?string $primaryValue, ?string $secondaryValue = null): string
+    {
+        $primary = trim((string) ($primaryValue ?? ''));
+        $secondary = trim((string) ($secondaryValue ?? ''));
+
+        if ($primary !== '' && $secondary !== '' && strcasecmp($primary, $secondary) !== 0) {
+            return $primary . ' (' . $secondary . ')';
+        }
+
+        return $primary !== '' ? $primary : ($secondary !== '' ? $secondary : 'N/A');
+    }
+
     // public function getCashbookData(Request $request)
     // {
     //     $user = Auth::guard('api')->user();
@@ -127,11 +139,13 @@ class TransactionController extends Controller
         // Apply search if provided
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('orders.order_number', 'like', "%{$search}%")
+                $query->where(function ($q) use ($search) {
+                    $q->where('orders.order_number', 'like', "%{$search}%")
                     ->orWhere('order_users.name', 'like', "%{$search}%")
+                    ->orWhere('order_users.username', 'like', "%{$search}%")
                     ->orWhere('vendors.name', 'like', "%{$search}%")
                     ->orWhere('custom_users.name', 'like', "%{$search}%")
+                    ->orWhere('custom_users.username', 'like', "%{$search}%")
                     ->orWhere('custom_vendors.name', 'like', "%{$search}%")
                     ->orWhere('purchase_invoice.invoice_number', 'like', "%{$search}%")
                     ->orWhere('custom_invoice.invoice_number', 'like', "%{$search}%")
@@ -230,8 +244,10 @@ class TransactionController extends Controller
             'payment_store.*',
             'orders.order_number',
             'order_users.name as order_user_name',
+            'order_users.username as order_username',
             'vendors.name as vendor_name',
             'custom_users.name as custom_user_name',
+            'custom_users.username as custom_username',
             'custom_vendors.name as custom_vendor_name',
             'custom_invoice.invoice_number as custom_invoice_number',
             'custom_invoice.customer_id as custom_customer_id',
@@ -246,12 +262,12 @@ class TransactionController extends Controller
         // Determine Credit/Debit status
         if ($item->order_id > 0) {
             $item->transaction_status = 'Credit';
-            $item->user_name = $item->order_user_name;
+            $item->user_name = $this->combineDisplayName($item->order_user_name, $item->order_username);
             $item->order_number = $item->order_number;
         } elseif ($item->custom_invoice_id > 0) {
             if ($item->custom_customer_id > 0) {
                 $item->transaction_status = 'Credit';
-                $item->user_name = $item->custom_user_name;
+                $item->user_name = $this->combineDisplayName($item->custom_user_name, $item->custom_username);
                 $item->order_number = ''; // Hide invoice no in Receipts
             } else {
                 $item->transaction_status = 'Debit';
@@ -327,8 +343,10 @@ class TransactionController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('orders.order_number', 'like', "%{$search}%")
                         ->orWhere('order_users.name', 'like', "%{$search}%")
+                        ->orWhere('order_users.username', 'like', "%{$search}%")
                         ->orWhere('vendors.name', 'like', "%{$search}%")
                         ->orWhere('custom_users.name', 'like', "%{$search}%")
+                        ->orWhere('custom_users.username', 'like', "%{$search}%")
                         ->orWhere('custom_vendors.name', 'like', "%{$search}%")
                         ->orWhere('purchase_invoice.bill_no', 'like', "%{$search}%")
                         ->orWhere('purchase_invoice.invoice_number', 'like', "%{$search}%")
@@ -426,8 +444,10 @@ class TransactionController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('orders.order_number', 'like', "%{$search}%")
                         ->orWhere('order_users.name', 'like', "%{$search}%")
+                        ->orWhere('order_users.username', 'like', "%{$search}%")
                         ->orWhere('vendors.name', 'like', "%{$search}%")
                         ->orWhere('custom_users.name', 'like', "%{$search}%")
+                        ->orWhere('custom_users.username', 'like', "%{$search}%")
                         ->orWhere('custom_vendors.name', 'like', "%{$search}%")
                         ->orWhere('purchase_invoice.bill_no', 'like', "%{$search}%")
                         ->orWhere('purchase_invoice.invoice_number', 'like', "%{$search}%")
