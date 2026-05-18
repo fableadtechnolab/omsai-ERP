@@ -473,6 +473,7 @@ class SalesController extends Controller
                     'product_gst' => $product->product_gst,
                     'unit' => $product->unit ? $product->unit->unit_name : null,
                     'is_plan' => (int) ($product->is_plan ?? 0),
+                    'plan_duration_days' => $product->plan_duration_days,
                     'located_in' => $product->located_in,
                     'start_date' => $product->start_date,
                     'end_date' => $product->end_date,
@@ -512,6 +513,7 @@ class SalesController extends Controller
                 'gst_option' => $product->gst_option,
                 'product_gst' => $product->product_gst,
                 'is_plan' => (int) ($product->is_plan ?? 0),
+                'plan_duration_days' => $product->plan_duration_days,
                 'start_date' => $product->start_date,
                 'end_date' => $product->end_date,
                 // add any other fields your frontend uses
