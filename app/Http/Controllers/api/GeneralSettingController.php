@@ -60,6 +60,7 @@ class GeneralSettingController extends Controller
         $request->validate([
             'shop_name'         => 'required|string',
             'gst_num'           => 'nullable',
+            'cin_number'        => 'nullable|string',
             'low_stock'         => 'nullable',
             'state_code'        => 'nullable',
             'email'             => 'required|email',
@@ -96,6 +97,7 @@ class GeneralSettingController extends Controller
         }
 
         $settings->gst_num           = $request->gst_num;
+        $settings->cin_number        = $request->cin_number;
         $settings->low_stock         = $request->low_stock;
         $settings->name              = $request->shop_name;
         $settings->email             = $request->email;

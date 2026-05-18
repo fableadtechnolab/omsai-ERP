@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
             'send_mail',
             'financial_year',
             'tds_apply',
+            'cin_number',
             'created_at',
             'updated_at',
         ];
