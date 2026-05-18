@@ -503,7 +503,7 @@
                             @endisset
                         </select>
 
-                        <select id="category-filter" class="form-select form-select-sm"
+                        <!-- <select id="category-filter" class="form-select form-select-sm"
                             style="margin-right:8px; min-width: 180px;">
                             <option value="">All Categories</option>
                             @isset($categories)
@@ -511,7 +511,7 @@
                                     <option value="{{ $category->id }}">{{ $category->name }}</option>
                                 @endforeach
                             @endisset
-                        </select>
+                        </select> -->
 
                     </div>
                     <div class="wordset">
@@ -555,8 +555,8 @@
                                 <th>Package Name</th>
                                 <th class="text-center">Details</th>
                                 <th>SKU</th>
-                                <th>Category</th>
-                                <th>Brand</th>
+                                <!-- <th>Category</th> -->
+                                <!-- <th>Brand</th> -->
                                 <th>Sold amount</th>
                                 <th>Sold qty</th>
                             </tr>
@@ -715,6 +715,14 @@
                 perPage = $(this).val();
                 fetchOrderReport(1);
             });
+            // <div class="detail-item">
+            //                 <span class="detail-label">Category:</span>
+            //                 <span class="detail-value">${item.category || 'N/A'}</span>
+            //             </div>
+            //  <div class="detail-item">
+            //                 <span class="detail-label">Brand:</span>
+            //                 <span class="detail-value">${item.brand || 'N/A'}</span>
+            //             </div>
 
             /** ----------------------------------------------
              * 📱 Mobile Expandable Row Functions
@@ -726,14 +734,8 @@
                             <span class="detail-label">SKU:</span>
                             <span class="detail-value">${item.SKU || 'N/A'}</span>
                         </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Category:</span>
-                            <span class="detail-value">${item.category || 'N/A'}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Brand:</span>
-                            <span class="detail-value">${item.brand || 'N/A'}</span>
-                        </div>
+                        
+                       
                         <div class="detail-item">
                             <span class="detail-label">Sold Amount:</span>
                             <span class="detail-value" style="color: #28a745; font-weight: 600;">${item.sold_amount || '₹0.00'}</span>
@@ -1075,12 +1077,13 @@
                         <button class="mobile-toggle-btn-table" onclick="window.toggleSalesReportRowDetails('${itemId}')">+</button>
                     </td>
                     <td>${item.SKU}</td>
-                    <td>${item.category}</td>
-                    <td>${item.brand ?? 'N/A'}</td>
+                    
                     <td>${item.sold_amount}</td>
                     <td>${item.sold_qty}</td>
                 </tr>`;
             });
+            // <td>${item.category}</td>
+            //         <td>${item.brand ?? 'N/A'}</td>
 
             // ✅ DESTROY OLD TABLE
             if ($.fn.DataTable.isDataTable('.datanew')) {

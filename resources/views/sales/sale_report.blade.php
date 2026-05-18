@@ -146,7 +146,7 @@
                                             <td style="padding: 10px; float: right;">
                                                 <strong style="font-size:14px; color:#7367F0; font-weight:600;">Report
                                                     Info</strong><br>
-                                                Total Subscription: {{ count($sales) }}<br>
+                                                Total Package: {{ count($sales) }}<br>
                                                 Report Date: {{ \Carbon\Carbon::now()->format('d M Y') }}
                                             </td>
                                         </tr>
@@ -155,8 +155,8 @@
                             </tr>
 
                             <tr class="heading" style="background: #F3F2F7;">
-                                <td style="padding: 10px;"><strong>Subscription Name</strong></td>
-                                <td style="padding: 10px;"><strong>Category</strong></td>
+                                <td style="padding: 10px;"><strong>Package Name</strong></td>
+                                <!-- <td style="padding: 10px;"><strong>Category</strong></td> -->
                                 <td style="padding: 10px;"><strong>Original Price</strong></td>
                                 <td style="padding: 10px;"><strong>Discount</strong></td>
                                 <td style="padding: 10px;"><strong>Final Unit Price</strong></td>
@@ -187,13 +187,13 @@
                                     <td style="padding: 10px; white-space: normal;">
                                         <a href="{{ url('product-view/' . ($sale->product->id ?? '')) }}"
                                             style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
-                                            <img src="{{ $imagePath }}" alt="Product Image"
-                                                style="width: 50px; height: 50px;">
+                                            <!-- <img src="{{ $imagePath }}" alt="Product Image"
+                                                style="width: 50px; height: 50px;"> -->
                                             <div style="font-weight: 500;">{{ $sale->product->name ?? '-' }}</div>
                                         </a>
                                     </td>
-                                    <td style="padding: 10px; white-space: normal;">
-                                        {{ $sale->product->category->name ?? 'N/A' }}</td>
+                                    <!-- <td style="padding: 10px; white-space: normal;">
+                                        {{ $sale->product->category->name ?? 'N/A' }}</td> -->
                                     <td style="padding: 10px;">
                                         {{ $currencyPosition === 'left' ? $currencySymbol . number_format($originalUnitPrice, 2) : number_format($originalUnitPrice, 2) . $currencySymbol }}
                                     </td>
