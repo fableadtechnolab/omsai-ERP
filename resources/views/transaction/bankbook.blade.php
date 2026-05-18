@@ -483,31 +483,6 @@
             });
         }
 
-        $('#exportPdf').click(function() {
-            let data = {
-                from_date: $('#fromDate').val(),
-                to_date: $('#toDate').val(),
-                year: $('#filterYear').val(),
-                bank_id: $('#bankFilter').val(),
-                status: currentStatus,
-                search: bankBookTable.search(),
-                selectedSubAdminId: localStorage.getItem("selectedSubAdminId")
-            };
-
-            $.ajax({
-                url: "{{ url('/api/export-bankbook-pdf') }}",
-                headers: {
-                    Authorization: "Bearer " + localStorage.getItem("authToken")
-                },
-                data: data,
-                success: function(res) {
-                    if (res.success) {
-                        window.open(res.file_url, '_blank');
-                    }
-                }
-            });
-        });
-
         let bankBookTable;
         let currentStatus = 'credit';
 
@@ -765,6 +740,15 @@
                 }
             }
 
+            function triggerFileDownload(fileUrl, fallbackFilename) {
+                const link = document.createElement('a');
+                link.href = fileUrl;
+                link.download = fallbackFilename || 'bankbook_export.pdf';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
             // Initialize DataTable as a display container only
             bankBookTable = $('#bankBookTable').DataTable({
                 destroy: true,
@@ -894,7 +878,7 @@
             });
 
 
-            $('#exportPdf').click(function() {
+            $('#exportPdf').off('click').on('click', function() {
                 if ($(this).prop("disabled")) {
                     return;
                 }
@@ -917,7 +901,17 @@
                     },
                     data: data,
                     success: function(res) {
-                        if (res.success) window.open(res.file_url, '_blank');
+                        if (res.success && res.file_url) {
+                            const fallbackFilename = res.file_url.split('/').pop().split('?')[0] || 'bankbook_export.pdf';
+                            triggerFileDownload(res.file_url, fallbackFilename);
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Export Failed',
+                                text: 'Could not generate PDF',
+                                confirmButtonColor: '#ff9f43'
+                            });
+                        }
                     },
                     error: function(xhr) {
                         Swal.fire({

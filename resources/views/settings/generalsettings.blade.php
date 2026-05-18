@@ -85,6 +85,13 @@
 
                             <div class="col-lg-3 col-sm-6 col-6">
                                 <div class="form-group">
+                                    <label>CIN Number</label>
+                                    <input type="text" id="cin_number" placeholder="Enter CIN Number">
+                                </div>
+                            </div>
+
+                            <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
                                     <label>Bank Name<span class="manitory">*</span></label>
                                     <input type="text" id="bank_name" placeholder="Enter Bank Name">
                                 </div>
@@ -389,6 +396,7 @@
                         $("#low_stock").val(settings.low_stock);
                         $("#shop_name").val(settings.name);
                         $("#gst_num").val(settings.gst_num);
+                        $("#cin_number").val(settings.cin_number);
                         $("#email").val(settings.email);
                         $("#phone").val(settings.phone);
                         $("#state_code").val(settings.state_code);
@@ -540,6 +548,7 @@
                 formData.append("low_stock", $("#low_stock").val());
                 formData.append("shop_name", $("#shop_name").val());
                 formData.append("gst_num", $("#gst_num").val());
+                formData.append("cin_number", $("#cin_number").val());
                 formData.append("email", $("#email").val());
                 formData.append("phone", $("#phone").val());
                 formData.append("state_code", $("#state_code").val());

@@ -363,10 +363,14 @@ class TransactionApiController extends Controller
         // 2. MAIN QUERY (with all filters + search + pagination)
         // ------------------------------------------------------------
         $query = PaymentStore::with([
-            'order:id,order_number',
-            'customInvoice:id,invoice_number',
-            'purchaseInvoice:id,invoice_number,bill_no',
-            'purchase:id,invoice_id',
+            'order:id,order_number,user_id',
+            'order.user:id,name,username',
+            'customInvoice:id,invoice_number,customer_id,vendor_id',
+            'customInvoice.customer:id,name,username',
+            'customInvoice.vendor:id,name',
+            'purchaseInvoice:id,invoice_number,bill_no,vendor_id',
+            'purchaseInvoice.vendor:id,name',
+            'purchase:id,invoice_id,vendor_id',
             'purchase.vendor:id,name',
             'user:id,name,username,branch_id',
             'bank:id,bank_name,branch_id'
@@ -427,9 +431,19 @@ class TransactionApiController extends Controller
                 } else {
                     $q->whereHas('order', function ($o) use ($search) {
                         $o->where('order_number', 'like', "%{$search}%");
+                    })->orWhereHas('order.user', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
                     })->orWhereHas('purchaseInvoice', function ($pi) use ($search) {
                         $pi->where('invoice_number', 'like', "%{$search}%")
                             ->orWhere('bill_no', 'like', "%{$search}%");
+                    })->orWhereHas('purchaseInvoice.vendor', function ($v) use ($search) {
+                        $v->where('name', 'like', "%{$search}%");
+                    })->orWhereHas('customInvoice.customer', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
+                    })->orWhereHas('customInvoice.vendor', function ($v) use ($search) {
+                        $v->where('name', 'like', "%{$search}%");
                     })->orWhereHas('user', function ($u) use ($search) {
                         $u->where('name', 'like', "%{$search}%")
                             ->orWhere('username', 'like', "%{$search}%");
@@ -494,9 +508,18 @@ class TransactionApiController extends Controller
 
             $name = '-';
             if ($p->status === 'credit') {
-                $name = $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null);
+                if ($p->order?->user) {
+                    $name = $this->combineDisplayName($p->order->user->name ?? null, $p->order->user->username ?? null);
+                } elseif ($p->customInvoice?->customer) {
+                    $name = $this->combineDisplayName($p->customInvoice->customer->name ?? null, $p->customInvoice->customer->username ?? null);
+                } else {
+                    $name = $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null);
+                }
             } else {
-                $name = $p->purchase->vendor->name ?? ($p->user->name ?? '-');
+                $name = $p->purchaseInvoice->vendor->name
+                    ?? $p->customInvoice->vendor->name
+                    ?? $p->purchase->vendor->name
+                    ?? ($p->user->name ?? '-');
             }
 
             return [
@@ -699,10 +722,14 @@ class TransactionApiController extends Controller
             });
         } else {
             $query = PaymentStore::with([
-                'order:id,order_number',
-                'customInvoice:id,invoice_number',
-                'purchaseInvoice:id,invoice_number,bill_no',
-                'purchase:id,invoice_id',
+                'order:id,order_number,user_id',
+                'order.user:id,name,username',
+                'customInvoice:id,invoice_number,customer_id,vendor_id',
+                'customInvoice.customer:id,name,username',
+                'customInvoice.vendor:id,name',
+                'purchaseInvoice:id,invoice_number,bill_no,vendor_id',
+                'purchaseInvoice.vendor:id,name',
+                'purchase:id,invoice_id,vendor_id',
                 'purchase.vendor:id,name',
                 'user:id,name,username,branch_id',
                 'bank:id,bank_name,branch_id'
@@ -752,6 +779,16 @@ class TransactionApiController extends Controller
                     })->orWhereHas('purchaseInvoice', function ($pi) use ($search) {
                         $pi->where('invoice_number', 'like', "%{$search}%")
                             ->orWhere('bill_no', 'like', "%{$search}%");
+                    })->orWhereHas('order.user', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
+                    })->orWhereHas('purchaseInvoice.vendor', function ($v) use ($search) {
+                        $v->where('name', 'like', "%{$search}%");
+                    })->orWhereHas('customInvoice.customer', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
+                    })->orWhereHas('customInvoice.vendor', function ($v) use ($search) {
+                        $v->where('name', 'like', "%{$search}%");
                     })->orWhereHas('user', function ($u) use ($search) {
                         $u->where('name', 'like', "%{$search}%")
                             ->orWhere('username', 'like', "%{$search}%");
@@ -789,9 +826,18 @@ class TransactionApiController extends Controller
 
                 $name = '-';
                 if ($p->status === 'credit') {
-                    $name = $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null);
+                    if ($p->order?->user) {
+                        $name = $this->combineDisplayName($p->order->user->name ?? null, $p->order->user->username ?? null);
+                    } elseif ($p->customInvoice?->customer) {
+                        $name = $this->combineDisplayName($p->customInvoice->customer->name ?? null, $p->customInvoice->customer->username ?? null);
+                    } else {
+                        $name = $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null);
+                    }
                 } else {
-                    $name = $p->purchase->vendor->name ?? ($p->user->name ?? '-');
+                    $name = $p->purchaseInvoice->vendor->name
+                        ?? $p->customInvoice->vendor->name
+                        ?? $p->purchase->vendor->name
+                        ?? ($p->user->name ?? '-');
                 }
 
                 $amount = (float) $p->payment_amount;
@@ -882,10 +928,14 @@ class TransactionApiController extends Controller
             });
         } else {
             $query = PaymentStore::with([
-                'order:id,order_number',
-                'customInvoice:id,invoice_number',
-                'purchaseInvoice:id,invoice_number,bill_no',
-                'purchase:id,invoice_id',
+                'order:id,order_number,user_id',
+                'order.user:id,name,username',
+                'customInvoice:id,invoice_number,customer_id,vendor_id',
+                'customInvoice.customer:id,name,username',
+                'customInvoice.vendor:id,name',
+                'purchaseInvoice:id,invoice_number,bill_no,vendor_id',
+                'purchaseInvoice.vendor:id,name',
+                'purchase:id,invoice_id,vendor_id',
                 'purchase.vendor:id,name',
                 'user:id,name,username,branch_id',
                 'bank:id,bank_name,branch_id'
@@ -934,6 +984,16 @@ class TransactionApiController extends Controller
                     })->orWhereHas('purchaseInvoice', function ($pi) use ($search) {
                         $pi->where('invoice_number', 'like', "%{$search}%")
                             ->orWhere('bill_no', 'like', "%{$search}%");
+                    })->orWhereHas('order.user', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
+                    })->orWhereHas('purchaseInvoice.vendor', function ($v) use ($search) {
+                        $v->where('name', 'like', "%{$search}%");
+                    })->orWhereHas('customInvoice.customer', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
+                    })->orWhereHas('customInvoice.vendor', function ($v) use ($search) {
+                        $v->where('name', 'like', "%{$search}%");
                     })->orWhereHas('user', function ($u) use ($search) {
                         $u->where('name', 'like', "%{$search}%")
                             ->orWhere('username', 'like', "%{$search}%");
@@ -1032,9 +1092,20 @@ class TransactionApiController extends Controller
                                 $date = \Carbon\Carbon::parse($p->payment_date)->format('d-m-Y');
 
                                 // Particulars
-                                $particulars = $p->status === 'credit'
-                                    ? $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null)
-                                    : ($p->purchase->vendor->name ?? ($p->user->name ?? '-'));
+                                if ($p->status === 'credit') {
+                                    if ($p->order?->user) {
+                                        $particulars = $this->combineDisplayName($p->order->user->name ?? null, $p->order->user->username ?? null);
+                                    } elseif ($p->customInvoice?->customer) {
+                                        $particulars = $this->combineDisplayName($p->customInvoice->customer->name ?? null, $p->customInvoice->customer->username ?? null);
+                                    } else {
+                                        $particulars = $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null);
+                                    }
+                                } else {
+                                    $particulars = $p->purchaseInvoice->vendor->name
+                                        ?? $p->customInvoice->vendor->name
+                                        ?? $p->purchase->vendor->name
+                                        ?? ($p->user->name ?? '-');
+                                }
 
                                 $bankName = $p->bank->bank_name ?? 'Cash';
                                 $amount = (float) $p->payment_amount;
