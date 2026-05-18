@@ -14,6 +14,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TransactionApiController extends Controller
 {
+    private function combineDisplayName(?string $primaryValue, ?string $secondaryValue = null): string
+    {
+        $primary = trim((string) ($primaryValue ?? ''));
+        $secondary = trim((string) ($secondaryValue ?? ''));
+
+        if ($primary !== '' && $secondary !== '' && strcasecmp($primary, $secondary) !== 0) {
+            return $primary . ' (' . $secondary . ')';
+        }
+
+        return $primary !== '' ? $primary : ($secondary !== '' ? $secondary : '-');
+    }
+
     private function resolveBranchId(Request $request)
     {
         $user               = Auth::guard('api')->user();
@@ -356,7 +368,7 @@ class TransactionApiController extends Controller
             'purchaseInvoice:id,invoice_number,bill_no',
             'purchase:id,invoice_id',
             'purchase.vendor:id,name',
-            'user:id,name,branch_id',
+            'user:id,name,username,branch_id',
             'bank:id,bank_name,branch_id'
         ])
             ->where('isDeleted', 0)
@@ -419,7 +431,8 @@ class TransactionApiController extends Controller
                         $pi->where('invoice_number', 'like', "%{$search}%")
                             ->orWhere('bill_no', 'like', "%{$search}%");
                     })->orWhereHas('user', function ($u) use ($search) {
-                        $u->where('name', 'like', "%{$search}%");
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
                     })->orWhereHas('purchase.vendor', function ($v) use ($search) {
                         $v->where('name', 'like', "%{$search}%");
                     })->orWhereHas('bank', function ($b) use ($search) {
@@ -481,7 +494,7 @@ class TransactionApiController extends Controller
 
             $name = '-';
             if ($p->status === 'credit') {
-                $name = $p->user->name ?? '-';
+                $name = $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null);
             } else {
                 $name = $p->purchase->vendor->name ?? ($p->user->name ?? '-');
             }
@@ -691,7 +704,7 @@ class TransactionApiController extends Controller
                 'purchaseInvoice:id,invoice_number,bill_no',
                 'purchase:id,invoice_id',
                 'purchase.vendor:id,name',
-                'user:id,name,branch_id',
+                'user:id,name,username,branch_id',
                 'bank:id,bank_name,branch_id'
             ])
                 ->where('isDeleted', 0)
@@ -740,7 +753,8 @@ class TransactionApiController extends Controller
                         $pi->where('invoice_number', 'like', "%{$search}%")
                             ->orWhere('bill_no', 'like', "%{$search}%");
                     })->orWhereHas('user', function ($u) use ($search) {
-                        $u->where('name', 'like', "%{$search}%");
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
                     })->orWhereHas('purchase.vendor', function ($v) use ($search) {
                         $v->where('name', 'like', "%{$search}%");
                     });
@@ -775,7 +789,7 @@ class TransactionApiController extends Controller
 
                 $name = '-';
                 if ($p->status === 'credit') {
-                    $name = $p->user->name ?? '-';
+                    $name = $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null);
                 } else {
                     $name = $p->purchase->vendor->name ?? ($p->user->name ?? '-');
                 }
@@ -873,7 +887,7 @@ class TransactionApiController extends Controller
                 'purchaseInvoice:id,invoice_number,bill_no',
                 'purchase:id,invoice_id',
                 'purchase.vendor:id,name',
-                'user:id,name,branch_id',
+                'user:id,name,username,branch_id',
                 'bank:id,bank_name,branch_id'
             ])
                 ->where('isDeleted', 0)
@@ -921,7 +935,8 @@ class TransactionApiController extends Controller
                         $pi->where('invoice_number', 'like', "%{$search}%")
                             ->orWhere('bill_no', 'like', "%{$search}%");
                     })->orWhereHas('user', function ($u) use ($search) {
-                        $u->where('name', 'like', "%{$search}%");
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
                     })->orWhereHas('purchase.vendor', function ($v) use ($search) {
                         $v->where('name', 'like', "%{$search}%");
                     })->orWhereHas('bank', function ($b) use ($search) {
@@ -1018,7 +1033,7 @@ class TransactionApiController extends Controller
 
                                 // Particulars
                                 $particulars = $p->status === 'credit'
-                                    ? ($p->user->name ?? '-')
+                                    ? $this->combineDisplayName($p->user->name ?? null, $p->user->username ?? null)
                                     : ($p->purchase->vendor->name ?? ($p->user->name ?? '-'));
 
                                 $bankName = $p->bank->bank_name ?? 'Cash';

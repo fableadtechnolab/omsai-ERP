@@ -204,6 +204,21 @@
         var authToken = localStorage.getItem("authToken");
         var selectedSubAdminId = localStorage.getItem('selectedSubAdminId');
 
+        function getDisplayName(primaryValue, fallbackValue = '') {
+            return (primaryValue ?? fallbackValue ?? '').toString().trim();
+        }
+
+        function getCombinedDisplayName(primaryValue, secondaryValue = '') {
+            const primary = (primaryValue ?? '').toString().trim();
+            const secondary = (secondaryValue ?? '').toString().trim();
+
+            if (primary && secondary && primary.toLowerCase() !== secondary.toLowerCase()) {
+                return `${primary} (${secondary})`;
+            }
+
+            return primary || secondary;
+        }
+
         $('.transaction_type-select2, .invoice_number-select2, .order_number-select2, .credit_note_type-select2').select2({
             placeholder: "Select option",
             allowClear: true,
@@ -301,7 +316,7 @@
                             var data = response.purchase;
                             $('#purchase_id').val(data.id);
                             $('#user_id').val(data.vendor_id);
-                            $('#user_name').val(data.vendor_name);
+                            $('#user_name').val(getDisplayName(data.vendor_name, data.vendor?.name));
                             $('#total_amount').val(data.total_amount);
                             $('#paid_amount').val(data.paid_amount);
                             $('#remaining_amount').val(data.remaining_amount);
@@ -329,7 +344,7 @@
                             var data = response.order;
                             $('#order_id').val(data.id);
                             $('#user_id').val(data.user_id);
-                            $('#user_name').val(data.user_name);
+                            $('#user_name').val(getCombinedDisplayName(data.user_name, data.user_username ?? data.user?.username));
                             $('#total_amount').val(data.total_amount);
                             $('#paid_amount').val(data.paid_amount);
                             $('#remaining_amount').val(data.remaining_amount);

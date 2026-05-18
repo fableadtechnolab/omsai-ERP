@@ -486,6 +486,7 @@ public function salesReturnList(Request $request)
             'user_id'          => $order->user_id,
             'order_number'     => $order->order_number,
             'user_name'        => $user->name ?? 'N/A',
+            'user_username'    => $user->username ?? '',
             'user_phone'       => $user->phone ?? '',
             'discount'         => $order->discount ?? 0,
             'shipping'         => $order->shipping ?? 0,

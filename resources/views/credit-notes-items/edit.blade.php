@@ -67,7 +67,7 @@
                         <div class="col-lg-4 col-sm-6 col-6">
                             <div class="form-group">
                                 <label id="user_label">{{ in_array($creditNoteItem->type_id, [2, 'payment']) ? 'Vendor Name' : 'Customer Name' }}</label>
-                                <input type="text" id="user_name" class="form-control" value="{{ in_array($creditNoteItem->type_id, [2, 'payment']) ? ($creditNoteItem->purchaseInvoice->vendor->name ?? 'N/A') : ($creditNoteItem->order->user->name ?? 'N/A') }}" readonly>
+                                <input type="text" id="user_name" class="form-control" value="{{ in_array($creditNoteItem->type_id, [2, 'payment']) ? ($creditNoteItem->purchaseInvoice->vendor->name ?? 'N/A') : trim(($creditNoteItem->order->user->name ?? '') . ((filled($creditNoteItem->order->user->username ?? null) && ($creditNoteItem->order->user->username ?? '') !== ($creditNoteItem->order->user->name ?? '')) ? ' (' . $creditNoteItem->order->user->username . ')' : '')) }}" readonly>
                             </div>
                         </div>
                         <div class="col-lg-4 col-sm-6 col-6">
@@ -150,6 +150,21 @@
             const $submitBtn = $('#credit-note-item-form button[type="submit"]');
             const submitBtnDefaultHtml = $submitBtn.html();
 
+            function getDisplayName(primaryValue, fallbackValue = '') {
+                return (primaryValue ?? fallbackValue ?? '').toString().trim();
+            }
+
+            function getCombinedDisplayName(primaryValue, secondaryValue = '') {
+                const primary = (primaryValue ?? '').toString().trim();
+                const secondary = (secondaryValue ?? '').toString().trim();
+
+                if (primary && secondary && primary.toLowerCase() !== secondary.toLowerCase()) {
+                    return `${primary} (${secondary})`;
+                }
+
+                return primary || secondary;
+            }
+
             function toggleSubmitLoading(isLoading) {
                 if (isLoading) {
                     $submitBtn
@@ -216,7 +231,7 @@
 
                         $('#order_id').val(data.order.id);
                         $('#user_id').val(data.order.user_id);
-                        $('#user_name').val(data.order.user_name);
+                        $('#user_name').val(getCombinedDisplayName(data.order.user_name, data.order.user_username ?? data.order.user?.username));
                         $('#total_amt').val(data.order.total_amount);
                         $('#total_paid').val(data.order.paid_amount);
                         $('#remaining_amt').val(data.order.remaining_amount);
@@ -268,7 +283,7 @@
 
                         $('#purchase_id').val(data.purchase.id);
                         $('#user_id').val(data.purchase.vendor_id);
-                        $('#user_name').val(data.purchase.vendor_name);
+                        $('#user_name').val(getDisplayName(data.purchase.vendor_name, data.purchase.vendor?.name));
                         $('#total_amt').val(data.purchase.total_amount);
                         $('#total_paid').val(data.purchase.paid_amount);
                         $('#remaining_amt').val(data.purchase.remaining_amount);
