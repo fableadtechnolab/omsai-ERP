@@ -206,30 +206,6 @@
                 });
             }
 
-            function setStartAndEndDateFromDuration() {
-                const duration = parseInt($durationInput.val(), 10);
-                if (!Number.isFinite(duration) || duration <= 0) {
-                    setDateInputValue($endDateInput, '');
-                    return;
-                }
-
-                let startDate = parsePlanDate($startDateInput.val());
-                if (!startDate) {
-                    startDate = moment();
-                    setDateInputValue($startDateInput, startDate);
-                }
-
-                const endDate = startDate.clone().add(duration, 'days');
-                setDateInputValue($endDateInput, endDate);
-            }
-
-            $durationInput.on('input change', setStartAndEndDateFromDuration);
-            $startDateInput.on('change', function() {
-                if ($durationInput.val()) {
-                    setStartAndEndDateFromDuration();
-                }
-            });
-
             $('#images').on('change', function(event) {
                 const files = Array.from(event.target.files || []);
                 const previewDiv = $('.image-preview');
@@ -313,8 +289,8 @@
 
                 const startDateForApi = formatDateForApi($startDateInput.val());
                 const endDateForApi = formatDateForApi($endDateInput.val());
-                formData.set('start_date', startDateForApi || null);
-                formData.set('end_date', endDateForApi || null);
+                formData.set('start_date', startDateForApi || '');
+                formData.set('end_date', endDateForApi || '');
 
                 $('.error_name, .error_plan_duration_days, .error_price, .error_located_in, .error_start_date, .error_end_date, .error_gst_option, .error_product_gst, .error_images').text('');
 
