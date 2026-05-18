@@ -565,7 +565,7 @@ class AuthController extends Controller
                 $q->where('branch_id', $BranchID);
             })
             ->take(10)
-            ->get(['id', 'name', 'price', 'quantity', 'images', 'category_id', 'gst_option', 'product_gst', 'is_plan', 'start_date', 'end_date']);
+            ->get(['id', 'name', 'price', 'quantity', 'images', 'category_id', 'gst_option', 'product_gst', 'is_plan', 'plan_duration_days', 'start_date', 'end_date']);
 
         // Search orders by order number or customer name
         $orders = Order::with('user:id,name')
@@ -618,6 +618,7 @@ class AuthController extends Controller
                     'gst_option'  => $product->gst_option,
                     'product_gst' => $product->product_gst,
                     'is_plan'     => (int) ($product->is_plan ?? 0),
+                    'plan_duration_days' => $product->plan_duration_days,
                     'start_date'  => $product->start_date,
                     'end_date'    => $product->end_date,
                     'image'       => $imageFileName ? asset(env('ImagePath') . 'storage/' . $imageFileName) : asset(env('ImagePath') . 'admin/assets/img/product/noimage.png'),

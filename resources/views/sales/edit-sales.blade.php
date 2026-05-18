@@ -784,6 +784,7 @@
     data-gst-option="{{ $gstOption }}"
     data-product-gst="{{ $product->product_gst ?? '[]' }}"
     data-is-plan="{{ (int) ($product->is_plan ?? 0) }}"
+    data-plan-duration-days="{{ (int) ($product->plan_duration_days ?? 0) }}"
     data-start-date="{{ !empty($product->start_date) ? \Carbon\Carbon::parse($product->start_date)->format('Y-m-d') : '' }}"
     data-end-date="{{ !empty($product->end_date) ? \Carbon\Carbon::parse($product->end_date)->format('Y-m-d') : '' }}"
     data-discount="{{ $product->discount ?? 0 }}"
@@ -891,9 +892,10 @@ $gstDataForAttribute = '[]';
                                         }
                                     @endphp
 
-                                    <tr data-product-id="{{ $item->product_id }}" data-gst-option="{{ $gstOption }}"
+<tr data-product-id="{{ $item->product_id }}" data-gst-option="{{ $gstOption }}"
     data-product-gst="{{ $gstDataForAttribute }}"
     data-is-plan="{{ (int) ($item->product->is_plan ?? 0) }}"
+    data-plan-duration-days="{{ (int) ($item->product->plan_duration_days ?? 0) }}"
     data-default-price="{{ number_format($item->price, 2, '.', '') }}"
     data-start-date="{{ !empty($item->start_date) ? \Carbon\Carbon::parse($item->start_date)->format('Y-m-d') : (!empty($item->product->start_date) ? \Carbon\Carbon::parse($item->product->start_date)->format('Y-m-d') : '') }}"
     data-end-date="{{ !empty($item->end_date) ? \Carbon\Carbon::parse($item->end_date)->format('Y-m-d') : (!empty($item->product->end_date) ? \Carbon\Carbon::parse($item->product->end_date)->format('Y-m-d') : '') }}"
@@ -912,7 +914,7 @@ $gstDataForAttribute = '[]';
                                                         alt="No image" width="40">
                                                 @endif
                                             </a>
-                                            <a href="javascript:void(0);">{{ $item->product->name ?? 'N/A' }}</a>
+                                            <a href="javascript:void(0);">{{ ($item->product->name ?? 'N/A') . ((int) ($item->product->is_plan ?? 0) === 1 && !empty($item->product->plan_duration_days) ? ' (' . (int) $item->product->plan_duration_days . ' days)' : '') }}</a>
                                             <span class="gst-badge {{ $gstOption === 'with_gst' ? 'with' : 'without' }}">
                                                 {{ $gstOption === 'with_gst' ? 'With GST' : 'Without GST' }}
                                             </span>
@@ -2151,6 +2153,53 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             return `${day}/${month}/${year}`;
                         }
 
+                        function getPackageDurationDays(value) {
+                            const parsed = parseInt(value, 10);
+                            return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+                        }
+
+                        function getDefaultPackageStartDateEdit() {
+                            const orderDate = normalizeDateInputValue($('#order_date').val()) || moment().format('YYYY-MM-DD');
+                            return moment(orderDate, 'YYYY-MM-DD').add(1, 'day').format('YYYY-MM-DD');
+                        }
+
+                        function resolveEditPackageDates(durationDays, startDate = '', endDate = '') {
+                            const normalizedStartDate = normalizeDateInputValue(startDate);
+                            const normalizedEndDate = normalizeDateInputValue(endDate);
+                            const validDurationDays = getPackageDurationDays(durationDays);
+
+                            if (validDurationDays <= 0) {
+                                return {
+                                    start_date: normalizedStartDate,
+                                    end_date: normalizedEndDate
+                                };
+                            }
+
+                            const resolvedStartDate = normalizedStartDate || getDefaultPackageStartDateEdit();
+                            const resolvedEndDate = resolvedStartDate
+                                ? moment(resolvedStartDate, 'YYYY-MM-DD').add(validDurationDays - 1, 'days').format('YYYY-MM-DD')
+                                : normalizedEndDate;
+
+                            return {
+                                start_date: resolvedStartDate,
+                                end_date: resolvedEndDate
+                            };
+                        }
+
+                        function getPackageDisplayName(name, durationDays, isPlan) {
+                            const baseName = String(name || '').trim();
+                            if (Number(isPlan) !== 1) {
+                                return baseName;
+                            }
+
+                            const validDurationDays = getPackageDurationDays(durationDays);
+                            if (validDurationDays <= 0) {
+                                return baseName;
+                            }
+
+                            return `${baseName} (${validDurationDays} days)`;
+                        }
+
                         function initPackageDatePickers($scope = null) {
                             if (typeof $.fn.datetimepicker !== 'function') {
                                 return;
@@ -2322,8 +2371,17 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 }
 
                                 const productId = String($row.data('product-id') || '');
-                                const existingStart = String($row.attr('data-start-date') || '').trim();
-                                const existingEnd = String($row.attr('data-end-date') || '').trim();
+                                const durationDays = getPackageDurationDays($row.attr('data-plan-duration-days'));
+                                const resolvedDates = resolveEditPackageDates(
+                                    durationDays,
+                                    String($row.attr('data-start-date') || '').trim(),
+                                    String($row.attr('data-end-date') || '').trim()
+                                );
+                                const existingStart = resolvedDates.start_date;
+                                const existingEnd = resolvedDates.end_date;
+
+                                $row.attr('data-start-date', existingStart);
+                                $row.attr('data-end-date', existingEnd);
 
                                 packageDateHtml += `
                                     <div class="package-date-fields start-end-date-box mb-2">
@@ -2450,7 +2508,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                         // Add product to table
                         function addProductToTable(productId, productName, productImage, productPrice, gstOption, productGst,
-    existingGstDetails = null, unit = 'N/A', discount = 0, stock = 999999, isPlan = 0, startDate = '', endDate = '') {
+    existingGstDetails = null, unit = 'N/A', discount = 0, stock = 999999, isPlan = 0, startDate = '', endDate = '', planDurationDays = 0) {
                             const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
                             const normalizedInitialPrice = normalizeProductPrice(productPrice);
                             const resolvedPrice = isMaterialEntry ? 0 : (normalizedInitialPrice !== null ? normalizedInitialPrice : 0);
@@ -2491,17 +2549,23 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             }
 
                             const canEditPackageDates = Number(isPlan) === 1;
-                            const normalizedStartDate = normalizeDateInputValue(startDate);
-                            const normalizedEndDate = normalizeDateInputValue(endDate);
+                            const resolvedPackageDates = canEditPackageDates
+                                ? resolveEditPackageDates(planDurationDays, startDate, endDate)
+                                : {
+                                    start_date: normalizeDateInputValue(startDate),
+                                    end_date: normalizeDateInputValue(endDate)
+                                };
+                            const normalizedStartDate = resolvedPackageDates.start_date;
+                            const normalizedEndDate = resolvedPackageDates.end_date;
 
                             const newRow = `
-<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${Number(isPlan) === 1 ? 1 : 0}" data-default-price="${resolvedPrice.toFixed(2)}" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
+<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${Number(isPlan) === 1 ? 1 : 0}" data-plan-duration-days="${getPackageDurationDays(planDurationDays)}" data-default-price="${resolvedPrice.toFixed(2)}" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
                 <td>${rowCount}</td>
                 <td class="">
                     <a class="product-img">
                         <img src="${productImage}" alt="product" width="40">
                     </a>
-                    <a href="javascript:void(0);">${productName}</a>
+                    <a href="javascript:void(0);">${getPackageDisplayName(productName, planDurationDays, isPlan)}</a>
                     ${gstBadge}
                 </td>
                 <td data-label="Unit">${unit}</td>
@@ -3112,6 +3176,7 @@ $('#cash_amount, #online_amount').on('input', function() {
                                     const optionPrice = normalizeProductPrice(getOptionData(option, 'price'));
                                     const optionStartDate = normalizeDateInputValue(getOptionData(option, 'start-date', ''));
                                     const optionEndDate = normalizeDateInputValue(getOptionData(option, 'end-date', ''));
+                                    const optionPlanDurationDays = getPackageDurationDays(getOptionData(option, 'plan-duration-days', 0));
 
                                     if (optionPrice !== null) {
                                      const optionStock = parseFloat(getOptionData(option, 'stock', 999999)) || 999999;
@@ -3128,7 +3193,8 @@ addProductToTable(
     optionStock,
     parseInt(getOptionData(option, 'is-plan', 0), 10) || 0,
     optionStartDate,
-    optionEndDate
+    optionEndDate,
+    optionPlanDurationDays
 );
                                         return;
                                     }
@@ -3154,7 +3220,8 @@ addProductToTable(
     parseFloat(product.quantity ?? product.stock ?? 999999) || 999999,
     parseInt(getOptionData(option, 'is-plan', product.is_plan ?? 0), 10) || 0,
     optionStartDate || normalizeDateInputValue(product.start_date),
-    optionEndDate || normalizeDateInputValue(product.end_date)
+    optionEndDate || normalizeDateInputValue(product.end_date),
+    optionPlanDurationDays || getPackageDurationDays(product.plan_duration_days)
 );
                                         })
                                         .fail(function() {
@@ -3171,7 +3238,8 @@ addProductToTable(
     parseFloat(getOptionData(option, 'stock', 999999)) || 999999,
     parseInt(getOptionData(option, 'is-plan', 0), 10) || 0,
     optionStartDate,
-    optionEndDate
+    optionEndDate,
+    optionPlanDurationDays
 );
                                         });
 
@@ -3208,6 +3276,12 @@ addProductToTable(
                                 if ($row.length) {
                                     if ($(this).hasClass('start-date-input')) {
                                         $row.attr('data-start-date', normalizedDate);
+                                        const durationDays = getPackageDurationDays($row.attr('data-plan-duration-days'));
+                                        if (durationDays > 0 && normalizedDate) {
+                                            const computedEndDate = moment(normalizedDate, 'YYYY-MM-DD').add(durationDays - 1, 'days').format('YYYY-MM-DD');
+                                            $row.attr('data-end-date', computedEndDate);
+                                            $(`.package-end-date[data-product-id="${productId}"]`).val(formatDateForDisplay(computedEndDate));
+                                        }
                                     } else {
                                         $row.attr('data-end-date', normalizedDate);
                                     }

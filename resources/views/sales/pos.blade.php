@@ -1019,7 +1019,7 @@
 
         .product-lists li:last-child {
             width: 40px;
-            text-align: center;
+            text-align: right;
             flex-shrink: 0;
         }
 
@@ -1034,7 +1034,7 @@
             /* grid-template-columns: max-content max-content; */
             align-items: start;
             justify-content: start;
-            gap: 12px;
+            gap: 1px;
             margin-top: 8px;
         }
 
@@ -2833,8 +2833,13 @@
             const categoryId = product.category_id || 0;
             const isPlan = String(product.is_plan ?? 0);
             const isPackageProduct = isPackagePlan(isPlan);
-            const packageStartDate = normalizeDateInputValue(product.start_date);
-            const packageEndDate = normalizeDateInputValue(product.end_date);
+            const packageDurationDays = getPackageDurationDays(product.plan_duration_days);
+            const packageDates = isPackageProduct
+                ? resolvePackageDatesByDuration(packageDurationDays, product.start_date, product.end_date)
+                : {
+                    start_date: normalizeDateInputValue(product.start_date),
+                    end_date: normalizeDateInputValue(product.end_date)
+                };
 
             if (!isPackageProduct && !isQuotationModeEnabled() && stock <= 0) {
                 Swal.fire({
@@ -2901,10 +2906,11 @@
                 quantity: 1,
                 stock: stock,
                 is_plan: isPlan,
+                plan_duration_days: packageDurationDays,
                 gst_option: gstOption,
                 product_gst: productGst,
-                start_date: packageStartDate,
-                end_date: packageEndDate,
+                start_date: packageDates.start_date,
+                end_date: packageDates.end_date,
                 discount_percentage: 0,
                 discount_amount: 0
             });
@@ -3390,6 +3396,67 @@
 
             const parsed = moment(rawValue, ['YYYY-MM-DD', 'DD/MM/YYYY', moment.ISO_8601], true);
             return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '';
+        }
+
+        function getPackageDurationDays(value) {
+            const parsed = parseInt(value, 10);
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        }
+
+        function getDefaultPackageStartDatePos() {
+            const orderDate = normalizeDateInputValue($('#order_date').val()) || moment().format('YYYY-MM-DD');
+            return moment(orderDate, 'YYYY-MM-DD').add(1, 'day').format('YYYY-MM-DD');
+        }
+
+        function resolvePackageDatesByDuration(durationDays, startDate = '', endDate = '') {
+            const normalizedStartDate = normalizeDateInputValue(startDate);
+            const normalizedEndDate = normalizeDateInputValue(endDate);
+            const validDurationDays = getPackageDurationDays(durationDays);
+
+            if (validDurationDays <= 0) {
+                return {
+                    start_date: normalizedStartDate,
+                    end_date: normalizedEndDate
+                };
+            }
+
+            const resolvedStartDate = normalizedStartDate || getDefaultPackageStartDatePos();
+            const resolvedEndDate = resolvedStartDate
+                ? moment(resolvedStartDate, 'YYYY-MM-DD').add(validDurationDays - 1, 'days').format('YYYY-MM-DD')
+                : normalizedEndDate;
+
+            return {
+                start_date: resolvedStartDate,
+                end_date: resolvedEndDate
+            };
+        }
+
+        function getPackageDisplayName(name, durationDays, isPlan) {
+            const baseName = String(name || '').trim();
+            if (!isPackagePlan(isPlan)) {
+                return baseName;
+            }
+
+            const validDurationDays = getPackageDurationDays(durationDays);
+            if (validDurationDays <= 0) {
+                return baseName;
+            }
+
+            return `${baseName} (${validDurationDays} days)`;
+        }
+
+        function getPackageDisplayMarkup(name, durationDays, isPlan) {
+            const baseName = String(name || '').trim();
+            if (!isPackagePlan(isPlan)) {
+                return `<span style="display: inline-block; white-space: nowrap;">${baseName}</span>`;
+            }
+
+            const validDurationDays = getPackageDurationDays(durationDays);
+            if (validDurationDays <= 0) {
+                return `<span style="display: inline-block; white-space: nowrap;">${baseName}</span>`;
+            }
+
+            return `<span style="display: inline-block; white-space: nowrap;">${baseName} <span style="font-size: 14px; font-weight: 500;">(${validDurationDays} days)</span></span>`;
         }
 
         function applyRenewalPrefillIfNeeded() {
@@ -4103,12 +4170,15 @@
                     const endRaw = String($(`.package-end-date[data-id="${itemId}"]`).val() || '').trim();
                     const normalizedStartDate = normalizeDateInputValue(startRaw);
                     const normalizedEndDate = normalizeDateInputValue(endRaw);
+                    const durationDays = getPackageDurationDays(item.plan_duration_days);
 
                     // Keep existing values if a user is mid-typing an invalid date.
                     if (startRaw === '' || normalizedStartDate) {
                         item.start_date = normalizedStartDate;
                     }
-                    if (endRaw === '' || normalizedEndDate) {
+                    if (durationDays > 0 && item.start_date) {
+                        item.end_date = moment(item.start_date, 'YYYY-MM-DD').add(durationDays - 1, 'days').format('YYYY-MM-DD');
+                    } else if (endRaw === '' || normalizedEndDate) {
                         item.end_date = normalizedEndDate;
                     }
 
@@ -4141,6 +4211,7 @@
                         const gstRate = item.product_gst || null;
                         const showNoGstMessage = globalGstOption === "with" && !hasProductGST;
                         const isPackageItem = isPackagePlan(item.is_plan);
+                        const itemDisplayMarkup = getPackageDisplayMarkup(item.name, item.plan_duration_days, item.is_plan);
                         const startDateValue = formatPosOrderDateForDisplay(normalizeDateInputValue(item.start_date));
                         const endDateValue = formatPosOrderDateForDisplay(normalizeDateInputValue(item.end_date));
 
@@ -4204,7 +4275,7 @@
                                                     <img src="${item.image}" alt="${item.name}">
                                                 </div>
                                                 <div class="productcontet">
-                                                    <h4 style="text-transform: capitalize;">${item.name}
+                                                    <h4 style="text-transform: capitalize; line-height: 1.25; white-space: nowrap;">${itemDisplayMarkup}
                                                         <a href="javascript:void(0);" class="ms-2 edit-item" data-id="${item.id}">
                                                             <img src="{{ env('ImagePath') . '/admin/assets/img/icons/edit-5.svg' }}" alt="edit">
                                                         </a>
@@ -4466,8 +4537,13 @@
                 var isPlan = String($product.data("is-plan") ?? '0');
                 var isPackageProduct = isPackagePlan(isPlan);
                 var gstOption = $product.data("gst-option") || "without_gst";
-                var packageStartDate = normalizeDateInputValue($product.data("start-date"));
-                var packageEndDate = normalizeDateInputValue($product.data("end-date"));
+                var packageDurationDays = getPackageDurationDays($product.data("plan-duration-days"));
+                var packageDates = isPackageProduct
+                    ? resolvePackageDatesByDuration(packageDurationDays, $product.data("start-date"), $product.data("end-date"))
+                    : {
+                        start_date: normalizeDateInputValue($product.data("start-date")),
+                        end_date: normalizeDateInputValue($product.data("end-date"))
+                    };
 
                 if (!isPackageProduct && !isQuotationModeEnabled() && productStock <= 0) {
                     Swal.fire({
@@ -4540,10 +4616,11 @@
                     quantity: 1,
                     stock: productStock,
                     is_plan: isPlan,
+                    plan_duration_days: packageDurationDays,
                     gst_option: gstOption,
                     product_gst: productGst,
-                    start_date: packageStartDate,
-                    end_date: packageEndDate,
+                    start_date: packageDates.start_date,
+                    end_date: packageDates.end_date,
                     discount_percentage: 0,
                     discount_amount: 0
                 });
@@ -5498,6 +5575,7 @@
                          data-stock="${product.quantity}"
                          data-located-in="${String(product.located_in || '').trim().toLowerCase()}"
                          data-is-plan="${product.is_plan ?? 0}"
+                         data-plan-duration-days="${product.plan_duration_days ?? 0}"
                          data-start-date="${normalizeDateInputValue(product.start_date)}"
                          data-end-date="${normalizeDateInputValue(product.end_date)}"
                          data-gst-option="${gstOption}"
@@ -5734,6 +5812,7 @@
                                         data-image="${product.image}"
                                         data-stock="${product.quantity ?? product.stock ?? product.current_stock ?? product.available_qty ?? 0}"
                                         data-is-plan="${product.is_plan ?? 0}"
+                                        data-plan-duration-days="${product.plan_duration_days ?? 0}"
                                         data-start-date="${normalizeDateInputValue(product.start_date)}"
                                         data-end-date="${normalizeDateInputValue(product.end_date)}"
                                         data-category="${product.category_id ?? 0}"
@@ -5775,8 +5854,13 @@
                 const productStock = parseQuantityValue($btn.data("stock"));
                 const isPlan = String($btn.data("is-plan") ?? 0);
                 const isPackageProduct = isPackagePlan(isPlan);
-                const packageStartDate = normalizeDateInputValue($btn.data("start-date"));
-                const packageEndDate = normalizeDateInputValue($btn.data("end-date"));
+                const packageDurationDays = getPackageDurationDays($btn.data("plan-duration-days"));
+                const packageDates = isPackageProduct
+                    ? resolvePackageDatesByDuration(packageDurationDays, $btn.data("start-date"), $btn.data("end-date"))
+                    : {
+                        start_date: normalizeDateInputValue($btn.data("start-date")),
+                        end_date: normalizeDateInputValue($btn.data("end-date"))
+                    };
                 const categoryId = $btn.data("category");
                 const gstOptionItem = $btn.data("gst-option") || "without_gst";
                 let productGst = $btn.data("product-gst") || null;
@@ -5815,10 +5899,11 @@
                         quantity: 1,
                         stock: productStock,
                         is_plan: isPlan,
+                        plan_duration_days: packageDurationDays,
                         gst_option: gstOptionItem,
                         product_gst: productGst,
-                        start_date: packageStartDate,
-                        end_date: packageEndDate,
+                        start_date: packageDates.start_date,
+                        end_date: packageDates.end_date,
                         discount_percentage: 0,
                         discount_amount: 0
                     });
