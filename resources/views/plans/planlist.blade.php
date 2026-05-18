@@ -236,6 +236,7 @@
                                 <th class="details-column">Details</th>
                                 <th>Duration</th>
                                 <th>Category</th>
+                                <th>HSN Code</th>
                                 <th>Price</th>
                                 <th>Status</th>
                                 <th>Action</th>
@@ -444,6 +445,7 @@
                             response.data.forEach(plan => {
                                 const duration = plan.plan_duration_days ? (plan.plan_duration_days + ' days') : '-';
                                 const location = plan.located_in || '-';
+                                const hsnCode = String(plan.hsn_code || '').trim() || '-';
                                 const price = Number(plan.price || 0).toFixed(2);
                                 const statusLabel = getStatusLabel(plan.status);
                                 const planImage = resolvePlanImage(plan);
@@ -463,6 +465,7 @@
                                             <div class="card card-body p-2 bg-light border">
                                                 <p class="mb-1"><strong>Duration:</strong> ${duration}</p>
                                                 <p class="mb-1"><strong>Category:</strong> ${location}</p>
+                                                <p class="mb-1"><strong>HSN Code:</strong> ${hsnCode}</p>
                                                 <p class="mb-1"><strong>Price:</strong> ${price}</p>
                                                 <p class="mb-1"><strong>Status:</strong> ${plan.status ?? 'active'}</p>
                                                 <div class="mt-2">
@@ -474,6 +477,7 @@
                                     detailsToggle,
                                     duration,
                                     location,
+                                    hsnCode,
                                     price,
                                     statusLabel,
                                     getActionButtons(plan.id)

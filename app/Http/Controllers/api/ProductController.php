@@ -498,6 +498,7 @@ class ProductController extends Controller
             'name' => 'required|string|max:255',
             'plan_duration_days' => 'nullable|integer|min:1',
             'price' => 'required|numeric|gt:0',
+            'hsn_code' => 'nullable|string|max:255',
             'located_in' => 'nullable|in:village,city',
             'gst_option' => 'nullable|in:with_gst,without_gst',
             'product_gst' => 'nullable|array',
@@ -508,6 +509,7 @@ class ProductController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ], [], [
             'plan_duration_days' => 'duration',
+            'hsn_code' => 'HSN code',
             'located_in' => 'located in',
             'gst_option' => 'GST option',
             'product_gst' => 'GST rates',
@@ -552,6 +554,7 @@ class ProductController extends Controller
             'branch_id' => $branchId,
             'name' => $validated['name'],
             'price' => $validated['price'],
+            'hsn_code' => $validated['hsn_code'] ?? null,
             'quantity' => 1,
             'availablility' => 'in_stock',
             'status' => 'active',
@@ -622,6 +625,7 @@ class ProductController extends Controller
             'name' => 'required|string|max:255',
             'plan_duration_days' => 'nullable|integer|min:1',
             'price' => 'required|numeric|gt:0',
+            'hsn_code' => 'nullable|string|max:255',
             'located_in' => 'nullable|in:village,city',
             'gst_option' => 'nullable|in:with_gst,without_gst',
             'product_gst' => 'nullable|array',
@@ -632,6 +636,7 @@ class ProductController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ], [], [
             'plan_duration_days' => 'duration',
+            'hsn_code' => 'HSN code',
             'located_in' => 'located in',
             'gst_option' => 'GST option',
             'product_gst' => 'GST rates',
@@ -674,6 +679,7 @@ class ProductController extends Controller
         $plan->update([
             'name' => $validated['name'],
             'price' => $validated['price'],
+            'hsn_code' => $validated['hsn_code'] ?? null,
             'quantity' => 1,
             'availablility' => 'in_stock',
             'status' => $plan->status ?? 'active',

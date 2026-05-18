@@ -1,1063 +1,849 @@
-
 <!DOCTYPE html>
 <html>
-
 <head>
     <meta charset="utf-8">
     <title>Invoice PDF</title>
     <style>
         @page {
             size: A4;
-            margin: 2mm;
+            margin: 4mm;
         }
 
         body {
-            font-family: 'DejaVu Sans', 'Helvetica Neue', 'Helvetica', Arial, sans-serif;
-            font-size: 12px;
-            /* Set base font size here */
             margin: 0;
             padding: 0;
-            background: white;
+            font-family: DejaVu Sans, Arial, sans-serif;
+            font-size: 11px;
+            color: #000;
+            background: #fff;
         }
 
-        .pdf-wrapper {
-            margin-top: 3mm;
-            /* ensures top border is visible */
-        }
-
-        .card-body {
-            width: 95%;
-            /* min-height: auto; */
-            min-height: 283mm;
-            padding: 3mm;
-            margin: auto;
+        .sheet {
+            /* border: 1px solid #000; */
+            padding: 3px;
             box-sizing: border-box;
-            background: white;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-            border: 1px solid black; /* thicker border */
-            font-size: 12px;
+            min-height: 200mm;
             position: relative;
         }
 
-        table,
-        table td,
-        table th {
-            font-size: inherit;
-            /* Make sure tables inherit the font size */
+        .watermark {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            transform: translate(-50%, -50%);
+        }
+
+        .watermark img {
+            height: 140px;
+            width: auto;
+            max-width: none;
+            max-height: none;
+            opacity: 0.10;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            margin: 0;
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            /* margin-bottom: 20px; */
+            border-spacing: 0;
+            table-layout: fixed;
         }
 
-        .header-table {
-            background-color: #f8f9fa;
-            border: 1px solid #dee2e6;
-            margin-bottom: 30px;
-        }
-
-        .header-table td {
-            padding: 10px;
-            border: 1px solid #dee2e6;
+        td, th {
+            border: 1px solid #000;
+            padding: 3px 4px;
             vertical-align: top;
+            word-wrap: break-word;
+            border-color: #000;
+            border-style: solid;
         }
 
-        .table-bordered th,
-        .table-bordered td {
-            border: 1px solid #dee2e6;
-            padding: 4px 8px;
+        .stacked-table {
+            margin-top: 0;
         }
 
-        .table-bordered thead tr {
-            background-color: #e9ecf0ff;
-            color: #333;
+        .stacked-table tr:first-child > td,
+        .stacked-table tr:first-child > th {
+            border-top: none;
         }
 
-        .table-bordered tbody tr:nth-child(even) {
-            background-color: #f2f2f2;
-        }
-
-        .table-bordered tfoot tr {
-            /* font-weight: bold; */
-            /* background-color: #e9ecef; */
-        }
-
-        .text-end {
-            /* text-align: right; */
+        .no-border,
+        .no-border td,
+        .no-border th {
+            border: none !important;
         }
 
         .text-center {
             text-align: center;
         }
 
-        .mb-0 {
-            /* margin-bottom: 0; */
-        }
-
-        h3,
-        h4 {
-            margin: 0 0 10px 0;
-            color: #343a40;
-        }
-
-    .qr-details-box {
-    text-align: center;
-    vertical-align: middle;
-
-}
-
-.qr-details-box img {
-    display: block;
-    margin: auto 10px ; /* auto handles left & right center */
-}
-
-        .invoice-title {
-            /* text-transform: uppercase; */
-            /* letter-spacing: 2px; */
-            /* border-bottom: 2px solid #e5e7ebff; */
-            /* display: inline-block; */
-            /* padding-bottom: 5px; */
-            /* margin-bottom: 20px; */
-        }
-
-        .logo-container {
-            /* position: relative; */
-            /* min-height: 50px; */
-            /* margin-bottom: 10px; */
-        }
-
-        /* .logo-container .qr-code {
-            height: 60px;
-            position: absolute;
-            top: 0;
-            left: 0;
-        } */
-
-        /* .logo-container .company-logo {
-            height: 50px;
-            position: absolute;
-            top: 0;
-            left: 0;
-        } */
-
-        /* .logo-container .company-details {
-            text-align: center;
-        } */
-
-
-        /* .signature-section img {
-            height: 50px;
-            margin-top: 5px;
-        } */
-
-        /* .signature-section {
-            margin-top: 50px;
+        .text-right {
             text-align: right;
-        } */
-         /* ===== PRODUCT NAME WRAP FIX ===== */
-
-
-
-
-        @php
-            $totalthing = count($orderItems);
-            $footerBottom = ($totalthing > 5) ? 60 : 45;
-        @endphp
-
-        .footer-section {
-            position: absolute;
-            bottom: 20px;
-            left: 0;
-            width: 100%;
         }
 
-        .invoice-label-nowrap {
+        .text-middle {
+            vertical-align: middle;
+        }
+
+        .fw-bold {
+            font-weight: bold;
+        }
+
+        .title {
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.1;
+        }
+
+        .tiny {
+            font-size: 10px;
+        }
+
+        .small {
+            font-size: 10px;
+        }
+
+        .normal {
+            font-size: 10px;
+        }
+
+        .logo {
+            max-width: 95px;
+            max-height: 40px;
+            display: block;
+            margin: 3px auto 0;
+        }
+
+        .header-box td {
+            height: 92px;
+        }
+
+        .party-box td {
+            height: 68px;
+        }
+
+        .title-box {
+            text-align: center;
+            vertical-align: top;
+            padding-top: 1px;
+        }
+
+        .title-box .title {
+            font-size: 10px;
+            letter-spacing: 0.2px;
+        }
+
+        .meta-cell {
+            padding: 0;
+        }
+
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .meta-table tr:first-child td {
+            border-top: none;
+        }
+
+        .meta-table td:first-child {
+            border-left: none;
+        }
+
+        .meta-table td:last-child {
+            border-right: none;
+        }
+
+        .meta-cell table td {
+            height: 24px;
+            padding: 3px 5px;
+        }
+
+        .meta-logo {
+            max-width: 54px;
+            max-height: 24px;
+            display: block;
+            margin: 2px auto 0;
+        }
+
+        .header-left-cell {
+            padding: 0;
+        }
+
+        .header-left-inner td {
+            border: none;
+            padding: 2px 3px;
+            vertical-align: top;
+        }
+
+        .header-left-title {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 1.1;
+            margin: 0 0 2px 0;
+        }
+
+        .header-logo-wrap {
+            text-align: center;
+            padding-top: 2px;
+        }
+
+        .header-logo-wrap img {
+            max-width: 95px;
+            max-height: 36px;
+            display: inline-block;
+        }
+
+        .meta-top-row td {
+            height: 20px;
+            vertical-align: middle;
+        }
+
+        .meta-main-row td {
+            height: 28px;
+            vertical-align: top;
+        }
+
+        .meta-terms-row td {
+            height: 18px;
+            vertical-align: top;
+        }
+
+        .meta-terms-label {
+            border-left: none !important;
+            border-right: none !important;
+        }
+
+        .meta-terms-value {
+            border-left: none !important;
+            border-right: none !important;
+        }
+
+        .meta-terms-row.no-bottom-border td {
+            border-bottom: none;
+        }
+
+        .meta-spacer-row td {
+            border: none;
+            height: 26px;
+        }
+
+        .meta-logo-cell {
+            text-align: center;
+            vertical-align: middle;
+            padding: 0;
+        }
+
+        .meta-group-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 2px;
             white-space: nowrap;
-            word-break: keep-all;
-            width: 58px;
+        }
+
+        .meta-group-value {
+            display: block;
+            font-weight: bold;
+        }
+
+        .meta-value-cell {
+            font-weight: bold;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        .meta-label-cell {
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .item-body td {
+            border-top: none;
+            border-bottom: none;
+        }
+
+        .item-body-last td {
+            border-bottom: 1px solid #000;
+        }
+
+        .item-head th {
+            font-size: 10px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 1.1;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+
+        .item-row td {
+            height: 20px;
+        }
+
+        .description-cell {
+            white-space: pre-line;
+
+        }
+
+        .description-primary {
+            font-weight: bold;
+        }
+
+        .description-secondary {
+            display: block;
+            margin-top: 2px;
+        }
+
+        .filler-row td {
+            height: 20px;
+        }
+
+        .totals-strip td {
+            font-size: 10px;
+            font-weight: bold;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+
+        .title-cell {
+            text-align: center;
+            vertical-align: top;
+            padding-top: 1px;
+        }
+
+        .sign-area {
+            height: 54px;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 9px;
+            border: 1px solid #000;
+            border-top: none;
+            padding: 2px 0;
+        }
+
+        .qr-img {
+            max-width: 95px;
+            max-height: 95px;
         }
     </style>
 </head>
-
 <body>
+@php
+    $customerName = trim((string) ($customer['name'] ?? 'walk-in-customer'));
+    $customerUsername = trim((string) ($customer['username'] ?? ''));
+    $isQuotation = ($sales->quotation_status ?? '') === 'quotation';
+    $entryType = strtolower((string) ($sales->entry_type ?? ''));
+    $hasPackageItemsForHeader = collect($orderItems ?? [])->contains(function ($item) {
+        return (int) ($item->product->is_plan ?? 0) === 1;
+    });
+    $hasMaterialItemsForHeader = collect($orderItems ?? [])->contains(function ($item) {
+        return (int) ($item->product->is_plan ?? 0) !== 1;
+    });
+    $isPackageView = $entryType === 'package' || ($hasPackageItemsForHeader && !$hasMaterialItemsForHeader);
 
-    <div class="card-body">
-        <table style="width:100%; margin-bottom: 10px; border-collapse: collapse;">
+    $documentHeading = $isQuotation ? 'QUOTATION' : ($isPackageView ? 'SUBSCRIPTION INVOICE' : 'TAX INVOICE');
+    $numberLabel = $isQuotation ? 'Quotation No.' : ($isPackageView ? 'Subscription No.' : 'Invoice No.');
+    $dateLabel = $isQuotation ? 'Quotation Date' : ($isPackageView ? 'Subscription Date' : 'Dated');
+
+    $logoBase64 = null;
+    if (isset($setting->logo) && file_exists(storage_path('app/public/' . $setting->logo))) {
+        $logoPath = storage_path('app/public/' . $setting->logo);
+        $logoBase64 = 'data:' . mime_content_type($logoPath) . ';base64,' . base64_encode(file_get_contents($logoPath));
+    }
+
+    $qrBase64 = null;
+    if (isset($setting->qr_code) && file_exists(storage_path('app/public/' . $setting->qr_code))) {
+        $qrPath = storage_path('app/public/' . $setting->qr_code);
+        $qrBase64 = 'data:' . mime_content_type($qrPath) . ';base64,' . base64_encode(file_get_contents($qrPath));
+    }
+
+    $subTotal = 0;
+    $totalDiscount = 0;
+    $totalGstAmount = 0;
+    $labourTotal = 0;
+    $shippingCharge = (float) ($sales->shipping ?? 0);
+
+    foreach ($orderItems as $item) {
+        $subTotal += ((float) ($item->price ?? 0) * (float) ($item->quantity ?? 0));
+        $totalDiscount += (float) ($item->discount_amount ?? 0);
+        $totalGstAmount += (float) ($item->product_gst_total ?? 0);
+    }
+
+    if (!empty($labourItems)) {
+        foreach ($labourItems as $labour) {
+            $labourTotal += ((float) ($labour->price ?? 0) * (float) ($labour->qty ?? 0));
+        }
+    }
+
+    $afterDiscount = $subTotal + $totalGstAmount - $totalDiscount;
+    $calculatedGrandTotal = $afterDiscount + $labourTotal + $shippingCharge + $totalGstAmount;
+    $grandTotal = isset($sales->total_amount) ? (float) $sales->total_amount : $calculatedGrandTotal;
+
+    $paidAmountValue = (float) ($paidAmount ?? 0);
+
+    if (!function_exists('formatInvoiceCurrencyExact')) {
+        function formatInvoiceCurrencyExact($amount, $setting)
+        {
+            $num = number_format((float) $amount, 2, '.', '');
+            if (($setting->currency_position ?? 'left') === 'right') {
+                return $num . ($setting->currency_symbol ?? '₹');
+            }
+            return ($setting->currency_symbol ?? '₹') . $num;
+        }
+    }
+
+    if (!function_exists('invoiceWordsExact')) {
+        function invoiceWordsExact($number)
+        {
+            $dictionary = [
+                0 => 'zero', 1 => 'one', 2 => 'two', 3 => 'three', 4 => 'four', 5 => 'five',
+                6 => 'six', 7 => 'seven', 8 => 'eight', 9 => 'nine', 10 => 'ten', 11 => 'eleven',
+                12 => 'twelve', 13 => 'thirteen', 14 => 'fourteen', 15 => 'fifteen', 16 => 'sixteen',
+                17 => 'seventeen', 18 => 'eighteen', 19 => 'nineteen', 20 => 'twenty', 30 => 'thirty',
+                40 => 'forty', 50 => 'fifty', 60 => 'sixty', 70 => 'seventy', 80 => 'eighty', 90 => 'ninety',
+            ];
+
+            if ($number < 21) {
+                return $dictionary[$number];
+            }
+            if ($number < 100) {
+                $tens = ((int) ($number / 10)) * 10;
+                $units = $number % 10;
+                return $dictionary[$tens] . ($units ? ' ' . $dictionary[$units] : '');
+            }
+            if ($number < 1000) {
+                $hundreds = (int) ($number / 100);
+                $remainder = $number % 100;
+                return $dictionary[$hundreds] . ' hundred' . ($remainder ? ' and ' . invoiceWordsExact($remainder) : '');
+            }
+            $units = [10000000 => 'crore', 100000 => 'lakh', 1000 => 'thousand'];
+            foreach ($units as $value => $label) {
+                if ($number >= $value) {
+                    $count = (int) ($number / $value);
+                    $remainder = $number % $value;
+                    return invoiceWordsExact($count) . ' ' . $label . ($remainder ? ' and ' . invoiceWordsExact($remainder) : '');
+                }
+            }
+            return '';
+        }
+    }
+
+    if (!function_exists('formatPlanDurationLabel')) {
+        function formatPlanDurationLabel($durationDays)
+        {
+            $days = (int) $durationDays;
+            if ($days <= 0) {
+                return '';
+            }
+
+            if ($days % 365 === 0) {
+                $years = (int) ($days / 365);
+                return $years . ' ' . ($years === 1 ? 'Year' : 'Years');
+            }
+
+            if ($days % 30 === 0) {
+                $months = (int) ($days / 30);
+                return $months . ' ' . ($months === 1 ? 'Month' : 'Months') ;
+            }
+
+            if ($days % 7 === 0) {
+                $weeks = (int) ($days / 7);
+                return $weeks . ' ' . ($weeks === 1 ? 'Week' : 'Weeks');
+            }
+
+            return $days . ' Days';
+        }
+    }
+
+    $amountInWords = strtoupper(invoiceWordsExact((int) round($grandTotal))) . ' ONLY';
+
+    $taxSummary = [];
+    foreach ($orderItems as $item) {
+        $hsn = $item->product->hsn_sac_code ?? $item->product->hsn_code ?? $item->product->hsn ?? 'N/A';
+        $taxable = ((float) ($item->price ?? 0) * (float) ($item->quantity ?? 0));
+        if (!isset($taxSummary[$hsn])) {
+            $taxSummary[$hsn] = [
+                'taxable' => 0,
+                'cgst_rate' => 0,
+                'cgst_amount' => 0,
+                'sgst_rate' => 0,
+                'sgst_amount' => 0,
+                'igst_rate' => 0,
+                'igst_amount' => 0,
+                'total_tax' => 0,
+            ];
+        }
+
+        $taxSummary[$hsn]['taxable'] += $taxable;
+        $taxSummary[$hsn]['total_tax'] += (float) ($item->product_gst_total ?? 0);
+
+        $rowGstDetails = $item->product_gst_details;
+        if (is_string($rowGstDetails)) {
+            $rowGstDetails = json_decode($rowGstDetails, true);
+            if (is_string($rowGstDetails)) {
+                $rowGstDetails = json_decode($rowGstDetails, true);
+            }
+        }
+        if (is_array($rowGstDetails) && isset($rowGstDetails['tax_name'])) {
+            $rowGstDetails = [$rowGstDetails];
+        }
+
+        if (is_array($rowGstDetails)) {
+            foreach ($rowGstDetails as $tax) {
+                $taxName = strtoupper((string) ($tax['tax_name'] ?? ''));
+                $taxRate = (float) ($tax['tax_rate'] ?? 0);
+                $taxAmount = (float) ($tax['tax_amount'] ?? 0);
+
+                if (str_contains($taxName, 'CGST')) {
+                    $taxSummary[$hsn]['cgst_rate'] = $taxRate;
+                    $taxSummary[$hsn]['cgst_amount'] += $taxAmount;
+                } elseif (str_contains($taxName, 'SGST')) {
+                    $taxSummary[$hsn]['sgst_rate'] = $taxRate;
+                    $taxSummary[$hsn]['sgst_amount'] += $taxAmount;
+                } elseif (str_contains($taxName, 'IGST')) {
+                    $taxSummary[$hsn]['igst_rate'] = $taxRate;
+                    $taxSummary[$hsn]['igst_amount'] += $taxAmount;
+                }
+            }
+        }
+    }
+
+    $displayRows = [];
+    foreach ($orderItems as $item) {
+        $productName = trim((string) ($item->product->name ?? 'Product'));
+        $isPlanItem = (int) ($item->product->is_plan ?? 0) === 1;
+        $durationLabel = $isPlanItem ? formatPlanDurationLabel($item->product->plan_duration_days ?? 0) : '';
+        $descriptionPrimary = $durationLabel !== '' ? $productName . ' ' . $durationLabel : $productName;
+        $description = '<span class="description-primary">' . e($descriptionPrimary) . '</span>';
+
+        if (!empty($item->start_date) || !empty($item->end_date)) {
+            $description .= '<span class="description-secondary">' .
+                e((!empty($item->start_date) ? date('d-m-Y', strtotime($item->start_date)) : '-') .
+                (!empty($item->end_date) ? ' to ' . date('d-m-Y', strtotime($item->end_date)) : '')) .
+                '</span>';
+        }
+
+        $displayRows[] = [
+            'type' => 'item',
+            'sr' => count($displayRows) + 1,
+            'description' => $description,
+            'hsn' => $item->product->hsn_sac_code ?? $item->product->hsn_code ?? $item->product->hsn ?? '',
+            'qty' => $item->quantity ?? 0,
+            'rate' => (float) ($item->price ?? 0),
+            'amount' => ((float) ($item->price ?? 0) * (float) ($item->quantity ?? 0)),
+        ];
+
+        $rowGstDetails = $item->product_gst_details;
+        if (is_string($rowGstDetails)) {
+            $rowGstDetails = json_decode($rowGstDetails, true);
+            if (is_string($rowGstDetails)) {
+                $rowGstDetails = json_decode($rowGstDetails, true);
+            }
+        }
+        if (is_array($rowGstDetails) && isset($rowGstDetails['tax_name'])) {
+            $rowGstDetails = [$rowGstDetails];
+        }
+
+        if (is_array($rowGstDetails)) {
+            foreach ($rowGstDetails as $tax) {
+                $displayRows[] = [
+                    'type' => 'tax',
+                    'sr' => '',
+                    'description' => e(strtoupper(($tax['tax_name'] ?? 'GST') . ' @' . ((float) ($tax['tax_rate'] ?? 0)) . '%')),
+                    'hsn' => '',
+                    'qty' => '',
+                    'rate' => '',
+                    'amount' => (float) ($tax['tax_amount'] ?? 0),
+                ];
+            }
+        }
+    }
+
+    $maxRows = 11;
+    $fillerCount = max(0, $maxRows - count($displayRows));
+    $showRateAmountColumns = collect($orderItems ?? [])->contains(function ($item) {
+        $rate = (float) ($item->price ?? 0);
+        $amount = $rate * (float) ($item->quantity ?? 0);
+        return $rate > 0 || $amount > 0;
+    });
+    $showTaxSection = (float) $totalGstAmount > 0;
+@endphp
+
+<div class="sheet">
+    @if($logoBase64)
+        <div class="watermark">
+            <img src="{{ $logoBase64 }}" alt="Watermark">
+        </div>
+    @endif
+
+    <p style="text-align: center; font-size: 14px;">TAX INVOICE</p>
+    <div class="content">
+        <table class="header-box">
             <tr>
-                <td style="width: 150px; vertical-align: top;">
-                    @if (isset($setting->logo) && file_exists(storage_path('app/public/' . $setting->logo)))
-                        @php
-                            $logoPath = storage_path('app/public/' . $setting->logo);
-                            $logoData = base64_encode(file_get_contents($logoPath));
-                            $logoMime = mime_content_type($logoPath);
-                        @endphp
-                        <img src="data:{{ $logoMime }};base64,{{ $logoData }}" alt="Company Logo"
-                            style="height: 60px; width: auto;"> {{-- adjust height as needed --}}
-                    @endif
-                </td>
-                <td style="vertical-align: middle; padding-left: 15px; text-align: right; word-wrap: break-word; white-space: normal; max-width: 300px;">
-                    <h3 style="margin: 0; text-transform: uppercase;">{{ $setting->name ?? '' }}</h3>
-                    <small style="text-transform: uppercase; display: block;">
-                        {{ $setting->address ?? '' }}<br>
-                        Phone: {{ $setting->phone ?? '' }} |
-                        Email: <span style="text-transform: none;">{{ $setting->email ?? '' }}</span>
-                    </small>
-                </td>
-            </tr>
-        </table>
-
-        <hr style="height: 2px; background-color: #d7cdcd; border: none; margin-top: 0; margin-bottom: 12px;">
-
-
-
-
-        <table style="width:100%; border-collapse: collapse; font-size: 10px; margin-bottom: 6px; table-layout: fixed;">
-            @php
-                $customerName = trim((string) ($customer['name'] ?? 'walk-in-customer'));
-                $customerUsername = trim((string) ($customer['username'] ?? ''));
-            @endphp
-            <tr>
-                <td
-                    style="width:33%; position: relative; padding: 5px 8px; vertical-align: top; background-color: #eaedf0; border-right: 1px solid #ff9f43;">
-                    <strong style="text-transform: uppercase; display: block; margin-bottom: 6px;">Customer
-                        Details:</strong>
-                    <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
-                        <tr>
-                            <td style="padding: 0 0 4px 0;">Name :</td>
-                            <td style="text-align: right; padding: 0 0 4px 0;">
-                                {{ $customerName !== '' ? $customerName : 'walk-in-customer' }}
+                <td style="width:44%;" class="header-left-cell">
+                    <table class="header-left-inner" style="border: none;">
+                        <tr style="border:none;">
+                            <td style="width:50%;">
+                                <div class="fw-bold normal">{{ $setting->name ?? '' }}</div>
+                                <div class="small">{{ $setting->address ?? '' }}</div>
+                                @if(!empty($setting->state_code))
+                                    <div class="small">State Name: Gujarat</div>
+                                    <div class="small">State Code: {{ $setting->state_code }}</div>
+                                @endif
+                                @if(!empty($setting->gst_num))
+                                    <div class="small">GSTIN/UIN: {{ $setting->gst_num }}</div>
+                                @endif
+                                @if(!empty($setting->cin_number))
+                                    <div class="small">CIN: {{ $setting->cin_number }}</div>
+                                @endif
+                                @if(!empty($setting->email))
+                                    <div class="small">E-Mail: {{ $setting->email }}</div>
+                                @endif
+                            </td>
+                            <td style="width:20%;" class="title-cell">
+                                @if($logoBase64)
+                                    <div class="header-logo-wrap">
+                                        <img src="{{ $logoBase64 }}" alt="Logo">
+                                    </div>
+                                @endif
                             </td>
                         </tr>
-                        @if (!empty($customerUsername) && strtolower($customerUsername) !== strtolower($customerName))
-                            <tr>
-                                <td style="padding: 0 0 4px 0;">Username :</td>
-                                <td style="text-align: right; padding: 0 0 4px 0;">{{ $customerUsername }}</td>
-                            </tr>
-                        @endif
-                        @if (!empty($customer['company_name']))
-                            <tr>
-                                <td style="padding: 0 0 4px 0;">Company Name :</td>
-                                <td style="text-align: right; padding: 0 0 4px 0;">{{ $customer['company_name'] }}</td>
-                            </tr>
-                        @endif
-                        @if (!empty($customer['phone']))
-                            <tr>
-                                <td style="padding: 0 0 4px 0;">Phone :</td>
-                                <td style="text-align: right; padding: 0 0 4px 0;">{{ $customer['phone'] }}</td>
-                            </tr>
-                        @endif
-                        @if (!empty($customer['email']))
-                            <tr>
-                                <td style="padding: 0 0 4px 0;">Email :</td>
-                                <td style="text-align: right; padding: 0 0 4px 0;">{{ $customer['email'] }}</td>
-                            </tr>
-                        @endif
-                        @if (!empty($customer['address']))
-                            <tr>
-                                <td class="invoice-label-nowrap" style="padding: 0 0 4px 0; vertical-align: top;">Address :</td>
-                                <td style="text-align: right; padding: 0 0 4px 0; word-wrap: break-word; white-space: normal;">{{ $customer['address'] }}</td>
-                            </tr>
-                        @endif
-                        @if (!empty($customer['gst_number']))
-                            <tr>
-                                <td style="padding: 0 0 4px 0;">GST :</td>
-                                <td style="text-align: right; padding: 0 0 4px 0;">{{ $customer['gst_number'] }}</td>
-                            </tr>
-                        @endif
-                        @if (!empty($customer['pan_number']))
-                            <tr>
-                                <td style="padding: 0 0 4px 0;">PAN :</td>
-                                <td style="text-align: right; padding: 0 0 4px 0;">{{ $customer['pan_number'] }}</td>
-                            </tr>
-                        @endif
                     </table>
-
                 </td>
-
-                <!-- Vehicle Details -->
-                <td
-                    style="width:33%; position: relative; padding: 8px 12px; vertical-align: top; background-color: #eaedf0; border-right: 1px solid #ff9f43;">
-                    <strong style="text-transform: uppercase; display: block;margin-bottom: 2px">Company
-                        Details:</strong>
-                    <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
-                        @if (!empty($setting->name))
-                            <tr>
-                                <td style="padding: 0 0 2px 0;">Name :</td>
-                                <td style="text-align: right; padding: 0 0 2px 0;">{{ $setting->name }}</td>
-                            </tr>
-                        @endif
-
-                        @if (!empty($setting->email))
-                            <tr>
-                                <td style="padding: 0 0 2px 0;">Email :</td>
-                                <td style="text-align: right; padding: 0 0 2px 0;">{{ $setting->email }}</td>
-                            </tr>
-                        @endif
-
-                        @if (!empty($setting->phone))
-                            <tr>
-                                <td style="padding: 0 0 2px 0;">Phone :</td>
-                                <td style="text-align: right; padding: 0 0 2px 0;">{{ $setting->phone }}</td>
-                            </tr>
-                        @endif
-
-                        @if (!empty($setting->address))
-                            <tr>
-                                <td class="invoice-label-nowrap" style="padding: 0 0 2px 0; vertical-align: top;">Address :</td>
-                                <td style="text-align: right; padding: 0 0 2px 0; word-wrap: break-word; white-space: normal;">{{ $setting->address }}</td>
-                            </tr>
-                        @endif
-
-                        @if (!empty($setting->gst_num))
-                            <tr>
-                                <td style="padding: 0 0 2px 0;">GST :</td>
-                                <td style="text-align: right; padding: 0 0 2px 0;">{{ $setting->gst_num }}</td>
-                            </tr>
-                        @endif
+                <td style="width:44%;" class="meta-cell">
+                    <table class="meta-table ">
+                        <tr class="meta-main-row">
+                            <td style="width:31%;" class="tiny">
+                                <span class="meta-group-label">{{ $numberLabel }}</span>
+                                <span class="meta-group-value">{{ $sales->order_number ?? '-' }}</span>
+                            </td>
+                            <td style="width:43%;" class="tiny">
+                                <span class="meta-group-label">{{ $dateLabel }}</span>
+                                <span class="meta-group-value">{{ !empty($sales->created_at) ? date('d-m-Y', strtotime($sales->created_at)) : '-' }}</span>
+                            </td>
+                            <td style="width:26%;" class="meta-logo-cell">
+                                @if($logoBase64)
+                                    <img class="meta-logo" src="{{ $logoBase64 }}" alt="Mark">
+                                @endif
+                            </td>
+                        </tr>
+                        <tr class="meta-terms-row no-bottom-border">
+                            <td class="fw-bold tiny meta-terms-label">Terms of Delivery</td>
+                            <td colspan="2" class="tiny meta-terms-value">{{ $sales->payment_terms ?? '' }}</td>
+                        </tr>
+                        <tr class="meta-spacer-row">
+                            <td colspan="3">&nbsp;</td>
+                        </tr>
                     </table>
-
                 </td>
-                @php
-                    $isQuotation = ($sales->quotation_status ?? '') === 'quotation';
-                    $entryType = strtolower((string) ($sales->entry_type ?? ''));
-                    $hasPackageItemsForHeader = collect($orderItems ?? [])->contains(function ($item) {
-                        return (int) ($item->product->is_plan ?? 0) === 1;
-                    });
-                    $hasMaterialItemsForHeader = collect($orderItems ?? [])->contains(function ($item) {
-                        return (int) ($item->product->is_plan ?? 0) !== 1;
-                    });
-                    $isPackageView = $entryType === 'package' || ($hasPackageItemsForHeader && !$hasMaterialItemsForHeader);
-                    $detailsLabel = $isQuotation ? 'Quotation Info:' : ($isPackageView ? 'Subscription Details:' : 'Material Out Details:');
-                    $numberLabel = $isQuotation ? 'Quotation Number :' : ($isPackageView ? 'Subscription Number :' : 'Material Out Number :');
-                    $dateLabel = $isQuotation ? 'Quotation Date :' : ($isPackageView ? 'Subscription Date :' : 'Material Out Date :');
-                @endphp
-
-
-                <!-- Invoice Details -->
-                                    <td
-                        style="width:34%; border: 0px solid #dee2e6; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
-
-                        <strong style="text-transform: uppercase; display: block; margin-bottom: 2px;">
-                            {{ $detailsLabel }}
-                        </strong>
-
-                        <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
-
-                            {{-- Number --}}
-                            <tr>
-                                <td style="padding: 0 0 2px 0;">
-                                    {{ $numberLabel }}
-                                </td>
-                                <td style="text-align: right; padding: 0 0 2px 0;">
-                                    {{ $sales->order_number ?? '-' }}
-                                </td>
-                            </tr>
-
-                            {{-- Date --}}
-                            <tr>
-                                <td style="padding: 0 0 2px 0;">
-                                    {{ $dateLabel }}
-                                </td>
-                                <td style="text-align: right; padding: 0 0 2px 0;">
-                                    {{ !empty($sales->created_at)
-                                        ? date('d-M-Y', strtotime($sales->created_at))
-                                        : '-' }}
-                                </td>
-                            </tr>
-
-                            {{-- Show payment info ONLY for orders --}}
-
-
-                        </table>
-                    </td>
             </tr>
         </table>
 
-        @php
-            $hasGst = false;
-            $hasDiscount = false;
-            $hasPlanDates = false;
-            $hasPackageItems = false;
-            $hasMaterialItems = false;
-
-            foreach ($orderItems as $item) {
-                $isPlanItem = (int) ($item->product->is_plan ?? 0) === 1;
-                if ($isPlanItem) {
-                    $hasPackageItems = true;
-                } else {
-                    $hasMaterialItems = true;
-                }
-
-                if (
-                    (!empty($item->product_gst_total) && $item->product_gst_total > 0) ||
-                    (!empty($item->product_gst_details) && is_array($item->product_gst_details))
-                ) {
-                    $hasGst = true;
-                }
-
-                if ((float) ($item->discount_amount ?? 0) > 0) {
-                    $hasDiscount = true;
-                }
-
-                if (!empty($item->start_date) || !empty($item->end_date)) {
-                    $hasPlanDates = true;
-                }
-            }
-
-            $itemNameColumnLabel = $hasPackageItems && !$hasMaterialItems
-                ? 'Package Name'
-                : ($hasMaterialItems && !$hasPackageItems ? 'Material Name' : 'Item Name');
-            $documentHeading = $isQuotation ? 'Quotation' : ($isPackageView ? 'Subscription' : 'Material Out');
-            $startDateColumnLabel = $isPackageView ? ' Start Date' : 'Start Date';
-            $endDateColumnLabel = $isPackageView ? ' End Date' : 'End Date';
-            $hideMaterialOutFinancials = !$isQuotation && !$isPackageView;
-
-            if ($hideMaterialOutFinancials) {
-                foreach ($orderItems as $item) {
-                    $itemPrice = (float) ($item->price ?? 0);
-                    $itemTotal = $itemPrice * (float) ($item->quantity ?? 0);
-
-                    if ($itemPrice > 0 || $itemTotal > 0) {
-                        $hideMaterialOutFinancials = false;
-                        break;
-                    }
-                }
-            }
-        @endphp
-        <div class="text-center">
-            <h4 style="text-transform: uppercase;">{{ $documentHeading }}</h4>
-        </div>
-
-        <table class="table-bordered"
-            style="width: 100%; border-collapse: collapse; font-family: DejaVu Sans, sans-serif; font-size: 12px; margin: 5px 0 5px 0;">
-            <thead>
-                <tr style="background-color:#ff9f43; color:#fff;font-size:10px;">
-                    <th style="width:10%; padding: 3px; text-align:center;">Sr No</th>
-                    <th style="padding: 3px;width:20%;  text-align:left;">{{ $itemNameColumnLabel }}</th>
-                    @if($hasPlanDates)
-                        <th style="padding: 3px;width:10%; text-align:center;">{{ $startDateColumnLabel }}</th>
-                        <th style="padding: 3px;width:10%; text-align:center;">{{ $endDateColumnLabel }}</th>
+        <table class="party-box stacked-table">
+            <tr>
+                <td style="width:50%;">
+                    <div class="small">Buyer (Billed To):</div>
+                    <div class="fw-bold small">{{ strtoupper($customerName !== '' ? $customerName : 'WALK-IN-CUSTOMER') }}</div>
+                    @if(!empty($customer['address']))
+                        <div class="small">{{ $customer['address'] }}</div>
                     @endif
-                    <th style="width:8%; padding: 3px; text-align:center;">Qty</th>
-                    @unless($hideMaterialOutFinancials)
-                        <th style="padding: 3px; text-align:center;">Price</th>
-                    @endunless
-                    @if($hasDiscount)
-                        <th style="padding: 3px; text-align:center;width:10%;">Disc Amt</th>
+                    @if(!empty($customer['state_code']))
+                        <div class="small">State: {{ $customer['state_code'] }}</div>
                     @endif
+                    @if(!empty($customer['gst_number']))
+                        <div class="small">GST: {{ $customer['gst_number'] }}</div>
+                    @endif
+                    @if(!empty($customer['phone']))
+                        <div class="small">Mobile: {{ $customer['phone'] }}</div>
+                    @endif
+                    @if(!empty($customerUsername) && strtolower($customerUsername) !== strtolower($customerName))
+                        <div class="small">Username: {{ $customerUsername }}</div>
+                    @endif
+                </td>
+                <td style="width:50%;">
+                    <div class="small">Installation Address:</div>
+                    <div class="fw-bold small">{{ strtoupper($customerName !== '' ? $customerName : ($setting->name ?? '')) }}</div>
+                    @if(!empty($customer['address']))
+                        <div class="small">{{ $customer['address'] }}</div>
+                    @elseif(!empty($setting->address))
+                        <div class="small">{{ $setting->address }}</div>
+                    @endif
+                </td>
+            </tr>
+        </table>
 
-                    @if($hasGst)
-                        <th style="width:20%; padding: 3px; text-align:center;">Material Taxes</th>
-                        <th style="width:20%; text-align:center;">Tax Amount</th>
-                     @endif
-                    @unless($hideMaterialOutFinancials)
-                        <th style="width:35%; text-align:center;">Total (Excl.GST)</th>
-                    @endunless
+        <table class="stacked-table">
+            <thead class="item-head">
+                <tr>
+                    <th style="width:8%;">Sr No.</th>
+                    <th style="width:{{ $showRateAmountColumns ? '44%' : '70%' }};">Description of Goods</th>
+                    <th style="width:13%;">HSN/SAC</th>
+                    <th style="width:{{ $showRateAmountColumns ? '10%' : '9%' }};">Quantity</th>
+                    @if($showRateAmountColumns)
+                        <th style="width:11%;">Rate</th>
+                        <th style="width:15%;">Amount</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
-                @forelse($orderItems as $item)
-                    <tr style="font-size:10px;">
-                        <td style="text-align:center; padding:8px;">{{ $loop->iteration }}</td>
-                       <td style="padding:8px; text-align:left;">
-                        @php
-                            $images = json_decode($item->product->images ?? '[]');
-                            $firstImage = !empty($images) ? $images[0] : null;
-                            $base64 = null;
-
-                            if ($firstImage) {
-                                $imagePath = storage_path('app/public/' . $firstImage);
-                            } else {
-                                $imagePath = public_path('/admin/assets/img/product/noimage.png');
-                            }
-
-                            if (file_exists($imagePath)) {
-                                $type = pathinfo($imagePath, PATHINFO_EXTENSION);
-                                $data = file_get_contents($imagePath);
-                                $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
-                            }
-                        @endphp
-
-                        <table style="border-collapse: collapse; width:100%; table-layout: fixed;">
-                            <colgroup>
-                                <col style="width: 30px;">
-                                <col style="width: 70px;">
-                            </colgroup>
-                            <tr>
-                                <td style="padding: 0; width: 20%; vertical-align: middle; border: none;">
-                                    <img src="{{ $base64 }}" alt="img"
-                                        style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px; display: block;">
-                                </td>
-                                <td style="width: 50px;
-                                    border: none;
-                                    padding: 0 0 0 6px;
-                                    vertical-align: middle;
-                                    word-wrap: break-word;
-                                    word-break: break-word;
-                                    white-space: normal;
-                                    overflow-wrap: break-word;
-                                    width: 70%;
-                                ">
-                                    {{ ucfirst($item->product->name ?? 'Product') }}
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                        @if($hasPlanDates)
-                            <td style="padding:3px; text-align:center;">
-                                {{ !empty($item->start_date) ? date('d-M-Y', strtotime($item->start_date)) : '-' }}
-                            </td>
-                            <td style="padding:3px; text-align:center;">
-                                {{ !empty($item->end_date) ? date('d-M-Y', strtotime($item->end_date)) : '-' }}
-                            </td>
-                        @endif
-                         <td style="padding:3px; text-align:center;">
-                            {{ $item->quantity }}
-                        </td>
-                        @unless($hideMaterialOutFinancials)
-                            <td style="padding:3px; text-align:center;">
-                                @if ($setting->currency_position === 'right')
-                                    {{ $item->price }}{{ $setting->currency_symbol }}
-                                @else
-                                    {{ $setting->currency_symbol }}{{ $item->price }}
+                @foreach($displayRows as $row)
+                    <tr class="item-row item-body @if($fillerCount === 0 && $loop->last) item-body-last @endif">
+                        <td class="text-center tiny">{{ $row['sr'] }}</td>
+                        <td class="description-cell tiny @if($row['type'] === 'tax') text-right @endif">{!! $row['description'] !!}</td>
+                        <td class="text-center tiny">{{ $row['hsn'] }}</td>
+                        <td class="text-center tiny">{{ $row['qty'] }}</td>
+                        @if($showRateAmountColumns)
+                            <td class="text-right tiny">
+                                @if($row['rate'] !== '')
+                                    {{ number_format((float) $row['rate'], 2, '.', '') }}
                                 @endif
                             </td>
-                        @endunless
-                    @php
-                        $discountAmount = (float)($item->discount_amount ?? 0);
-                        $discountPercentage = (float)($item->discount_percentage ?? 0);
-                    @endphp
-
-                    @if($hasDiscount)
-                        <td style="padding:3px; text-align:center;">
-                            {{-- Discount Amount --}}
-                            {{ $setting->currency_symbol }}{{ number_format($discountAmount, 2) }}
-
-                            {{-- Show percentage only if applied --}}
-                            @if($discountPercentage > 0)
-                                <small>({{ rtrim(rtrim(number_format($discountPercentage,2), '0'), '.') }}%)</small>
-                            @endif
-                        </td>
-                    @endif
-                    @php
-                        // ✅ GST total per product
-                        $productGstTotal = $item->product_gst_total ?? 0;
-
-                        // ✅ Excluding GST total
-                        $totalExclGst = $item->price * $item->quantity;
-                        $rowGstDetails = $item->product_gst_details;
-                        if (is_string($rowGstDetails)) {
-                            $rowGstDetails = json_decode($rowGstDetails, true);
-                            if (is_string($rowGstDetails)) {
-                                $rowGstDetails = json_decode($rowGstDetails, true);
-                            }
-                        }
-                        if (is_array($rowGstDetails) && isset($rowGstDetails['tax_name'])) {
-                            $rowGstDetails = [$rowGstDetails];
-                        }
-                    @endphp
-                         @if($hasGst)
-                        <!-- Product Taxes -->
-                       <td style="padding:3px; text-align:center; font-size:10px;">
-                            @if(!empty($rowGstDetails) && is_array($rowGstDetails))
-                                @foreach($rowGstDetails as $tax)
-                                    <div>
-                                        {{ $tax['tax_name'] ?? 'GST' }} ({{ $tax['tax_rate'] ?? 0 }}%)
-                                        : {{ $setting->currency_symbol }}{{ number_format((float)($tax['tax_amount'] ?? 0), 2) }}
-                                    </div>
-                                @endforeach
-                            @else
-                                N/A
-                            @endif
-                        </td>
-                        {{-- <td style="padding:3px; text-align:right;">
-                            @if ($setting->currency_position === 'right')
-                                {{ $item->total_amount }}{{ $setting->currency_symbol }}
-                            @else
-                                {{ $setting->currency_symbol }}{{ $item->total_amount }}
-                            @endif
-                        </td> --}}
-
-
-                    <!-- ✅ TAX AMOUNT COLUMN -->
-                    <td style="padding:3px; text-align:right; font-weight:bold;">
-                        {{ $setting->currency_symbol }}{{ number_format($productGstTotal, 2) }}
-                    </td>
-                     @endif
-                    <!-- ✅ TOTAL (EXCL. GST) -->
-                    @unless($hideMaterialOutFinancials)
-                        <td style="padding:3px; text-align:center;">
-                            {{ $setting->currency_symbol }}{{ number_format($totalExclGst, 2) }}
-                        </td>
-                    @endunless
-                </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" style="text-align:center; padding:8px;">No product data available</td>
+                            <td class="text-right tiny">
+                                {{ number_format((float) $row['amount'], 2, '.', '') }}
+                            </td>
+                        @endif
                     </tr>
-                @endforelse
+                @endforeach
+
+                @for($i = 0; $i < $fillerCount; $i++)
+                    <tr class="filler-row item-body @if($i === $fillerCount - 1) item-body-last @endif">
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        @if($showRateAmountColumns)
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        @endif
+                    </tr>
+                @endfor
             </tbody>
         </table>
 
-
-                {{-- ✅ Show only when quotation AND labour items exist --}}
-                @if( isset($labourItems) && $labourItems->isNotEmpty())
-
-                <div class="text-center">
-                    <h4 style="text-transform: uppercase;">Labour Items</h4>
-                </div>
-
-                <table class="table-bordered"
-                    style="width: 100%; border-collapse: collapse; font-family: DejaVu Sans, sans-serif; font-size: 12px; margin: 10px 0 7px 0;">
-
-                    <thead>
-                        <tr style="background-color:#ff9f43; color:#fff;font-size:10px;">
-                            <th style="width:10%; padding:3px; text-align:center;">Sr No</th>
-                            <th style="padding:3px; text-align:left;">Labour Name</th>
-                            <th style="width:8%; padding:3px; text-align:center;">Qty</th>
-                            <th style="padding:3px; text-align:center;">Price</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach($labourItems as $labour)
-                        <tr style="font-size:10px;">
-                            <td style="text-align:center;">{{ $loop->iteration }}</td>
-
-                            <td>
-                                {{ $labour->labourItem->item_name ?? 'Labour' }}
-                            </td>
-
-                            <td style="text-align:center;">
-                                {{ $labour->qty ?? 0 }}
-                            </td>
-
-                            <td style="text-align:center;">
-                                {{ $setting->currency_symbol }}
-                                {{ number_format($labour->price ?? 0, 2) }}
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-
-                </table>
-
-                @endif
-
-
-            {{-- GST Details --}}
-            {{-- @if ($sales->gst_option == 'with_gst' && !empty($taxDetails1))
-                @foreach ($taxDetails1 as $tax)
-                    <tr>
-                        <td
-                            style="padding: 6px 12px; text-align: left; background-color: #ff9f43; color:#fff; font-weight:bold; border: 1px solid #e0e0e0;">
-                            {{ $tax['name'] }} ({{ $tax['rate'] }}%)
-                        </td>
-                        <td style="padding: 6px 12px; text-align: right; border: 1px solid #e0e0e0;">
-                            {{ $tax['formatted_amount'] }}
-                        </td>
-                    </tr>
-                @endforeach
-            @endif --}}
-
-
-        @php
-            function convertNumberToWords($number)
-            {
-                $hyphen = '-';
-                $conjunction = ' and ';
-                $negative = 'negative ';
-                $dictionary = [
-                    0 => 'zero',
-                    1 => 'one',
-                    2 => 'two',
-                    3 => 'three',
-                    4 => 'four',
-                    5 => 'five',
-                    6 => 'six',
-                    7 => 'seven',
-                    8 => 'eight',
-                    9 => 'nine',
-                    10 => 'ten',
-                    11 => 'eleven',
-                    12 => 'twelve',
-                    13 => 'thirteen',
-                    14 => 'fourteen',
-                    15 => 'fifteen',
-                    16 => 'sixteen',
-                    17 => 'seventeen',
-                    18 => 'eighteen',
-                    19 => 'nineteen',
-                    20 => 'twenty',
-                    30 => 'thirty',
-                    40 => 'forty',
-                    50 => 'fifty',
-                    60 => 'sixty',
-                    70 => 'seventy',
-                    80 => 'eighty',
-                    90 => 'ninety',
-                ];
-
-                if (!is_numeric($number)) {
-                    return false;
-                }
-
-                if ($number < 0) {
-                    return $negative . convertNumberToWords(abs($number));
-                }
-
-                $string = '';
-                if ($number < 21) {
-                    $string = $dictionary[$number];
-                } elseif ($number < 100) {
-                    $tens = ((int) ($number / 10)) * 10;
-                    $units = $number % 10;
-                    $string = $dictionary[$tens];
-                    if ($units) {
-                        $string .= $hyphen . $dictionary[$units];
-                    }
-                } elseif ($number < 1000) {
-                    $hundreds = (int) ($number / 100);
-                    $remainder = $number % 100;
-                    $string = $dictionary[$hundreds] . ' hundred';
-                    if ($remainder) {
-                        $string .= $conjunction . convertNumberToWords($remainder);
-                    }
-                } else {
-                    $baseUnits = [10000000 => 'crore', 100000 => 'lakh', 1000 => 'thousand'];
-                    foreach ($baseUnits as $divisor => $label) {
-                        if ($number >= $divisor) {
-                            $units = (int) ($number / $divisor);
-                            $remainder = $number % $divisor;
-                            $string = convertNumberToWords($units) . ' ' . $label;
-                            if ($remainder) {
-                                $string .= $conjunction . convertNumberToWords($remainder);
-                            }
-                            break;
-                        }
-                    }
-                }
-                return $string;
-            }
-            @endphp
-
-
-         @php
-            $totalthing = count($orderItems);
-        @endphp
-
-        @if($totalthing > 5 && $totalthing <= 15)
-            <div style="page-break-before: always;"></div>
-        @endif
-        @if($totalthing > 15)
-            <div style="page-break-before: auto;"></div>
-        @endif
-
-
-        <div class="footer-section">
-            <!-- Bank Details + Totals: table layout -->
-                  @php
-                            $subTotal = 0;
-                            $totalDiscount = 0;
-                            $totalGstAmount = 0;
-
-                            foreach ($orderItems as $item) {
-                                $lineTotal = $item->price * $item->quantity;
-                                $subTotal += $lineTotal;
-                                $totalDiscount += (float)($item->discount_amount ?? 0);
-                                $totalGstAmount += (float)($item->product_gst_total ?? 0);
-                            }
-
-                            // Labour total
-                            $labourTotal = 0;
-                            if(!empty($labourItems)){
-                                foreach ($labourItems as $labour) {
-                                    $labourTotal += ($labour->price * $labour->qty);
-                                }
-                            }
-
-                            $shippingCharge = (float)($sales->shipping ?? 0);
-
-                            // Calculate after discount
-                            $afterDiscount = $subTotal + $totalGstAmount - $totalDiscount;
-
-                            // Keep PDF grand total aligned with the saved order total shown on sales details.
-                            $calculatedGrandTotal = $afterDiscount + $labourTotal + $shippingCharge + $totalGstAmount;
-                            $grandTotal = isset($sales->total_amount)
-                                ? (float) $sales->total_amount
-                                : $calculatedGrandTotal;
-
-                            // Calculate RETURN AMOUNT
-                            $totalReturnAmount = 0;
-                            $allItemsFullyReturned = false;
-
-                            if (isset($returns) && $returns->isNotEmpty()) {
-                                foreach ($returns as $ret) {
-                                    $totalReturnAmount += (float)($ret->total_amount ?? 0);
-                                }
-
-                                // Check if all items are fully returned
-                                $orderItemsQuantities = [];
-                                foreach ($orderItems as $item) {
-                                    $orderItemsQuantities[$item->id] = $item->quantity;
-                                }
-
-                                $returnedQuantities = [];
-                                foreach ($returns as $ret) {
-                                    foreach ($ret->items as $retItem) {
-                                        if (!isset($returnedQuantities[$retItem->order_item_id])) {
-                                            $returnedQuantities[$retItem->order_item_id] = 0;
-                                        }
-                                        $returnedQuantities[$retItem->order_item_id] += $retItem->quantity;
-                                    }
-                                }
-
-                                $allItemsFullyReturned = true;
-                                foreach ($orderItemsQuantities as $orderItemId => $originalQty) {
-                                    $returnedQty = $returnedQuantities[$orderItemId] ?? 0;
-                                    if ($returnedQty < $originalQty) {
-                                        $allItemsFullyReturned = false;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            // Calculate return amount with shipping if fully returned
-                            $totalReturnWithShipping = $totalReturnAmount;
-                            if ($allItemsFullyReturned && $totalReturnAmount > 0) {
-                                $totalReturnWithShipping = $totalReturnAmount + $shippingCharge;
-                            }
-
-                            // Calculate PAID AMOUNT
-                            $paidAmount = (float)($paidAmount ?? 0);
-
-                            // Calculate PENDING AMOUNT = Grand Total - Return Amount - Paid Amount
-                            $pendingAmount = max(0, $grandTotal - $totalReturnWithShipping - $paidAmount);
-
-                            // Calculate EXTRA PAID (if any)
-                            $extraPaid = max(0, $paidAmount - ($grandTotal - $totalReturnWithShipping));
-
-                            // Amount in words
-                            $amountInWords = ucwords(convertNumberToWords((int)$grandTotal)) . ' Rupees';
-
-                            // Format currency function
-                            function formatCurrency($amount, $setting) {
-                                $num = (float)$amount;
-                                $explode = explode(".", number_format($num, 2, '.', ''));
-                                $whole = $explode[0];
-                                $decimal = $explode[1];
-
-                                $lastThree = substr($whole, -3);
-                                $restUnits = substr($whole, 0, -3);
-                                if ($restUnits != '') {
-                                    $restUnits = preg_replace("/\B(?=(\d{2})+(?!\d))/", ",", $restUnits);
-                                    $whole = $restUnits . "," . $lastThree;
-                                }
-                                $formatted = $whole . "." . $decimal;
-                                if ($setting->currency_position === 'right') {
-                                    return $formatted . $setting->currency_symbol;
-                                } else {
-                                    return $setting->currency_symbol . $formatted;
-                                }
-                            }
-                        @endphp
-            @unless($hideMaterialOutFinancials)
-                <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; color: #000;">
-                    <tr>
-                        <!-- Bank Details -->
-                        <td
-                            style="width:40%; border: 1px solid #ff9f43; padding: 5px 8px; vertical-align: top; background-color: #eaedf0;">
-                            <strong style="display: block; margin-bottom: 6px; text-transform: uppercase;">Bank
-                                Details:</strong>
-                            <table style="width:100%; border-collapse: collapse; font-size: 10px; color: inherit;">
-                                <tr>
-                                    <td style="padding: 0 0 3px 0;">Bank Name :</td>
-                                    <td style="text-align: right; padding: 0 0 2px 0;">
-                                        {{ $setting->bank_name ?? 'N/A' }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 0 0 3px 0;">Branch :</td>
-                                    <td style="text-align: right; padding: 0 0 3px 0;">{{ $setting->branch ?? 'N/A' }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 0 0 3px 0;">A/C No :</td>
-                                    <td style="text-align: right; padding: 0 0 3px 0;">{{ $setting->ac_no ?? 'N/A' }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 0;">IFSC Code :</td>
-                                    <td style="text-align: right; padding: 0;">
-                                        {{ $setting->ifsc_code ?? 'N/A' }}
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-
-                        <!-- QR Code -->
-                        <td class="qr-details-box"
-                            style="width: 20%; border: 1px solid #ff9f43; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
-                            <table style="width: 100%; font-size: 12px; border-collapse: collapse; color: inherit;">
-                                <tr>
-                                    <td style="text-align: center; vertical-align: middle;">
-                                        @if (isset($setting->qr_code) && file_exists(storage_path('app/public/' . $setting->qr_code)))
-                                            @php
-                                                $imageData = base64_encode(
-                                                    file_get_contents(storage_path('app/public/' . $setting->qr_code)),
-                                                );
-                                                $mimeType = mime_content_type(
-                                                    storage_path('app/public/' . $setting->qr_code),
-                                                );
-                                            @endphp
-                                            <img src="data:{{ $mimeType }};base64,{{ $imageData }}"
-                                                style="width:80px; height:80px;">
-                                        @endif
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-
-                        <!-- Totals -->
-                    <td style="width: 40%; border: 1px solid #22b428; padding: 8px 12px; vertical-align: top; background-color: #eaedf0;">
-                        <strong style="display: block; margin-bottom: 2px; text-transform: uppercase;">Totals:</strong>
-                        <table style="width: 100%; font-size: 10px; border-collapse: collapse; color: inherit;">
-                          @if($totalDiscount > 0)
-                            <tr>
-                                <td style="padding: 0 0 3px 0;">Total (Product) :</td>
-                                <td style="text-align: right; padding: 0 0 3px 0;">
-                                    {{ formatCurrency($subTotal, $setting) }}
-                                </td>
-                            </tr>
-                            @if($hasGst)
-                            <tr>
-                                <td style="padding: 0 0 3px 0;">Total GST :</td>
-                                <td style="text-align: right; padding: 0 0 3px 0;">
-                                    {{ formatCurrency($totalGstAmount, $setting) }}
-                                </td>
-                            </tr>
-                                @endif
-
-                                <tr>
-                                    <td style="padding: 0 0 3px 0;">Discount Amount:</td>
-                                    <td style="text-align: right; padding: 0 0 3px 0;">
-                                        {{ formatCurrency($totalDiscount, $setting) }}
-                                    </td>
-                                </tr>
-                            @endif
-
-                            <tr>
-                                <td style="padding: 0 0 3px 0;">Sub Total:</td>
-                                <td style="text-align: right; padding: 0 0 3px 0;">
-                                    {{ formatCurrency($afterDiscount, $setting) }}
-                                </td>
-                            </tr>
-
-
-                            @if($shippingCharge > 0)
-                                <tr>
-                                    <td style="padding: 0 0 3px 0;">Shipping Charge :</td>
-                                    <td style="text-align: right; padding: 0 0 3px 0;">
-                                        {{ formatCurrency($shippingCharge, $setting) }}
-                                    </td>
-                                </tr>
-                            @endif
-
-                            @if($labourTotal > 0)
-                                <tr>
-                                    <td style="padding: 0 0 3px 0;">Labour Charge :</td>
-                                    <td style="text-align: right; padding: 0 0 3px 0;">
-                                        {{ formatCurrency($labourTotal, $setting) }}
-                                    </td>
-                                </tr>
-                            @endif
-
-                            <tr>
-                                <td style="padding: 0 0 3px 0; font-weight:bold;">Grand Total :</td>
-                                <td style="text-align: right; padding: 0 0 3px 0; font-weight:bold;">
-                                    {{ formatCurrency($grandTotal, $setting) }}
-                                </td>
-                            </tr>
-
-                            @if($totalReturnAmount > 0)
-                            <tr>
-                                <td style="padding: 0 0 3px 0; color:#ea5455; font-weight:bold;">
-                                    Return Amount :
-                                </td>
-                                <td style="text-align: right; padding: 0 0 3px 0; color:#ea5455; font-weight:bold;">
-                                    {{ formatCurrency($totalReturnWithShipping, $setting) }}
-                                </td>
-                            </tr>
-                            @endif
-
-                            <tr>
-                                <td style="padding: 0px 0 3px 0; color:#2E7D32; font-weight:bold;">
-                                    Paid Amount :
-                                </td>
-                                <td style="text-align: right; padding: 0px 0 3px 0; color:#2E7D32; font-weight:bold;">
-                                    {{ formatCurrency($paidAmount, $setting) }}
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td style="padding: 0 0 3px 0; color:#C62828; font-weight:bold;">
-                                    Pending Amount :
-                                </td>
-                                <td style="text-align: right; padding: 0 0 3px 0; color:#C62828; font-weight:bold;">
-                                    {{ formatCurrency($pendingAmount, $setting) }}
-                                </td>
-                            </tr>
-
-                            @if(!empty($extraPaid) && $extraPaid > 0)
-                            <tr>
-                                <td style="padding: 0 0 3px 0; color:#d81414; font-weight:bold;">
-                                    Extra Paid :
-                                </td>
-                                <td style="text-align: right; padding: 0 0 3px 0; color:#d81414; font-weight:bold;">
-                                    {{ formatCurrency($extraPaid, $setting) }}
-                                </td>
-                            </tr>
-                            @endif
-                        </table>
-                    </td>
-
-                    </tr>
-                </table>
-
-                <table style="width: 100%; border-collapse: collapse; font-size: 12px; color: #000;">
-                    <tr>
-                        <td style="width: 60%; border: 2px solid #dee2e6; padding: 8px 12px; vertical-align: top; font-size: 11px;">
-                            <strong>{{ $amountInWords }} Only</strong>
-                        </td>
-                        <td style="width: 40%; border: 2px solid #dee2e6; padding: 8px 12px; text-align: right; vertical-align: top; background-color:#ff9f43; color:#fff;">
-                            <strong>Grand Total : {{ formatCurrency($grandTotal, $setting) }}</strong>
-                        </td>
-                    </tr>
-                </table>
-            @endunless
-
-            <table style="width: 100%; border-collapse: collapse; font-size: 12px; color: #000;">
+        @if($showRateAmountColumns)
+            <table class="totals-strip stacked-table">
                 <tr>
-                    <!-- Remarks -->
-                    <td style="width: 50%; border: 2px solid #dee2e6; padding: 8px 12px; vertical-align: top;">
-                        <strong>Remarks :</strong><br>
-                        <span style="white-space: pre-line;">{{ !empty($sales->remarks) ? $sales->remarks : 'N/A' }}</span>
-                    </td>
+                    <td style="width:70%; border-right:none;">&nbsp;</td>
+                    <td style="width:15%; border-left:none;" class="text-right">Total Chargeable</td>
+                    <td style="width:15%;" class="text-right">{{ formatInvoiceCurrencyExact($grandTotal, $setting) }}</td>
+                </tr>
+            </table>
 
-                    <!-- Authorized Signatory -->
-                    <td
-                        style="width: 50%; border: 2px solid #dee2e6; padding: 8px 12px; text-align: right; vertical-align: top;">
-                        <p style="margin: 0;">For, {{ $setting->name ?? ' Auto Care' }}</p>
-                        <div style="height: 42px;"></div>
-                        <p style="margin: 0;">(Authorized Signatory)</p>
+            <table class="stacked-table">
+                <tr>
+                    <td style="width:85%;">
+                        <div class="tiny fw-bold">Amount Chargeable(In Words):</div>
+                        <div class="tiny fw-bold">{{ $amountInWords }}</div>
+                    </td>
+                    <td style="width:15%;" class="text-right">
+                        <div class="tiny fw-bold">E. &amp; O.E</div>
                     </td>
                 </tr>
             </table>
-        </div>
+        @endif
+
+        @if($showTaxSection)
+            <table class="stacked-table">
+                <thead>
+                    <tr>
+                        <th rowspan="2" style="width:18%;" class="tiny">HSN/SAC</th>
+                        <th rowspan="2" style="width:16%;" class="tiny text-right">Taxable Value</th>
+                        <th colspan="2" style="width:24%;" class="tiny">Central Tax</th>
+                        <th colspan="2" style="width:24%;" class="tiny">State Tax</th>
+                        <th rowspan="2" style="width:18%;" class="tiny text-right">Total Tax Amount</th>
+                    </tr>
+                    <tr>
+                        <th class="tiny text-right">Rate</th>
+                        <th class="tiny text-right">Amount</th>
+                        <th class="tiny text-right">Rate</th>
+                        <th class="tiny text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($taxSummary as $hsn => $taxRow)
+                        <tr>
+                            <td class="tiny text-center">{{ $hsn }}</td>
+                            <td class="text-right tiny">{{ number_format((float) $taxRow['taxable'], 2, '.', '') }}</td>
+                            <td class="text-right tiny">{{ $taxRow['cgst_rate'] > 0 ? number_format((float) $taxRow['cgst_rate'], 2, '.', '') . '%' : '-' }}</td>
+                            <td class="text-right tiny">{{ number_format((float) $taxRow['cgst_amount'], 2, '.', '') }}</td>
+                            <td class="text-right tiny">{{ $taxRow['sgst_rate'] > 0 ? number_format((float) $taxRow['sgst_rate'], 2, '.', '') . '%' : '-' }}</td>
+                            <td class="text-right tiny">{{ number_format((float) $taxRow['sgst_amount'], 2, '.', '') }}</td>
+                            <td class="text-right tiny">{{ number_format((float) $taxRow['total_tax'], 2, '.', '') }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center tiny">No tax data available</td>
+                        </tr>
+                    @endforelse
+                    <tr>
+                        <td class="text-right tiny fw-bold">Total Tax</td>
+                        <td class="text-right tiny fw-bold">{{ number_format((float) $subTotal, 2, '.', '') }}</td>
+                        <td class="text-center tiny fw-bold">-</td>
+                        <td class="text-right tiny fw-bold">{{ number_format((float) (collect($taxSummary)->sum('cgst_amount')), 2, '.', '') }}</td>
+                        <td class="text-center tiny fw-bold">-</td>
+                        <td class="text-right tiny fw-bold">{{ number_format((float) (collect($taxSummary)->sum('sgst_amount')), 2, '.', '') }}</td>
+                        <td class="text-right tiny fw-bold">{{ number_format((float) $totalGstAmount, 2, '.', '') }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table class="stacked-table">
+                <tr>
+                    <td>
+                        <div class="tiny fw-bold">Tax Amount (in Words): {{ $amountInWords }}</div>
+                    </td>
+                </tr>
+            </table>
+        @endif
+
+        <table class="stacked-table">
+            <tr>
+                @if($showTaxSection)
+                    <td style="width:44%;">
+                        <div class="tiny fw-bold">Company's Bank Details:</div>
+                        <div class="tiny">Bank Name: {{ $setting->bank_name ?? 'N/A' }}</div>
+                        <div class="tiny">A/c No.: {{ $setting->ac_no ?? 'N/A' }}</div>
+                        <div class="tiny">Branch/IFSC: {{ $setting->branch ?? 'N/A' }}, {{ $setting->ifsc_code ?? 'N/A' }}</div>
+                        @if(!empty($setting->email))
+                            <div class="tiny">UPI Details: {{ $setting->email }}</div>
+                        @endif
+                        @if(!empty($customerUsername))
+                            <div class="tiny">Username: {{ $customerUsername }}</div>
+                        @endif
+                    </td>
+                    <td style="width:24%;" class="text-center text-middle">
+                        @if($qrBase64)
+                            <img class="qr-img" src="{{ $qrBase64 }}" alt="QR Code">
+                        @endif
+                    </td>
+                @endif
+                <td style="width:{{ $showTaxSection ? '32%' : '100%' }};" class="text-center">
+                    <div class="tiny fw-bold">For {{ strtoupper($setting->name ?? 'COMPANY') }}</div>
+                    <div class="sign-area"></div>
+                    <div class="tiny fw-bold">Authorised Signatory</div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="footer-note">This is a Computer Generated Invoice</div>
     </div>
-
+</div>
 </body>
-
 </html>
