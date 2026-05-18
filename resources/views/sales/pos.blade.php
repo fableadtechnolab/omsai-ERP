@@ -1007,7 +1007,7 @@
             display: flex;
             align-items: center;
             justify-content: flex-start;
-            padding: 0px 0px 4px 15px;
+            padding: 0px 0px 4px 0px;
             border-bottom: 1px solid #eee;
             /* width: 600px; */
             gap: 5px;
@@ -5904,6 +5904,7 @@
                         product_gst: productGst,
                         start_date: packageDates.start_date,
                         end_date: packageDates.end_date,
+                        discount_percentage: 0,
                         discount_percentage: 0,
                         discount_amount: 0
                     });
