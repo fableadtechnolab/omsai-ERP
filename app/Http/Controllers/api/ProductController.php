@@ -568,7 +568,7 @@ class ProductController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => 'Plan created successfully',
+            'message' => 'packages created successfully',
             'data' => $plan->fresh(),
         ]);
     }
@@ -586,7 +586,7 @@ class ProductController extends Controller
         if (!$plan) {
             return response()->json([
                 'status' => false,
-                'message' => 'Plan not found',
+                'message' => 'Package not found',
             ], 404);
         }
 
@@ -614,7 +614,7 @@ class ProductController extends Controller
         if (!$plan) {
             return response()->json([
                 'status' => false,
-                'message' => 'Plan not found',
+                'message' => 'Package not found',
             ], 404);
         }
 
@@ -689,7 +689,7 @@ class ProductController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => 'Plan updated successfully',
+            'message' => 'Package updated successfully',
             'data' => $plan->fresh(),
         ]);
     }
@@ -707,7 +707,7 @@ class ProductController extends Controller
         if (!$plan) {
             return response()->json([
                 'status' => false,
-                'message' => 'Plan not found',
+                'message' => 'Package not found',
             ], 404);
         }
 
@@ -717,7 +717,7 @@ class ProductController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => 'Plan deleted successfully',
+            'message' => 'Package deleted successfully',
         ]);
     }
 
@@ -1100,14 +1100,14 @@ class ProductController extends Controller
         if ($orderItemExists) {
             return response()->json([
                 'status' => false,
-                'error'  => 'Product is associated with existing orders and cannot be deleted.',
+                'error'  => 'Material is associated with existing orders and cannot be deleted.',
             ], 409);
         }
 
         if ($purchaseExists) {
             return response()->json([
                 'status' => false,
-                'error'  => 'Product is associated with existing purchases and cannot be deleted.',
+                'error'  => 'Material is associated with existing purchases and cannot be deleted.',
             ], 409);
         }
 
@@ -1115,7 +1115,7 @@ class ProductController extends Controller
         $product->isDeleted = 1;
         $product->save();
 
-        return response()->json(['status' => true, 'message' => 'Product deleted successfully'], 200);
+        return response()->json(['status' => true, 'message' => 'Material deleted successfully'], 200);
     }
 
     public function removeProductImage(Request $request)

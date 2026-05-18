@@ -419,7 +419,7 @@
                         if (response.status) {
                             Swal.fire({
                                 title: "Success",
-                                text: response.message || "Plan updated successfully",
+                                text: response.message || "Package updated successfully",
                                 icon: "success",
                                 confirmButtonText: "OK",
                                 confirmButtonColor: "#ff9f43"
