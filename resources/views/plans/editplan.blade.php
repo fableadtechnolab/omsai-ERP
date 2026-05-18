@@ -48,6 +48,14 @@
 
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
+                                <label>HSN Code</label>
+                                <input type="text" class="form-control" name="hsn_code" id="hsn_code">
+                                <span class="error_hsn_code text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-sm-6 col-6">
+                            <div class="form-group">
                                 <label>Category </label>
                                 <select class="select form-control" name="located_in" id="located_in">
                                     <option value="">Select Category</option>
@@ -365,6 +373,7 @@
                         $("#name").val(plan.name || '');
                         $("#plan_duration_days").val(plan.plan_duration_days || '');
                         $("#price").val(plan.price || '');
+                        $("#hsn_code").val(plan.hsn_code || '');
                         $("#located_in").val(plan.located_in || '').trigger('change');
                         setDateInputValue($startDateInput, plan.start_date || '');
                         setDateInputValue($endDateInput, plan.end_date || '');
@@ -403,7 +412,7 @@
                 formData.set('start_date', startDateForApi || '');
                 formData.set('end_date', endDateForApi || '');
 
-                $('.error_name, .error_plan_duration_days, .error_price, .error_located_in, .error_start_date, .error_end_date, .error_gst_option, .error_product_gst, .error_images').text('');
+                $('.error_name, .error_plan_duration_days, .error_price, .error_hsn_code, .error_located_in, .error_start_date, .error_end_date, .error_gst_option, .error_product_gst, .error_images').text('');
 
                 $.ajax({
                     url: `/api/plans/${planId}`,
