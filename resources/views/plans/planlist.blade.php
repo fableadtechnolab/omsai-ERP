@@ -484,14 +484,14 @@
                             if (rows.length) {
                                 table.rows.add(rows).draw();
                             } else {
-                                renderEmptyState('No plans found');
+                                renderEmptyState('No packages found');
                             }
                         } else {
-                            renderEmptyState('No plans found');
+                            renderEmptyState('No packages found');
                         }
                     },
                     error: function() {
-                        renderEmptyState('Unable to load plans');
+                        renderEmptyState('Unable to load packages');
                     }
                 });
             }
@@ -566,7 +566,7 @@
                             if (response.status) {
                                 Swal.fire({
                                     title: "Deleted!",
-                                    text: response.message || "Plan deleted successfully",
+                                    text: response.message || "Package deleted successfully",
                                     icon: "success",
                                     confirmButtonColor: "#ff9f43",
                                     confirmButtonText: "OK"
@@ -576,7 +576,7 @@
                             } else {
                                 Swal.fire({
                                     title: "Error!",
-                                    text: response.message || "Unable to delete plan",
+                                    text: response.message || "Unable to delete package",
                                     icon: "error",
                                     confirmButtonColor: "#ff9f43",
                                     confirmButtonText: "OK"
