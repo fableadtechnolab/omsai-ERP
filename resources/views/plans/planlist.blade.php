@@ -462,7 +462,7 @@
                                         <div class="collapse mt-2 d-lg-none" id="details-${plan.id}">
                                             <div class="card card-body p-2 bg-light border">
                                                 <p class="mb-1"><strong>Duration:</strong> ${duration}</p>
-                                                <p class="mb-1"><strong>Location:</strong> ${location}</p>
+                                                <p class="mb-1"><strong>Category:</strong> ${location}</p>
                                                 <p class="mb-1"><strong>Price:</strong> ${price}</p>
                                                 <p class="mb-1"><strong>Status:</strong> ${plan.status ?? 'active'}</p>
                                                 <div class="mt-2">

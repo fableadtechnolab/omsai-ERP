@@ -13,6 +13,7 @@ use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,32 @@ use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
+    private function normalizePlanDateValue($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+        if ($value === '' || strtolower($value) === 'null') {
+            return null;
+        }
+
+        foreach (['Y-m-d', 'd/m/Y'] as $format) {
+            try {
+                $date = Carbon::createFromFormat($format, $value);
+                return $date->format('Y-m-d');
+            } catch (\Throwable $e) {
+            }
+        }
+
+        try {
+            return Carbon::parse($value)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     public function getAllProduct(Request $request)
     {
         $user = Auth::guard('api')->user();
@@ -462,6 +489,11 @@ class ProductController extends Controller
         $user = Auth::guard('api')->user();
         $branchId = $this->resolvePlanBranchId($request);
 
+        $request->merge([
+            'start_date' => $this->normalizePlanDateValue($request->input('start_date')),
+            'end_date' => $this->normalizePlanDateValue($request->input('end_date')),
+        ]);
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'plan_duration_days' => 'nullable|integer|min:1',
@@ -567,6 +599,11 @@ class ProductController extends Controller
     public function updatePlan(Request $request, $id)
     {
         $branchId = $this->resolvePlanBranchId($request);
+
+        $request->merge([
+            'start_date' => $this->normalizePlanDateValue($request->input('start_date')),
+            'end_date' => $this->normalizePlanDateValue($request->input('end_date')),
+        ]);
 
         $plan = Product::where('id', $id)
             ->where('is_plan', 1)
