@@ -110,6 +110,29 @@
             font-weight: normal;
         }
 
+        .customer-display-block {
+            display: inline-block;
+            max-width: 100%;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.35;
+        }
+
+        .customer-display-name {
+            display: block;
+            font-size: 15px;
+            font-weight: 500;
+            color: #1b2850;
+        }
+
+        .customer-display-username {
+            display: block;
+            font-size: 13px;
+            color: #6c757d;
+            margin-top: 3px;
+            font-weight: 400;
+        }
+
         .table-scroll-top {
             display: none;
         }
@@ -627,6 +650,11 @@
             color: #1b2850;
             font-size: 14px;
             text-align: right;
+            flex: 1;
+            margin-left: 12px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
         }
 
         .mobile-action-buttons-simple {
@@ -827,6 +855,11 @@
             color: #1b2850;
             font-size: 14px;
             text-align: right;
+            flex: 1;
+            margin-left: 12px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
         }
 
         .mobile-action-buttons {
@@ -1949,6 +1982,35 @@
                 }
             }
         }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getOrderCustomerName(order) {
+            return order?.user_name || order?.user?.name || 'Walk-in Customer';
+        }
+
+        function getOrderCustomerUsername(order) {
+            return order?.user_username || order?.user?.username || '';
+        }
+
+        function getOrderCustomerDisplay(order) {
+            const customerName = getOrderCustomerName(order);
+            const customerUsername = getOrderCustomerUsername(order);
+
+            if (!customerUsername) {
+                return `<span class="customer-display-block"><span class="customer-display-name">${escapeHtml(customerName)}</span></span>`;
+            }
+
+            return `<span class="customer-display-block"><span class="customer-display-name">${escapeHtml(customerName)}</span><span class="customer-display-username">${escapeHtml(customerUsername)}</span></span>`;
+        }
+
         // Function to render mobile order cards
         function renderMobileOrders(orders, currencySymbol, currencyPosition) {
             const container = $('#mobile-order-container');
@@ -2043,9 +2105,7 @@
                 const cardHtml = `
                     <div class="mobile-order-item" data-order-id="${order.id}">
                         <div class="mobile-order-row">
-                            <div class="mobile-order-cell mobile-order-number">${order.order_number || 'N/A'}
-                                <div class="mobile-customer-name-list" style="display:block;">${order.user?.name || ''}</div>
-                            </div>
+                            <div class="mobile-order-cell mobile-order-number">${order.order_number || 'N/A'}</div>
                             <div class="mobile-order-cell mobile-order-details-cell">
                                 <button class="mobile-toggle-btn" onclick="toggleMobileDetails('${order.id}')" data-order-id="${order.id}">
                                     <span class="toggle-icon">+</span>
@@ -2059,7 +2119,7 @@
                             </div>
                             <div class="mobile-detail-row">
                                 <span class="mobile-detail-label">Customer Name:</span>
-                                <span class="mobile-detail-value">${order.user?.name || 'N/A'}</span>
+                                <span class="mobile-detail-value">${getOrderCustomerDisplay(order)}</span>
                             </div>
                             <div class="mobile-detail-row">
                                 <span class="mobile-detail-label">Quotation/Sale:</span>
@@ -2225,7 +2285,7 @@
                 </div>
                 <div class="order-detail-row-simple">
                     <span class="order-detail-label-simple">Customer Name:</span>
-                    <span class="order-detail-value-simple">${order.user?.name || 'N/A'}</span>
+                    <span class="order-detail-value-simple">${getOrderCustomerDisplay(order)}</span>
                 </div>
                 <div class="order-detail-row-simple">
                     <span class="order-detail-label-simple">Payment Status:</span>
@@ -3596,8 +3656,7 @@
                                 };
 
                                 const tableRow = [
-                                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
-                                     <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
+                                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
                                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                                     <span class="toggle-icon">+</span>
                                 </button>`,
@@ -3606,7 +3665,7 @@
                                 if (!isPackageListing) {
                                     tableRow.push(order.created_date);
                                 }
-                                tableRow.push(order.user?.name || '');
+                                tableRow.push(getOrderCustomerDisplay(order));
 
                                 if (isPackageListing) {
                                     const pkgItems = order.package_items || [];
@@ -4198,8 +4257,7 @@
                 };
 
                 const tableRow = [
-                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
-                     <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
+                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                         <span class="toggle-icon">+</span>
                     </button>`,
@@ -4208,7 +4266,7 @@
                 if (!isPackageListing) {
                     tableRow.push(order.created_date || 'N/A');
                 }
-                tableRow.push(order.user?.name || 'N/A');
+                tableRow.push(getOrderCustomerDisplay(order));
 
                 if (isPackageListing) {
                     const pkgItems = order.package_items || [];
@@ -4401,14 +4459,13 @@
                 };
 
                 const tableRow = [
-                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>
-                     <div class="mobile-customer-name-list">${order.user?.name || ''}</div>`,
+                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                         <span class="toggle-icon">+</span>
                     </button>`,
                     // formattedDate,
                     order.created_date || 'N/A',
-                    order.user?.name || 'N/A',
+                    getOrderCustomerDisplay(order),
                 ];
 
                 tableRow.push(

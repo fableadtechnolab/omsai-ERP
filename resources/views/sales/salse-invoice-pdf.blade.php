@@ -214,6 +214,10 @@
 
 
         <table style="width:100%; border-collapse: collapse; font-size: 10px; margin-bottom: 6px; table-layout: fixed;">
+            @php
+                $customerName = trim((string) ($customer['name'] ?? 'walk-in-customer'));
+                $customerUsername = trim((string) ($customer['username'] ?? ''));
+            @endphp
             <tr>
                 <td
                     style="width:33%; position: relative; padding: 5px 8px; vertical-align: top; background-color: #eaedf0; border-right: 1px solid #ff9f43;">
@@ -223,9 +227,15 @@
                         <tr>
                             <td style="padding: 0 0 4px 0;">Name :</td>
                             <td style="text-align: right; padding: 0 0 4px 0;">
-                                {{ $customer['name'] ?? 'walk-in-customer' }}
+                                {{ $customerName !== '' ? $customerName : 'walk-in-customer' }}
                             </td>
                         </tr>
+                        @if (!empty($customerUsername) && strtolower($customerUsername) !== strtolower($customerName))
+                            <tr>
+                                <td style="padding: 0 0 4px 0;">Username :</td>
+                                <td style="text-align: right; padding: 0 0 4px 0;">{{ $customerUsername }}</td>
+                            </tr>
+                        @endif
                         @if (!empty($customer['company_name']))
                             <tr>
                                 <td style="padding: 0 0 4px 0;">Company Name :</td>

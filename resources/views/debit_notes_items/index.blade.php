@@ -297,6 +297,26 @@
         height: 18px;
     }
 
+    .party-display-block {
+        display: inline-block;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+
+    .party-display-name {
+        display: block;
+    }
+
+    .party-display-username {
+        display: block;
+        font-size: 13px;
+        color: #6c757d;
+        margin-top: 3px;
+        font-weight: 400;
+    }
+
     @media (max-width: 767px) {
         .datatable td:last-child {
             width: 100px !important;
@@ -414,6 +434,25 @@ $(document).ready(function () {
         return currencyPosition === 'left' ? currencySymbol + formatted : formatted + currencySymbol;
     }
 
+    function escapeHtml(value) {
+        return $('<div>').text(value ?? '').html();
+    }
+
+    function formatPartyDisplay(user, vendorName = 'N/A') {
+        if (user) {
+            const customerName = user.name || 'N/A';
+            const customerUsername = user.username || '';
+
+            if (!customerUsername) {
+                return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(customerName)}</span></span>`;
+            }
+
+            return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(customerName)}</span><span class="party-display-username">${escapeHtml(customerUsername)}</span></span>`;
+        }
+
+        return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(vendorName || 'N/A')}</span></span>`;
+    }
+
     function buildDebitNoteActionLinks(itemId) {
         let actions = '';
 
@@ -481,11 +520,11 @@ $(document).ready(function () {
     function buildDebitNoteExpandableRowContent(item) {
         let displayName = 'N/A';
         if (item.transaction_type === 'receipt') {
-            displayName = (item.order && item.order.user) ? item.order.user.name : 'N/A';
+            displayName = formatPartyDisplay(item.order ? item.order.user : null);
         } else {
-            displayName = (item.purchase_invoice && item.purchase_invoice.vendor)
+            displayName = formatPartyDisplay(null, (item.purchase_invoice && item.purchase_invoice.vendor)
                 ? item.purchase_invoice.vendor.name
-                : 'N/A';
+                : 'N/A');
         }
 
         let typeName = item.credit_note_type ? item.credit_note_type.type_name : 'N/A';
@@ -591,12 +630,12 @@ $(document).ready(function () {
                         let transactionNumber = 'N/A';
 
                         if (item.transaction_type === 'receipt') {
-                            displayName = (item.order && item.order.user) ? item.order.user.name : 'N/A';
+                            displayName = formatPartyDisplay(item.order ? item.order.user : null);
                             transactionNumber = item.order ? item.order.order_number : 'N/A';
                         } else {
-                            displayName = (item.purchase_invoice && item.purchase_invoice.vendor)
+                            displayName = formatPartyDisplay(null, (item.purchase_invoice && item.purchase_invoice.vendor)
                                 ? item.purchase_invoice.vendor.name
-                                : 'N/A';
+                                : 'N/A');
                             transactionNumber = item.purchase_invoice ? (item.purchase_invoice.bill_no || item.purchase_invoice.invoice_number) : 'N/A';
                         }
 

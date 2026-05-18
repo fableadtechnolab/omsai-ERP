@@ -246,7 +246,12 @@
                         <tr>
                             <td>{{ $order->order_number ?? 'N/A' }}</td>
                             <td>{{ $order->created_at->format('d M Y') }}</td>
-                            <td>{{ $order->user->name ?? 'N/A' }}</td>
+                            <td>
+                                {{ $order->user->name ?? 'Walk-in Customer' }}
+                                @if (!empty($order->user->username))
+                                    <br>{{ $order->user->username }}
+                                @endif
+                            </td>
                             @if (!$isMaterial)
                                 <td>{{ implode(', ', $packageNames) ?: 'N/A' }}</td>
                                 <td>{{ implode(', ', $startDates) ?: 'N/A' }}</td>

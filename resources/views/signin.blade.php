@@ -13,8 +13,7 @@
     <title>Login</title>
 
     <link rel="shortcut icon" type="image/x-icon"
-        href="https://erp-demo.fableadtech.com/public//storage/favicons/YY2brRHM2c0vlHHzLgHeXKO4Bk9ifMVjMYK71uGg.webp">
-
+        href="https://omsai-erp.fableadtech.in/public//storage/favicons/DnXrn5OvDmQ8XrXKCcBT5No3cL64mlI0dwNbfSf7.png">
     <link rel="stylesheet" href="{{ env('ImagePath') . 'admin/assets/css/bootstrap.min.css' }}">
     <link rel="stylesheet" href="{{ env('ImagePath') . 'admin/assets/plugins/fontawesome/css/fontawesome.min.css'}}">
     <link rel="stylesheet" href="{{ env('ImagePath') . 'admin/assets/plugins/fontawesome/css/all.min.css'}}">
