@@ -734,8 +734,8 @@
                             <span class="detail-label">SKU:</span>
                             <span class="detail-value">${item.SKU || 'N/A'}</span>
                         </div>
-                        
-                       
+
+
                         <div class="detail-item">
                             <span class="detail-label">Sold Amount:</span>
                             <span class="detail-value" style="color: #28a745; font-weight: 600;">${item.sold_amount || '₹0.00'}</span>
@@ -1077,7 +1077,7 @@
                         <button class="mobile-toggle-btn-table" onclick="window.toggleSalesReportRowDetails('${itemId}')">+</button>
                     </td>
                     <td>${item.SKU}</td>
-                    
+
                     <td>${item.sold_amount}</td>
                     <td>${item.sold_qty}</td>
                 </tr>`;
@@ -1350,7 +1350,7 @@
                 }
                 if (hasDate && dateText !== "All Time") parts.push(`(${dateText})`);
 
-                const message = `Showing sales for ${parts.join(' ')}`;
+                const message = `Showing Subscription for ${parts.join(' ')}`;
 
                 // ✅ Show summary beautifully
                 $('#sales-filter-summary')

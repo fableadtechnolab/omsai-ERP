@@ -295,6 +295,27 @@
             width: 18px;
             height: 18px;
         }
+
+        .party-display-block {
+            display: inline-block;
+            max-width: 100%;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.35;
+        }
+
+        .party-display-name {
+            display: block;
+        }
+
+        .party-display-username {
+            display: block;
+            font-size: 13px;
+            color: #6c757d;
+            margin-top: 3px;
+            font-weight: 400;
+        }
+
         @media (max-width: 767px) {
             #creditNoteItemsTable td:last-child {
                 width: 100px !important;
@@ -432,6 +453,25 @@
             return actions || '<span class="text-muted">-</span>';
         }
 
+        function escapeHtml(value) {
+            return $('<div>').text(value ?? '').html();
+        }
+
+        function formatPartyDisplay(user, vendorName = 'N/A') {
+            if (user) {
+                const customerName = user.name || 'N/A';
+                const customerUsername = user.username || '';
+
+                if (!customerUsername) {
+                    return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(customerName)}</span></span>`;
+                }
+
+                return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(customerName)}</span><span class="party-display-username">${escapeHtml(customerUsername)}</span></span>`;
+            }
+
+            return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(vendorName || 'N/A')}</span></span>`;
+        }
+
         $(document).ready(function() {
             let currencySymbol = "{{ $currencySymbol }}";
             let currencyPosition = "{{ $currencyPosition }}";
@@ -508,9 +548,9 @@
 
                                 let displayName = "N/A";
                                 if (row.type_id == 2 || row.type_id == 'payment') {
-                                    displayName = row.purchase_invoice && row.purchase_invoice.vendor ? row.purchase_invoice.vendor.name : "N/A";
+                                    displayName = formatPartyDisplay(null, row.purchase_invoice && row.purchase_invoice.vendor ? row.purchase_invoice.vendor.name : "N/A");
                                 } else {
-                                    displayName = row.order && row.order.user ? row.order.user.name : "N/A";
+                                    displayName = formatPartyDisplay(row.order ? row.order.user : null);
                                 }
 
                                 let typeName = row.credit_note ? row.credit_note.type_name : "N/A";
@@ -737,7 +777,7 @@
                         </div>
                         <div class="detail-item">
                             <span class="detail-label">${(data.type_id == 2 || data.type_id == 'payment') ? 'Vendor Name:' : 'Customer Name:'}</span>
-                            <span class="detail-value">${(data.type_id == 2 || data.type_id == 'payment') ? (data.purchase_invoice?.vendor?.name || 'N/A') : (data.order?.user?.name || 'N/A')}</span>
+                            <span class="detail-value">${(data.type_id == 2 || data.type_id == 'payment') ? formatPartyDisplay(null, data.purchase_invoice?.vendor?.name || 'N/A') : formatPartyDisplay(data.order?.user || null)}</span>
                         </div>
                         <div class="detail-item">
                             <span class="detail-label">Type:</span>

@@ -1464,7 +1464,7 @@ class SalesController extends Controller
         // âœ… Build the query
         $query = Order::select('orders.*') // ðŸ‘ˆ ensure created_by is included
             ->with([
-                'user:id,name,phone',
+                'user:id,name,username,phone',
                 'orderItems:id,order_id,product_id,start_date,end_date',
                 'orderItems.product:id,name',
                 'creator:id,name,role',
@@ -1591,6 +1591,8 @@ class SalesController extends Controller
             $order->created_date = $order->created_at
                 ? $order->created_at->format('d-M-Y')
                 : null;
+            $order->user_name = $order->user->name ?? 'Walk-in Customer';
+            $order->user_username = $order->user->username ?? null;
             // ✅ Biller logic
             if ($order->created_by && $order->creator) {
                 $order->biller = $order->creator->name;
@@ -1811,7 +1813,7 @@ class SalesController extends Controller
         // $setting    = Setting::where('branch_id', $subAdminId)->first();
 
         // âœ… OPTIMIZED: Eager load all relationships in single query
-        $sales = Order::with(['orderItems.product.unit', 'user:id,name,phone,email,gst_number,pan_number'])->find($id);
+        $sales = Order::with(['orderItems.product.unit', 'user:id,name,username,phone,email,gst_number,pan_number'])->find($id);
 
         if (!$sales) {
             return response()->json(['status' => false, 'error' => 'Sale not found'], 404);
@@ -1885,6 +1887,7 @@ class SalesController extends Controller
                 ...$sales->toArray(),
                 'created_at' => $formattedCreatedAt,
                 'user_name' => $sales->user->name ?? 'walk-in-customer',
+                'user_username' => $sales->user->username ?? null,
                 'user_phone' => $sales->user->phone ?? 'N/A',
                 'user_gst_number' => $sales->user->gst_number ?? null,
                 'user_pan_number' => $sales->user->pan_number ?? null,
@@ -3428,7 +3431,7 @@ public function update_sale(Request $request)
         $currencyPosition = $settings->currency_position ?? 'left';
 
         try {
-            $query = Order::with(['user:id,name,phone', 'orderItems.product'])
+            $query = Order::with(['user:id,name,username,phone', 'orderItems.product'])
                 ->where('isDeleted', 0);
 
             // ðŸ”¹ Filter by entry_type (strict match â€” same as list page)
@@ -3504,7 +3507,14 @@ public function update_sale(Request $request)
                 foreach ($orders as $order) {
                     $sheet->setCellValue('A' . $row, $order->order_number ?? 'N/A');
                     $sheet->setCellValue('B' . $row, $order->created_at->format('d-m-Y'));
-                    $sheet->setCellValue('C' . $row, $order->user->name ?? 'N/A');
+                    $customerName = $order->user->name ?? 'Walk-in Customer';
+                    $customerUsername = $order->user->username ?? '';
+                    $customerDisplay = $customerUsername
+                        ? $customerName . PHP_EOL . $customerUsername
+                        : $customerName;
+
+                    $sheet->setCellValue('C' . $row, $customerDisplay);
+                    $sheet->getStyle('C' . $row)->getAlignment()->setWrapText(true);
                     $row++;
                 }
                 foreach (range('A', 'C') as $col) {
@@ -3535,7 +3545,14 @@ public function update_sale(Request $request)
 
                     $sheet->setCellValue('A' . $row, $order->order_number ?? 'N/A');
                     $sheet->setCellValue('B' . $row, $order->created_at->format('d-m-Y'));
-                    $sheet->setCellValue('C' . $row, $order->user->name ?? 'N/A');
+                    $customerName = $order->user->name ?? 'Walk-in Customer';
+                    $customerUsername = $order->user->username ?? '';
+                    $customerDisplay = $customerUsername
+                        ? $customerName . PHP_EOL . $customerUsername
+                        : $customerName;
+
+                    $sheet->setCellValue('C' . $row, $customerDisplay);
+                    $sheet->getStyle('C' . $row)->getAlignment()->setWrapText(true);
                     $sheet->setCellValue('D' . $row, implode(', ', $packageNames) ?: 'N/A');
                     $sheet->setCellValue('E' . $row, implode(', ', $startDates) ?: 'N/A');
                     $sheet->setCellValue('F' . $row, implode(', ', $endDates) ?: 'N/A');
@@ -3694,6 +3711,8 @@ public function update_sale(Request $request)
             'labourItems' => $labourItems,
             'customer' => [
                 'name' => $user->name ?? 'walk-in-customer',
+                'username' => $user->username ?? '',
+                'company_name' => $user->company_name ?? '',
                 'email' => $user->email ?? '',
                 'phone' => $user->phone ?? '',
                 'address' => optional($user->userDetail)->address ?? 'arga',
@@ -3792,7 +3811,7 @@ if ($setting && $setting->invoice_size === 'small') {
         $setting = Setting::where('branch_id', $branchIdToUse)->first();
 
         try {
-            $query = Order::with(['user:id,name,phone', 'orderItems.product'])
+            $query = Order::with(['user:id,name,username,phone', 'orderItems.product'])
                 ->where('isDeleted', 0);
 
             // ðŸ”¹ Filter by entry_type (strict match â€” same as list page)

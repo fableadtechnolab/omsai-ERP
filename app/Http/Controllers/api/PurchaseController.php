@@ -2590,7 +2590,7 @@ class PurchaseController extends Controller
 
             return response()->json([
                 'status'  => true,
-                'message' => 'Purchase order deleted successfully.',
+                'message' => 'Material In deleted successfully.',
             ]);
         } catch (\Exception $e) {
             DB::rollBack(); // Rollback on error

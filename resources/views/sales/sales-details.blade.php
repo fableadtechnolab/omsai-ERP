@@ -614,6 +614,31 @@
                             });
                         };
 
+                        const escapeHtml = (value) => String(value ?? '')
+                            .replace(/&/g, '&amp;')
+                            .replace(/</g, '&lt;')
+                            .replace(/>/g, '&gt;')
+                            .replace(/"/g, '&quot;')
+                            .replace(/'/g, '&#039;');
+
+                        const getCustomerUsername = (saleData) => {
+                            return saleData?.user_username || saleData?.username || saleData?.user?.username || '';
+                        };
+
+                        const renderCustomerIdentity = (saleData) => {
+                            const customerName = saleData?.user_name || "walk-in-customer";
+                            const customerUsername = getCustomerUsername(saleData);
+                            const showUsername = customerUsername &&
+                                String(customerUsername).toLowerCase() !== String(customerName).toLowerCase();
+
+                            return `
+                                <div style="margin-bottom: 2px;">
+                                    <span style="display: block; font-size: 14px; font-weight: 400; line-height: 1.4;" class="customer-name">${escapeHtml(customerName)}</span>
+                                    ${showUsername ? `<span style="display: block; font-size: 16px; font-weight: 400; color: #6c757d; line-height: 1.35;" class="customer-username">Username : ${escapeHtml(customerUsername)}</span>` : ''}
+                                </div>
+                            `;
+                        };
+
                         let productRows = `
                             <tr class="top col-12">
                                 <td colspan="12" style="padding: 10px;vertical-align: top;">
@@ -635,9 +660,7 @@
                                                     <font style="vertical-align: inherit; margin-bottom:25px;">
                                                         <font style="vertical-align: inherit; font-size:14px; color:#7367F0; font-weight:600; line-height:35px;">Customer Info</font>
                                                     </font><br>
-                                                    <font style="vertical-align: inherit;">
-                                                        <font style="vertical-align: inherit; font-size: 14px; font-weight: 400;" class="customer-name">${sale.user_name || "walk-in-customer"}</font>
-                                                    </font><br>
+                                                    <div class="customer-identity">${renderCustomerIdentity(sale)}</div>
                                                     ${sale.user_email ? `<font style="vertical-align: inherit;"><font style="vertical-align: inherit; font-size: 14px; font-weight: 400;" class="customer-email">${sale.user_email}</font></font><br>` : ''}
                                                     ${userAddress ? `<font style="vertical-align: inherit;"><font style="vertical-align: inherit; font-size: 14px; font-weight: 400;" class="customer-address">${userAddress}</font></font><br>` : ''}
                                                     ${sale.user_phone ? `<font style="vertical-align: inherit;"><font style="vertical-align: inherit; font-size: 14px; font-weight: 400;" class="customer-phone">${sale.user_phone}</font></font><br>` : ''}
@@ -837,7 +860,7 @@
                         $("#product-details").html(productRows);
 
                         // Update customer display fields
-                        $(".customer-name").text(sale.user_name || "walk-in-customer");
+                        $(".customer-identity").html(renderCustomerIdentity(sale));
                         $(".customer-phone").text(sale.user_phone || "N/A");
                         $(".invoice-id").text(sale.order_number);
                         $(".payment-status").text(sale.payment_status.charAt(0).toUpperCase() + sale.payment_status.slice(1));

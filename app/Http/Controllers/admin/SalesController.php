@@ -728,6 +728,7 @@ class SalesController extends Controller
         // Prepare customer data
         $customer = $user ? [
             'name'       => $user->name ?? 'walk-in-customer',
+            'username'   => $user->username ?? '',
             'company_name' =>$user->company_name ?? '',
             'email'      => $user->email ?? '',
             'phone'      => $user->phone ?? '',
@@ -736,7 +737,8 @@ class SalesController extends Controller
             'pan_number' => $user->pan_number ?? '',
         ] : [
             'name'       => 'walk-in-customer',
-                'company_name' => '',
+            'username'   => '',
+            'company_name' => '',
             'email'      => '',
             'phone'      => '',
             'address'    => '',
