@@ -242,7 +242,7 @@
                         Report Details:</strong>
                     <table style="width:100%; border-collapse: collapse; font-size: 12px; color: inherit;">
                         <tr>
-                            <td style="padding: 0 0 8px 0;">Total Subscription:</td>
+                            <td style="padding: 0 0 8px 0;">Total Packages:</td>
                             <td style="text-align: right; padding: 0;">{{ count($sales) }}</td>
                         </tr>
                         <tr>
@@ -267,8 +267,8 @@
             <thead>
 
                 <tr class="heading" style="background-color:#ff9f43; color:#fff;">
-                    <td style="padding: 10px;"><strong>Subscription Name</strong></td>
-                    <td style="padding: 10px;"><strong>Category</strong></td>
+                    <td style="padding: 10px;"><strong>Package Name</strong></td>
+                    <!-- <td style="padding: 10px;"><strong>Category</strong></td>` -->
                     <td style="padding: 10px;"><strong>Original Price</strong></td>
                     <td style="padding: 10px;"><strong>Discount</strong></td>
                     <td style="padding: 10px;"><strong>Final Unit Price</strong></td>
@@ -298,12 +298,12 @@
                         <td style="padding: 10px; white-space: normal;">
                             <a href="{{ url('product-view/' . ($sale->product->id ?? '')) }}"
                                 style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
-                                <img src="{{ $imagePath }}" alt="Product Image" style="width: 50px; height: 50px;">
+                                <!-- <img src="{{ $imagePath }}" alt="Product Image" style="width: 50px; height: 50px;"> -->
                                 <div style="font-weight: 500;">{{ $sale->product->name ?? '-' }}</div>
                             </a>
                         </td>
-                        <td style="padding: 10px; white-space: normal;">
-                            {{ $sale->product->category->name ?? 'N/A' }}</td>
+                        <!-- <td style="padding: 10px; white-space: normal;">
+                            {{ $sale->product->category->name ?? 'N/A' }}</td> -->
                         <td style="padding: 10px;">
                             {{ $currencyPosition === 'left' ? $currencySymbol . number_format($originalUnitPrice, 2) : number_format($originalUnitPrice, 2) . $currencySymbol }}
                         </td>
