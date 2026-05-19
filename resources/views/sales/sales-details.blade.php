@@ -634,7 +634,7 @@
                             return `
                                 <div style="margin-bottom: 2px;">
                                     <span style="display: block; font-size: 14px; font-weight: 400; line-height: 1.4;" class="customer-name">${escapeHtml(customerName)}</span>
-                                    ${showUsername ? `<span style="display: block; font-size: 16px; font-weight: 400; color: #6c757d; line-height: 1.35;" class="customer-username">Username : ${escapeHtml(customerUsername)}</span>` : ''}
+                                    ${showUsername ? `<span style="display: block; font-size: 14px; font-weight: 400;  line-height: 1.35;" class="customer-username">Username : ${escapeHtml(customerUsername)}</span>` : ''}
                                 </div>
                             `;
                         };
