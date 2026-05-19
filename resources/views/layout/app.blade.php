@@ -7,14 +7,14 @@
 <head>
     <meta charset="utf-8">
     <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0"> -->
-    
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Fablead Inventory-Billing Software">
     <meta name="keywords" content="inventory management, billing system, invoice generator, purchase orders, inventory control, POS system, admin dashboard">
     <meta name="author" content="Fablead Developers Technolab">
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    
+
     <title>@yield('title', 'Default Title')</title>
 
     <link rel="shortcut icon" type="image/x-icon"
@@ -66,22 +66,22 @@
         </a>
         <a href="{{ route('product.list') }}" class="nav-item {{ request()->routeIs('product.list') ? 'active' : '' }}">
             <i class="fas fa-cubes"></i>
-            <span>Products</span>
+            <span>Material</span>
         </a>
-        <a href="{{ route('sales.list') }}" class="nav-item {{ request()->routeIs('sales.list') ? 'active' : '' }}">
+        <a href="{{ route('sales.list', ['entry_type' => 'package']) }}" class="nav-item {{ request()->routeIs('sales.list') ? 'active' : '' }}">
             <i class="fas fa-shopping-cart"></i>
-            <span>Order</span>
+            <span>Subscription</span>
         </a>
         <a href="{{ route('purchase.lists') }}" class="nav-item {{ request()->routeIs('purchase.lists') ? 'active' : '' }}">
             <i class="fas fa-shopping-bag"></i>
-            <span>Purchase</span>
+            <span>Material Out</span>
         </a>
         <a href="{{ route('customer.list') }}" class="nav-item {{ request()->routeIs('customer.list') ? 'active' : '' }}">
             <i class="fas fa-users"></i>
             <span>Customer</span>
         </a>
     </div>
- 
+
     @stack('js')
 </body>
 
