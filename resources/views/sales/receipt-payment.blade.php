@@ -4,6 +4,10 @@
 
 @section('content')
     <style>
+        .mobile-party-name {
+            display: none;
+        }
+
         .summary-label {
             font-size: 13px;
             color: #6c757d;
@@ -73,6 +77,15 @@
             .responsive-table tbody td:first-child {
                 display: block !important;
                 width: 100% !important;
+            }
+
+            .mobile-party-name {
+                display: block;
+                margin-top: 4px;
+                font-size: 12px;
+                line-height: 1.35;
+                color: #6c757d;
+                word-break: break-word;
             }
 
             .toggle-details i {
@@ -326,12 +339,19 @@
                             </tr>
                         </thead>
                         <tbody id="pendingOrdersTableBody">
-                            @if($selectedCustomerId > 0)
-                                @forelse ($selectedCustomerOrders as $order)
+                            @if($selectedCustomerId > 0 || $selectedVendorId > 0)
+                                @php
+                                    $initialPendingOrders = $selectedCustomerId > 0 ? $selectedCustomerOrders : $selectedVendorInvoices;
+                                    $initialPendingPartyName = $selectedCustomerId > 0
+                                        ? optional($customers->firstWhere('id', $selectedCustomerId))->name
+                                        : optional($vendors->firstWhere('id', $selectedVendorId))->name;
+                                @endphp
+                                @forelse ($initialPendingOrders as $order)
                                     <tr>
                                         <td>
                                             <div>
                                                 {{ $order['bill_no'] ?? $order['order_number'] ?? $order['invoice_number'] ?? '-' }}
+                                                <span class="mobile-party-name">{{ $initialPendingPartyName ?? 'N/A' }}</span>
                                                 <div class="collapse mt-2 d-lg-none" id="pending-details-{{ $loop->index }}">
                                                     <div class="collapse-details">
                                                         <div class="detail-item">
@@ -366,12 +386,12 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted">No pending orders for this customer.</td>
+                                        <td colspan="6" class="text-center text-muted">No pending orders found.</td>
                                     </tr>
                                 @endforelse
                             @else
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted">Select a customer to load pending orders.</td>
+                                    <td colspan="6" class="text-center text-muted">Select a customer or vendor to load pending orders.</td>
                                 </tr>
                             @endif
                         </tbody>
@@ -400,12 +420,13 @@
                             </tr>
                         </thead>
                         <tbody id="paymentTransactionsTableBody">
-                            @if($selectedCustomerId > 0)
+                            @if($selectedCustomerId > 0 || $selectedVendorId > 0)
                                 @forelse ($paymentTransactions as $payment)
                                     <tr>
                                         <td>
                                             <div>
                                                 {{ $payment->order->bill_no ?? $payment->order->order_number ?? $payment->purchaseInvoice->bill_no ?? $payment->purchaseInvoice->invoice_number ?? 'N/A' }}
+                                                <span class="mobile-party-name">{{ $payment->order->user->name ?? $payment->purchaseInvoice->vendor->name ?? 'N/A' }}</span>
                                                 <div class="collapse mt-2 d-lg-none" id="history-details-{{ $loop->index }}">
                                                     <div class="collapse-details">
                                                         <div class="detail-item">
@@ -472,12 +493,12 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="10" class="text-center text-muted">No payment transactions found for this customer.</td>
+                                        <td colspan="10" class="text-center text-muted">No payment transactions found.</td>
                                     </tr>
                                 @endforelse
                             @else
                                 <tr>
-                                    <td colspan="10" class="text-center text-muted">Select a customer to load payment transactions.</td>
+                                    <td colspan="10" class="text-center text-muted">Select a customer or vendor to load payment transactions.</td>
                                 </tr>
                             @endif
                         </tbody>
@@ -953,16 +974,21 @@
                 if (!orders.length) {
                     pendingOrdersTableBody.innerHTML = `
                         <tr>
-                            <td colspan="6" class="text-center text-muted">No pending orders for this customer.</td>
+                            <td colspan="6" class="text-center text-muted">No pending orders found.</td>
                         </tr>
                     `;
                     return;
                 }
 
+                const partyName = transactionTypeSelect.value === 'payment'
+                    ? getSelectedPartyName(vendorSelect)
+                    : getSelectedPartyName(customerSelect);
+
                 pendingOrdersTableBody.innerHTML = orders.map((order, index) => `
                     <tr>
                         <td>
                             <div>
+                                <span class="mobile-party-name">${partyName}</span>
                                 ${order.bill_no || order.order_number || order.invoice_number || '-'}
                                 <div class="collapse mt-2 d-lg-none" id="pending-details-${index}">
                                     <div class="collapse-details">
@@ -999,11 +1025,25 @@
                 `).join('');
             }
 
+            function getSelectedPartyName(selectElement) {
+                if (!selectElement || !selectElement.options || selectElement.selectedIndex < 0) {
+                    return 'N/A';
+                }
+
+                const selectedText = selectElement.options[selectElement.selectedIndex]?.text || '';
+                const partyName = selectedText.split(' - ')[0].trim();
+                return partyName || 'N/A';
+            }
+
+            function getTransactionPartyName(transaction) {
+                return transaction.customer_name || transaction.vendor_name || 'N/A';
+            }
+
             function fillPaymentTransactionsTable(transactions) {
                 if (!transactions.length) {
                     paymentTransactionsTableBody.innerHTML = `
                         <tr>
-                            <td colspan="10" class="text-center text-muted">No payment transactions found for this customer.</td>
+                            <td colspan="10" class="text-center text-muted">No payment transactions found.</td>
                         </tr>
                     `;
                     return;
@@ -1026,6 +1066,7 @@
                              <td>
                                  <div>
                                      ${transactionTypeSelect.value === 'payment' ? (transaction.bill_no || transaction.invoice_number || transaction.order_number || 'N/A') : (transaction.order_number || transaction.invoice_number || transaction.bill_no || 'N/A')}
+                                     <span class="mobile-party-name">${getTransactionPartyName(transaction)}</span>
                                      <div class="collapse mt-2 d-lg-none" id="history-details-${index}">
                                          <div class="collapse-details">
                                              <div class="detail-item">
@@ -1034,7 +1075,7 @@
                                              </div>
                                              <div class="detail-item">
                                                  <span class="detail-label">Customer/Vendor:</span>
-                                                 <span class="detail-value">${transaction.customer_name || 'N/A'}</span>
+                                                 <span class="detail-value">${getTransactionPartyName(transaction)}</span>
                                              </div>
                                              <div class="detail-item">
                                                  <span class="detail-label">Order/Invoice:</span>
@@ -1073,7 +1114,7 @@
                                  </div>
                              </td>
                              <td>${formattedDate}</td>
-                             <td>${transaction.customer_name || 'N/A'}</td>
+                             <td>${getTransactionPartyName(transaction)}</td>
                              <td class="text-capitalize">${transaction.payment_method}</td>
                              <td class="text-capitalize">${transaction.payment_type}</td>
                              <td>${parseAmount(transaction.payment_amount).toFixed(2)}</td>

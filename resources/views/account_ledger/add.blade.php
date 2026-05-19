@@ -2,6 +2,10 @@
 @section('title', 'Account Ledger')
 @section('content')
    <style>
+        .ledger-party-name-mobile {
+            display: none;
+        }
+
         /* Responsive breakpoints for all screen sizes */
         @media screen and (max-width:575.98px){
                 #appointmentForm .select2-container{
@@ -61,7 +65,7 @@
             #paid-payments-table tbody td:nth-child(6),
             #paid-payments-table thead th:nth-child(7),
             #paid-payments-table tbody td:nth-child(7) {
-                display: none;  
+                display: none;
             }
 
             /* Pending Payments Table - Show only Invoice No. and Details */
@@ -87,6 +91,15 @@
             .ledger-toggle-btn-table {
                 margin: 0 auto;
                 display: block;
+            }
+
+            .ledger-party-name-mobile {
+                display: block;
+                margin-top: 4px;
+                font-size: 12px;
+                line-height: 1.35;
+                color: #6c757d;
+                word-break: break-word;
             }
         }
 
@@ -482,6 +495,14 @@
             return type === 'customer' ? 'Package(s)' : 'Material(s)';
         }
 
+        function getLedgerPartyName(entry, order, type) {
+            if (type === 'customer') {
+                return entry.customer_name || order?.customer_name || '-';
+            }
+
+            return entry.vendor_name || order?.vendor_name || '-';
+        }
+
         // Helper function to build expandable row content for Paid Payments
         function buildPaidPaymentExpandableRowContent(payment, order, productNames, paymentMethod, currency,
             currencyPosition, itemLabel) {
@@ -788,7 +809,7 @@
                 // Store payment data for expandable rows
                 ledgerDataMap.paidPayments = {};
                 ledgerDataMap.pendingPayments = {};
-                
+
                 // Also update the formatDate in the global scope if it exists there
                 if (typeof window.formatDate === 'function') {
                     // This is a backup in case buildPaidPaymentExpandableRowContent uses it
@@ -822,6 +843,7 @@
                         const productNames = getProductNames(order);
                         const paymentMethod = capitalize(payment.payment_method || order.payment_status ||
                             '-');
+                        const partyName = getLedgerPartyName(payment, order, type);
 
                         // Store payment data for expandable row
                         ledgerDataMap.paidPayments[index] = {
@@ -843,7 +865,7 @@
 
                         html += `
             <tr>
-                <td>${order.order_number || order.invoice_number || '-'}</td>
+                <td><span class="ledger-party-name-mobile">${partyName}</span>${order.order_number || order.invoice_number || '-'}</td>
                 <td>${detailsToggle}</td>
                 <td>${productNames}</td>
                 <td>${formatCurrency(order.total_amount || order.grand_total || 0)}</td>
@@ -896,6 +918,7 @@
                     data.pendingPayments.forEach(function(payment, index) {
                         const order = payment.order || payment;
                         const productNames = getProductNames(order);
+                        const partyName = getLedgerPartyName(payment, order, type);
 
                         // Store payment data for expandable row
                         ledgerDataMap.pendingPayments[index] = {
@@ -916,7 +939,7 @@
 
                         html += `
             <tr>
-                <td>${order.order_number || order.invoice_number || payment.invoice_id || '-'}</td>
+                <td>${order.order_number || order.invoice_number || payment.invoice_id || '-'}<span class="ledger-party-name-mobile">${partyName}</span></td>
                 <td>${detailsToggle}</td>
                 <td>${productNames}</td>
                 <td>${formatCurrency(order.total_amount || order.grand_total || 0)}</td>
