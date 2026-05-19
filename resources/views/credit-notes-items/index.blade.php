@@ -99,7 +99,7 @@
         .credit-mobile {
     width: fit-content;
     max-width: 100%;
-    
+
 }
 
 @media (min-width: 768px) {
@@ -316,9 +316,42 @@
             font-weight: 400;
         }
 
+        .mobile-ref-cell {
+            line-height: 1.35;
+        }
+
+        .desktop-ref-value {
+            display: inline;
+            color: #212529;
+        }
+
+        .mobile-ref-main {
+            display: none;
+            color: #212529;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+
+        .mobile-ref-sub {
+            display: none;
+            color: #6c757d;
+            font-size: 12px;
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+        }
+
         @media (max-width: 767px) {
             #creditNoteItemsTable td:last-child {
                 width: 100px !important;
+            }
+
+            .desktop-ref-value {
+                display: none;
+            }
+
+            .mobile-ref-main,
+            .mobile-ref-sub {
+                display: block;
             }
         }
     </style>
@@ -331,7 +364,7 @@
                 <h4>Credit Note List</h4>
             </div>
             <div class="d-flex align-items-center flex-wrap page-actions">
-               
+
                 <div class="page-btn">
                     @if (app('hasPermission')(27, 'add'))
                         <a href="{{ route('credit-notes-items.create') }}" class="btn btn-added">
@@ -343,7 +376,7 @@
                 </div>
             </div>
         </div>
-         
+
         <div class="d-flex justify-content-end">
             <div class="d-flex align-items-center credit-mobile mb-2" style="background-color: #f8f9fa; color: #ff9f43; font-weight: bold; padding: 7px 10px; border: 1px solid #d1d1d1; border-radius: 8px;">
                 <span style="color: #495057; margin-right: 8px; font-size: 14px; ">Total Settlement Amount:</span>
@@ -472,6 +505,22 @@
             return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(vendorName || 'N/A')}</span></span>`;
         }
 
+        function getPartyPrimaryName(user, vendorName = 'N/A') {
+            if (user) {
+                return user.name || 'N/A';
+            }
+
+            return vendorName || 'N/A';
+        }
+
+        function getCreditNoteFirstColumnDisplay(transNumber, partyName) {
+            return `<span class="mobile-ref-cell">
+                <span class="mobile-ref-sub">${escapeHtml(partyName || 'N/A')}</span>
+                <span class="desktop-ref-value">${escapeHtml(transNumber || 'N/A')}</span>
+                <span class="mobile-ref-main">${escapeHtml(transNumber || 'N/A')}</span>
+            </span>`;
+        }
+
         $(document).ready(function() {
             let currencySymbol = "{{ $currencySymbol }}";
             let currencyPosition = "{{ $currencyPosition }}";
@@ -547,17 +596,20 @@
                                 }
 
                                 let displayName = "N/A";
+                                let displayPrimaryName = "N/A";
                                 if (row.type_id == 2 || row.type_id == 'payment') {
                                     displayName = formatPartyDisplay(null, row.purchase_invoice && row.purchase_invoice.vendor ? row.purchase_invoice.vendor.name : "N/A");
+                                    displayPrimaryName = getPartyPrimaryName(null, row.purchase_invoice && row.purchase_invoice.vendor ? row.purchase_invoice.vendor.name : "N/A");
                                 } else {
                                     displayName = formatPartyDisplay(row.order ? row.order.user : null);
+                                    displayPrimaryName = getPartyPrimaryName(row.order ? row.order.user : null);
                                 }
 
                                 let typeName = row.credit_note ? row.credit_note.type_name : "N/A";
 
                                 tableBody += `
                                     <tr data-item-id="${row.id}">
-                                        <td>${transNumber}</td>
+                                        <td>${getCreditNoteFirstColumnDisplay(transNumber, displayPrimaryName)}</td>
                                         <td class="details-control">
                                             <button class="mobile-toggle-btn-table" onclick="toggleCreditNoteRowDetails('${row.id}')">+</button>
                                         </td>

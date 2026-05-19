@@ -110,6 +110,26 @@
             font-weight: normal;
         }
 
+        .mobile-order-number-link {
+            display: inline-block;
+            max-width: 100%;
+            color: inherit;
+            text-decoration: none;
+            line-height: 1.35;
+        }
+
+        .mobile-order-number-link:hover {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .mobile-order-number-value {
+            display: block;
+            font-weight: 600;
+            color: #1b2850;
+            overflow-wrap: anywhere;
+        }
+
         .customer-display-block {
             display: inline-block;
             max-width: 100%;
@@ -2011,6 +2031,18 @@
             return `<span class="customer-display-block"><span class="customer-display-name">${escapeHtml(customerName)}</span><span class="customer-display-username">${escapeHtml(customerUsername)}</span></span>`;
         }
 
+        function getOrderPrimaryCellDisplay(order) {
+            const orderNumber = order?.order_number || 'N/A';
+            const customerName = getOrderCustomerName(order);
+
+            return `
+                <a href="/sales-details/${order.id}" class="mobile-order-number-link">
+                    <span class="mobile-customer-name-list">${escapeHtml(customerName)}</span>
+                    <span class="mobile-order-number-value">${escapeHtml(orderNumber)}</span>
+                </a>
+            `;
+        }
+
         // Function to render mobile order cards
         function renderMobileOrders(orders, currencySymbol, currencyPosition) {
             const container = $('#mobile-order-container');
@@ -3656,7 +3688,7 @@
                                 };
 
                                 const tableRow = [
-                                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
+                                    getOrderPrimaryCellDisplay(order),
                                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                                     <span class="toggle-icon">+</span>
                                 </button>`,
@@ -4257,7 +4289,7 @@
                 };
 
                 const tableRow = [
-                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
+                    getOrderPrimaryCellDisplay(order),
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                         <span class="toggle-icon">+</span>
                     </button>`,
@@ -4459,7 +4491,7 @@
                 };
 
                 const tableRow = [
-                    `<a href="/sales-details/${order.id}" class="">${order.order_number || ''}</a>`,
+                    getOrderPrimaryCellDisplay(order),
                     `<button class="mobile-toggle-btn-table" onclick="toggleTableRowDetails('${order.id}')" data-order-id="${order.id}">
                         <span class="toggle-icon">+</span>
                     </button>`,

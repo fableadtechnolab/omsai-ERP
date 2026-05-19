@@ -317,9 +317,42 @@
         font-weight: 400;
     }
 
+    .mobile-ref-cell {
+        line-height: 1.35;
+    }
+
+    .desktop-ref-value {
+        display: inline;
+        color: #212529;
+    }
+
+    .mobile-ref-main {
+        display: none;
+        color: #212529;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-ref-sub {
+        display: none;
+        color: #6c757d;
+        font-size: 12px;
+        margin-top: 2px;
+        overflow-wrap: anywhere;
+    }
+
     @media (max-width: 767px) {
         .datatable td:last-child {
             width: 100px !important;
+        }
+
+        .desktop-ref-value {
+            display: none;
+        }
+
+        .mobile-ref-main,
+        .mobile-ref-sub {
+            display: block;
         }
     }
 
@@ -334,7 +367,7 @@
             <h4>Debit Note List</h4>
         </div>
         <div class="d-flex align-items-center flex-wrap page-actions">
-            
+
             <div class="page-btn">
                 @if (app('hasPermission')(27, 'add'))
                     <a href="{{ route('debit-notes-items.create') }}" class="btn btn-added">
@@ -451,6 +484,22 @@ $(document).ready(function () {
         }
 
         return `<span class="party-display-block"><span class="party-display-name">${escapeHtml(vendorName || 'N/A')}</span></span>`;
+    }
+
+    function getPartyPrimaryName(user, vendorName = 'N/A') {
+        if (user) {
+            return user.name || 'N/A';
+        }
+
+        return vendorName || 'N/A';
+    }
+
+    function getDebitNoteFirstColumnDisplay(transactionNumber, partyName) {
+        return `<span class="mobile-ref-cell">
+            <span class="mobile-ref-sub">${escapeHtml(partyName || 'N/A')}</span>
+            <span class="desktop-ref-value">${escapeHtml(transactionNumber || 'N/A')}</span>
+            <span class="mobile-ref-main">${escapeHtml(transactionNumber || 'N/A')}</span>
+        </span>`;
     }
 
     function buildDebitNoteActionLinks(itemId) {
@@ -627,13 +676,18 @@ $(document).ready(function () {
                         window.debitNoteDataMap[item.id] = item;
 
                         let displayName = 'N/A';
+                        let displayPrimaryName = 'N/A';
                         let transactionNumber = 'N/A';
 
                         if (item.transaction_type === 'receipt') {
                             displayName = formatPartyDisplay(item.order ? item.order.user : null);
+                            displayPrimaryName = getPartyPrimaryName(item.order ? item.order.user : null);
                             transactionNumber = item.order ? item.order.order_number : 'N/A';
                         } else {
                             displayName = formatPartyDisplay(null, (item.purchase_invoice && item.purchase_invoice.vendor)
+                                ? item.purchase_invoice.vendor.name
+                                : 'N/A');
+                            displayPrimaryName = getPartyPrimaryName(null, (item.purchase_invoice && item.purchase_invoice.vendor)
                                 ? item.purchase_invoice.vendor.name
                                 : 'N/A');
                             transactionNumber = item.purchase_invoice ? (item.purchase_invoice.bill_no || item.purchase_invoice.invoice_number) : 'N/A';
@@ -644,7 +698,7 @@ $(document).ready(function () {
                             : 'N/A';
 
                         let rowNode = table.row.add([
-                            transactionNumber,
+                            getDebitNoteFirstColumnDisplay(transactionNumber, displayPrimaryName),
                             `<button class="mobile-toggle-btn-table" onclick="toggleDebitNoteRowDetails('${item.id}')">+</button>`,
                             displayName,
                             typeName,

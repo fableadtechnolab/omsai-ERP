@@ -824,9 +824,9 @@
                         @if(!empty($setting->email))
                             <div class="tiny">UPI Details: {{ $setting->email }}</div>
                         @endif
-                        @if(!empty($customerUsername))
+                        {{-- @if(!empty($customerUsername))
                             <div class="tiny">Username: {{ $customerUsername }}</div>
-                        @endif
+                        @endif --}}
                     </td>
                     <td style="width:24%;" class="text-center text-middle">
                         @if($qrBase64)
