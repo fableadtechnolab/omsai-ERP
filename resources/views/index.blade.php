@@ -1220,7 +1220,7 @@
 
             @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin']))
                 <div class="col-lg-4 col-sm-6 col-4">
-                    <a href="{{ route('sales.list') }}">
+                    <a href="{{ route('sales.list', ['entry_type' => 'package']) }}">
                         <div class="dash-widget dash1">
                             <div class="dash-widgetimg">
                                 <span><img src="{{ env('ImagePath') . 'admin/assets/img/icons/dash2.svg' }}"
@@ -1303,7 +1303,7 @@
                     ]),
                     'col-lg-4 col-sm-6 col-6 d-flex' => $role === 'sales-manager',
                 ])>
-                    <a href="{{ route('sales.list') }}" class="color_box box4">
+                    <a href="{{ route('sales.list', ['entry_type' => 'package']) }}" class="color_box box4">
                         <div class="dash-count das1">
                             <div class="dash-counts">
                                 <h4>
@@ -1335,7 +1335,7 @@
                     ]),
                     'col-lg-4 col-sm-6 col-6 d-flex' => $role === 'sales-manager',
                 ])>
-                    <a href="{{ route('sales.list') }}" class="color_box box1">
+                    <a href="{{ route('sales.list', ['entry_type' => 'package']) }}" class="color_box box1">
                         <div class="dash-count das3">
                             <div class="dash-counts">
                                 <h4>{{ number_format($salesInvoiceCount, 0) }}</h4>
@@ -1483,7 +1483,7 @@
                         <div class="package-table-card">
                             <div class="package-table-header">
                                 <h4 class="package-table-title">Active Subscriptions</h4>
-                                <a href="{{ url('/sales') }}" class="btn btn-sm btn-primary">View All</a>
+                                <a href="{{ route('sales.list', ['entry_type' => 'package']) }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="package-table-body">
                                 <div class="table-responsive">
@@ -1562,7 +1562,7 @@
                         <div class="package-table-card">
                             <div class="package-table-header">
                                 <h4 class="package-table-title">Expired Subscriptions</h4>
-                                <a href="{{ url('/sales') }}" class="btn btn-sm btn-primary">View All</a>
+                                <a href="{{ route('sales.list', ['entry_type' => 'package']) }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="package-table-body">
                                 <div class="table-responsive">
@@ -1711,7 +1711,7 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h4 class="card-title mb-0">Latest Subscriptions</h4>
-                                <a href="{{ route('sales.list') }}" class="btn btn-sm btn-primary">View All</a>
+                                <a href="{{ route('sales.list', ['entry_type' => 'package']) }}" class="btn btn-sm btn-primary">View All</a>
                             </div>
                             <div class="table-responsive dataview">
                                 <table class="table">
