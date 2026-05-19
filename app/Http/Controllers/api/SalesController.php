@@ -2417,11 +2417,27 @@ public function update_sale(Request $request)
         DB::beginTransaction();
 
         $order = Order::findOrFail($request->update_id);
-        $products = Product::whereIn('id', $request->product_ids)->get();
         $updatedQuotationStatus = $request->quotation_status ?? $order->quotation_status;
         $resolvedEntryType = in_array($request->entry_type, ['material', 'package'], true)
             ? $request->entry_type
             : (($order->entry_type && in_array($order->entry_type, ['material', 'package'], true)) ? $order->entry_type : 'material');
+        $submittedProductIds = collect($request->product_ids ?? [])
+            ->map(fn($productId) => (string) $productId)
+            ->filter(fn($productId) => $productId !== '')
+            ->values();
+
+        if ($resolvedEntryType === 'package' && $submittedProductIds->isNotEmpty()) {
+            $submittedProductIds = collect([$submittedProductIds->last()]);
+        } else {
+            $submittedProductIds = $submittedProductIds->unique()->values();
+        }
+
+        $normalizedProductIds = $submittedProductIds
+            ->map(fn($productId) => (int) $productId)
+            ->values()
+            ->all();
+
+        $products = Product::whereIn('id', $normalizedProductIds)->get();
         $isConvertingQuotationToSale = ($order->quotation_status ?? '') === 'quotation'
             && $updatedQuotationStatus === 'sales';
         $orderUpdatedAt = now('Asia/Kolkata');
@@ -2504,7 +2520,7 @@ public function update_sale(Request $request)
         $productWiseGstTotal = 0;
         $hasProductSpecificGst = false;
 
-        foreach ($request->product_ids as $productId) {
+        foreach ($normalizedProductIds as $productId) {
             $product = $products->firstWhere('id', $productId);
             if ($product) {
                 $quantity = $request->quantities[$productId] ?? 0;
@@ -2578,7 +2594,7 @@ public function update_sale(Request $request)
         // Tax & discount calculations
         $totalProductsWithGstAndDiscount = 0;
         $totalItemDiscounts = 0;
-        foreach ($request->product_ids as $productId) {
+        foreach ($normalizedProductIds as $productId) {
             $product = $products->firstWhere('id', $productId);
             if ($product) {
                 $quantity = $request->quantities[$productId] ?? 0;
@@ -2827,7 +2843,7 @@ public function update_sale(Request $request)
         Sales_Labour_Items::where('order_id', $order->id)->delete();
 
         // Reinsert updated order items with GST details
-        foreach ($request->product_ids as $productId) {
+        foreach ($normalizedProductIds as $productId) {
             $product = $products->firstWhere('id', $productId);
             if ($product) {
                 $quantity     = $request->quantities[$productId] ?? 0;

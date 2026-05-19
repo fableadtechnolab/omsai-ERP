@@ -175,19 +175,19 @@
                 <td colspan="2">Revenue</td>
             </tr>
             <tr>
-                <td>Material Out in Cash</td>
+                <td>Subscription in Cash</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['revenue']['sales_cash'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>
             </tr>
             <tr>
-                <td>Material Out in Online</td>
+                <td>Subscription in Online</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['revenue']['sales_online'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>
             </tr>
             <tr>
-                <td>Material Out Revenue</td>
+                <td>Subscription Revenue</td>
                 <td class="text-right">
                     {{ $currency['position'] == 'left' ? $currency['symbol'] : '' }}{{ number_format($data['revenue']['sales'], 2) }}{{ $currency['position'] == 'right' ? $currency['symbol'] : '' }}
                 </td>

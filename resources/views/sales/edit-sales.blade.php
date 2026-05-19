@@ -2356,6 +2356,34 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#no-products-row td').attr('colspan', getProductTableVisibleColumnCount());
                         }
 
+                        function renumberProductRows() {
+                            $('#product-table-body tr[data-product-id]').each(function(index) {
+                                $(this).children('td').first().text(index + 1);
+                            });
+                        }
+
+                        function normalizeSinglePackageRows() {
+                            const $packageRows = $('#product-table-body tr[data-product-id]').filter(function() {
+                                return Number($(this).data('is-plan') || 0) === 1;
+                            });
+
+                            if ($packageRows.length <= 1) {
+                                return;
+                            }
+
+                            const $rowToKeep = $packageRows.first();
+                            const keepProductId = String($rowToKeep.data('product-id') || '');
+
+                            $packageRows.not($rowToKeep).remove();
+
+                            $('.product-select option').prop('selected', false);
+                            if (keepProductId) {
+                                $('.product-select').val([keepProductId]).trigger('change.select2');
+                            }
+
+                            renumberProductRows();
+                        }
+
                         function updatePackageDateColumnVisibility() {
                             $('.package-date-column-header, td.package-date-column').addClass('d-none');
                             updateNoProductsRowColspan();
@@ -3330,8 +3358,10 @@ addProductToTable(
                             });
                         });
 
+                        normalizeSinglePackageRows();
                         updatePackageDateColumnVisibility();
                         renderEditPackageDateSection();
+                        calculateAllTotals();
 
 
 

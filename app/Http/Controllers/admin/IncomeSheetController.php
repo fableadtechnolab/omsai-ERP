@@ -203,18 +203,18 @@ class IncomeSheetController extends Controller
         $sheet->getStyle("A$row")->getFont()->setBold(true);
         $row++;
 
-        // 🔹 Material Out in Cash
-        $sheet->setCellValue("A$row", 'Material Out in Cash');
+        // 🔹 Subscription in Cash
+        $sheet->setCellValue("A$row", 'Subscription in Cash');
         $sheet->setCellValue("B$row", $currency . number_format($data['revenue']['sales_cash'], 2));
         $row++;
 
-        // 🔹 Material Out in Online
-        $sheet->setCellValue("A$row", 'Material Out in Online');
+        // 🔹 Subscription in Online
+        $sheet->setCellValue("A$row", 'Subscription in Online');
         $sheet->setCellValue("B$row", $currency . number_format($data['revenue']['sales_online'], 2));
         $row++;
 
-        // 🔹 Material Out Revenue (Total)
-        $sheet->setCellValue("A$row", 'Material Out Revenue');
+        // 🔹 Subscription Revenue (Total)
+        $sheet->setCellValue("A$row", 'Subscription Revenue');
         $sheet->setCellValue("B$row", $currency . number_format($data['revenue']['sales'], 2));
         $row++;
 
