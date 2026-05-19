@@ -66,19 +66,19 @@
         </a>
         <a href="{{ route('product.list') }}" class="nav-item {{ request()->routeIs('product.list') ? 'active' : '' }}">
             <i class="fas fa-cubes"></i>
-            <span>Material</span>
+            <span>Materials</span>
         </a>
         <a href="{{ route('sales.list', ['entry_type' => 'package']) }}" class="nav-item {{ request()->routeIs('sales.list') ? 'active' : '' }}">
             <i class="fas fa-shopping-cart"></i>
-            <span>Subscription</span>
+            <span>Subscriptions</span>
         </a>
         <a href="{{ route('purchase.lists') }}" class="nav-item {{ request()->routeIs('purchase.lists') ? 'active' : '' }}">
             <i class="fas fa-shopping-bag"></i>
-            <span>Material Out</span>
+            <span>Material In</span>
         </a>
         <a href="{{ route('customer.list') }}" class="nav-item {{ request()->routeIs('customer.list') ? 'active' : '' }}">
             <i class="fas fa-users"></i>
-            <span>Customer</span>
+            <span>Customers</span>
         </a>
     </div>
 
