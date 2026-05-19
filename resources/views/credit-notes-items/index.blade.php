@@ -635,11 +635,11 @@
 
                         // Reinitialize DataTable
                         $('#creditNoteItemsTable').DataTable({
-                            responsive: true,
                             paging: false,
                             ordering: false,
                             info: false,
                             searching: false,
+                            autoWidth: false,
                             language: {
                                 emptyTable: "No items found."
                             }
