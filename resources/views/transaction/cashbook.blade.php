@@ -109,6 +109,44 @@
             flex: 1;
         }
 
+        .mobile-ref-cell {
+            line-height: 1.35;
+        }
+
+        .desktop-ref-value {
+            display: inline;
+            color: #212529;
+        }
+
+        .mobile-ref-main {
+            display: none;
+            color: #212529;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+
+        .mobile-ref-sub {
+            display: none;
+            color: #6c757d;
+            font-size: 12px;
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 768px) {
+            .desktop-ref-value {
+                display: none;
+            }
+
+            .mobile-ref-main {
+                display: block;
+            }
+
+            .mobile-ref-sub {
+                display: block;
+            }
+        }
+
         /* Particulars column proper word wrapping */
         .datatable-cashbook th:nth-child(3),
         .datatable-cashbook td:nth-child(3) {
@@ -651,6 +689,66 @@
                 });
             }
 
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function getPrimaryDisplayName(value) {
+                const text = String(value ?? '').trim();
+                if (!text || text === 'N/A') {
+                    return 'N/A';
+                }
+
+                return text.replace(/\s*\([^)]*\)\s*$/, '').trim() || text;
+            }
+
+            function getCashbookFirstColumnHtml(item, detailsId, amount) {
+                const refNumber = item.order_number || '-';
+                const partyName = item.user_name || 'N/A';
+                const mobilePartyName = getPrimaryDisplayName(partyName);
+
+                let mobilePrimary = refNumber;
+                let mobileSecondary = '';
+
+                if (currentStatus === 'debit') {
+                    mobilePrimary = mobilePartyName;
+                    mobileSecondary = refNumber && refNumber !== '-' ? refNumber : '';
+                } else if (currentStatus === 'credit') {
+                    mobilePrimary = refNumber;
+                    mobileSecondary = mobilePartyName;
+                } else {
+                    mobilePrimary = refNumber;
+                    mobileSecondary = mobilePartyName !== 'N/A' ? mobilePartyName : '';
+                }
+
+                return `<div class="mobile-ref-cell">
+                    ${mobileSecondary ? `<span class="mobile-ref-sub">${escapeHtml(mobileSecondary)}</span>` : ''}
+                    <span class="mobile-ref-main">${escapeHtml(mobilePrimary)}</span>
+                    <span class="desktop-ref-value">${escapeHtml(refNumber)}</span>
+                    <div class="collapse mt-2 d-lg-none" id="${detailsId}">
+                        <div class="collapse-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Date:</span>
+                                <span class="detail-value">${item.payment_date}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Particulars:</span>
+                                <span class="detail-value">${escapeHtml(mobilePartyName)}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Amount:</span>
+                                <span class="detail-value">₹${indianCurrency(amount)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
             // Initialize DataTable as a display-only table (no paging/search)
             let table = $('#cashbookTable').DataTable({
                 destroy: true,
@@ -875,9 +973,10 @@
                             response.data.forEach((item, index) => {
                                 let amount = parseFloat(item.payment_amount) || 0;
                                 let detailsId = `details-${currentPage}-${index}`;
+                                let firstColumnHtml = getCashbookFirstColumnHtml(item, detailsId, amount);
 
                                 rows.push([
-                                    `<div>
+                                    firstColumnHtml, /*`<div>
                                     <span>${item.order_number || '-'}</span>
                                     <div class="collapse mt-2 d-lg-none" id="${detailsId}">
                                         <div class="collapse-details">
@@ -895,7 +994,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                </div>`,
+                                </div>`,*/
                                     item.payment_date,
                                     item.user_name || 'N/A',
                                     `₹${indianCurrency(amount)}`,

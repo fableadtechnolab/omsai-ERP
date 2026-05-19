@@ -151,6 +151,44 @@
             white-space: normal;
         }
 
+        .mobile-ref-cell {
+            line-height: 1.35;
+        }
+
+        .desktop-ref-value {
+            display: inline;
+            color: #212529;
+        }
+
+        .mobile-ref-main {
+            display: none;
+            color: #212529;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+
+        .mobile-ref-sub {
+            display: none;
+            color: #6c757d;
+            font-size: 14px;
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 768px) {
+            .desktop-ref-value {
+                display: none;
+            }
+
+            .mobile-ref-main {
+                display: block;
+            }
+
+            .mobile-ref-sub {
+                display: block;
+            }
+        }
+
         /* Hide default DataTables buttons */
         .dt-buttons {
             display: none !important;
@@ -640,7 +678,7 @@
 
                         tableBody.push([
                             // Column 1: Invoice No / Order No + Mobile Details
-                            `<div>
+                            firstColumnHtml, /*`<div>
                                 <div style="display: flex; align-items: center;">
                                     <span>${refNo || '-'}</span>
                                 </div>
@@ -722,6 +760,59 @@
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getPrimaryDisplayName(value) {
+            const text = String(value ?? '').trim();
+            if (!text || text === 'N/A') {
+                return 'N/A';
+            }
+
+            return text.replace(/\s*\([^)]*\)\s*$/, '').trim() || text;
+        }
+
+        function getBankBookFirstColumnHtml(row, detailsId, amount) {
+            const refNo = (row.status === 'debit' || row.status === 'expense') ? row.order_no : row.invoice_no;
+            const safeRefNo = refNo || '-';
+            const partyName = row.particulars || 'N/A';
+            const mobilePartyName = getPrimaryDisplayName(partyName);
+
+            let mobilePrimary = safeRefNo;
+            let mobileSecondary = '';
+
+            if (currentStatus === 'debit') {
+                mobilePrimary = mobilePartyName;
+                mobileSecondary = safeRefNo !== '-' ? safeRefNo : '';
+            } else if (currentStatus === 'credit') {
+                mobilePrimary = safeRefNo;
+                mobileSecondary = mobilePartyName;
+            } else {
+                mobilePrimary = safeRefNo;
+                mobileSecondary = mobilePartyName !== 'N/A' ? mobilePartyName : '';
+            }
+
+            return `<div class="mobile-ref-cell">
+                ${mobileSecondary ? `<span class="mobile-ref-sub">${escapeHtml(mobileSecondary)}</span>` : ''}
+                <span class="mobile-ref-main">${escapeHtml(mobilePrimary)}</span>
+                <span class="desktop-ref-value">${escapeHtml(safeRefNo)}</span>
+                <div class="collapse mt-2 d-lg-none" id="${detailsId}">
+                    <div class="collapse-details">
+                        <div class="detail-item"><span class="detail-label">Date:</span><span class="detail-value">${row.payment_date}</span></div>
+                        <div class="detail-item"><span class="detail-label">Particulars:</span><span class="detail-value">${escapeHtml(mobilePartyName)}</span></div>
+                        <div class="detail-item"><span class="detail-label">Bank:</span><span class="detail-value">${escapeHtml(row.bank_name || 'N/A')}</span></div>
+                        <div class="detail-item"><span class="detail-label">Amount:</span><span class="detail-value">₹${formatINR(amount)}</span></div>
+                    </div>
+                </div>
+            </div>`;
         }
 
         $(document).ready(function() {
@@ -999,19 +1090,14 @@
                         let amount = parseFloat(row.payment_amount) || 0;
                         let refNo = (row.status === 'debit' || row.status === 'expense') ? row.order_no : row.invoice_no;
                         let detailsId = `details-${currentPage}-${index}`;
+                        let firstColumnHtml = getBankBookFirstColumnHtml(row, detailsId, amount);
 
                         tableBody.push([
-                            `<div>
-                            <span>${refNo || '-'}</span>
-                            <div class="collapse mt-2 d-lg-none" id="${detailsId}">
-                                <div class="collapse-details">
-                                    <div class="detail-item"><span class="detail-label">Date:</span><span class="detail-value">${row.payment_date}</span></div>
-                                    <div class="detail-item"><span class="detail-label">Particulars:</span><span class="detail-value">${row.particulars}</span></div>
-                                    <div class="detail-item"><span class="detail-label">Bank:</span><span class="detail-value">${row.bank_name}</span></div>
+                            firstColumnHtml, /*
                                     <div class="detail-item"><span class="detail-label">Amount:</span><span class="detail-value">₹${formatINR(amount)}</span></div>
                                 </div>
                             </div>
-                        </div>`,
+                        </div>`,*/
                             row.payment_date,
                             row.particulars,
                             row.bank_name,

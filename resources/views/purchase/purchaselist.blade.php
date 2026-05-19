@@ -47,7 +47,7 @@
 
         .mobile-customer-name-list {
             display: none;
-            font-size: 11px;
+            font-size: 12px;
             color: #6c757d;
             margin-top: 2px;
             font-weight: normal;
@@ -2964,8 +2964,8 @@
                                     window.purchaseDataMap[o.id] = purchaseData;
 
                                     rows.push([
-                                        `<a href="/print-purchase/${o.id}" style="text-decoration: none;">${o.bill_no || o.invoice_number || ''}</a>
-                                        <div class="mobile-customer-name-list">${o.vendor_name || ''}</div>`,
+                                        `<div class="mobile-customer-name-list">${o.vendor_name || ''}</div><a href="/print-purchase/${o.id}" style="text-decoration: none;">${o.bill_no || o.invoice_number || ''}</a>
+                                        `,
                                         `<button class="mobile-toggle-btn-table" onclick="togglePurchaseRowDetails('${o.id}')" data-purchase-id="${o.id}">
                             <span class="toggle-icon">+</span>
                         </button>`,

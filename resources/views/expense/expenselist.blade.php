@@ -114,6 +114,30 @@
             line-height: 1.4;
         }
 
+        .expense-mobile-primary-cell {
+            line-height: 1.35;
+        }
+
+        .expense-desktop-primary {
+            display: inline;
+            color: #212529;
+        }
+
+        .expense-mobile-main {
+            display: none;
+            color: #212529;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+
+        .expense-mobile-sub {
+            display: none;
+            color: #6c757d;
+            font-size: 13px;
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+        }
+
         /* Desktop view - show header buttons, hide filter row buttons */
         @media screen and (min-width: 768px) {
             .desktop-export-buttons {
@@ -294,6 +318,15 @@
                 margin: 0 auto;
                 display: block;
             }
+
+            .expense-desktop-primary {
+                display: none;
+            }
+
+            .expense-mobile-main,
+            .expense-mobile-sub {
+                display: block;
+            }
         }
 
         @media (min-width: 768px) {
@@ -355,6 +388,15 @@
 
             .expense-toggle-btn-table {
                 margin: 0 auto;
+                display: block;
+            }
+
+            .expense-desktop-primary {
+                display: none;
+            }
+
+            .expense-mobile-main,
+            .expense-mobile-sub {
                 display: block;
             }
         }
@@ -1110,6 +1152,13 @@
                 });
 
                 const displayAmount = position === 'right' ? amount + symbol : symbol + amount;
+                const primaryColumnHtml = `
+                    <div class="expense-mobile-primary-cell">
+                        <span class="expense-mobile-main">${item.sr_no ?? item.id}</span>
+                        <span class="expense-mobile-sub">${item.expense_name ?? 'N/A'}</span>
+                        <span class="expense-desktop-primary">${item.sr_no ?? item.id}</span>
+                    </div>
+                `;
 
                 let actions = `
             <a href="/edit-expense/${item.id}">
@@ -1131,7 +1180,7 @@
                 `;
 
                 return [
-                    item.expense_name,
+                    primaryColumnHtml,
                     detailsToggle,
                     moment(item.expense_date).format('DD MMM YYYY'),
                     displayAmount,
@@ -1632,6 +1681,13 @@
                 });
 
                 const displayAmount = position === 'right' ? amount + symbol : symbol + amount;
+                const primaryColumnHtml = `
+                    <div class="expense-mobile-primary-cell">
+                        <span class="expense-mobile-sub">${item.expense_name ?? 'N/A'}</span>
+                        <span class="expense-mobile-main">${item.sr_no ?? item.id}</span>
+                        <span class="expense-desktop-primary">${item.sr_no ?? item.id}</span>
+                    </div>
+                `;
 
                 let actions = '';
 
@@ -1662,7 +1718,7 @@
             `;
 
                 return [
-                    item.sr_no ?? item.id,
+                    primaryColumnHtml,
                     detailsToggle,
                     item.expense_name,
                     moment(item.expense_date).format('DD MMM YYYY'),

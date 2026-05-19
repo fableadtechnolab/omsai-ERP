@@ -1735,6 +1735,9 @@
                                             <tr>
                                                 <td>
                                                     <div>
+                                                         <span class="mobile-party-name d-md-none">
+                                                            {{ $item->customer_name ?? 'N/A' }}
+                                                        </span>
                                                         <div style="display: flex; align-items: center;">
                                                             <a href="/sales-details/{{ $item->order_id }}"
                                                                 class="d-flex align-items-center text-decoration-none">
@@ -1742,9 +1745,7 @@
                                                                     class="order-id">{{ $item->order_number ?? 'N/A' }}</span>
                                                             </a>
                                                         </div>
-                                                        <span class="mobile-party-name d-md-none">
-                                                            {{ $item->customer_name ?? 'N/A' }}
-                                                        </span>
+
                                                     </div>
                                                 </td>
 
@@ -1860,6 +1861,9 @@
                                             <tr>
                                                 <td>
                                                     <div>
+                                                        <span class="mobile-party-name d-md-none">
+                                                            {{ $item->vendor_name ?? 'N/A' }}
+                                                        </span>
                                                         <div style="display: flex; align-items: center;">
                                                             <a href="/print-purchase/{{ $item->invoice_id }}"
                                                                 class="d-flex align-items-center text-decoration-none">
@@ -1867,9 +1871,7 @@
                                                                     class="order-id">{{ $item->bill_no ?? 'N/A' }}</span>
                                                             </a>
                                                         </div>
-                                                        <span class="mobile-party-name d-md-none">
-                                                            {{ $item->vendor_name ?? 'N/A' }}
-                                                        </span>
+
                                                     </div>
                                                 </td>
 
