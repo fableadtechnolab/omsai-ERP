@@ -1573,10 +1573,10 @@
                     <ul class="dropdown-menu dropdown-menu-end">
                         <i class="fa fa-plus me-1"></i> Material Out
                     </button> --}}
-                    <a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'material']) }}"
+                    <a href="{{ route('sales.add', ['sale_type' => 'sales', 'entry_type' => 'package']) }}"
                     class="btn btn-sm d-flex align-items-center justify-content-center"
                     style="height: 38px; background-color: #ff9f43; color: white; border-radius: 6px; border: none;">
-                    <i class="fa fa-plus me-1"></i> Material Out
+                    <i class="fa fa-plus me-1"></i> Subscription
                 </a>
                     {{-- <ul class="dropdown-menu dropdown-menu-end">
                         <li>
