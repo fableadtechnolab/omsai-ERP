@@ -86,6 +86,7 @@ class AccountLedgerController extends Controller
                     'remaining_amount',
                     'payment_status',
                     'created_at',
+                    'user_id',
                 ]);
                 // === Fetch Payments from payment_store ===
                 $paymentsQuery = PaymentStore::where('isDeleted', 0)
@@ -102,8 +103,12 @@ class AccountLedgerController extends Controller
 
                 $paidPayments    = collect();
                 $pendingPayments = collect();
+                $customerIds     = $orders->pluck('user_id')->filter()->unique()->values();
+                $customerNames   = User::whereIn('id', $customerIds)->pluck('name', 'id');
 
                 foreach ($orders as $order) {
+                    $order->customer_name = $customerNames[$order->user_id] ?? '-';
+
                     // Payments linked to this order
                     $orderPayments = $payments->where('order_id', $order->id);
 
@@ -111,6 +116,7 @@ class AccountLedgerController extends Controller
                     foreach ($orderPayments as $payment) {
                         $paidPayments->push([
                             'order'          => $order,
+                            'customer_name'  => $order->customer_name,
                             'total_amount'   => $payment->payment_amount,
                             'payment_date'   => $payment->payment_date,
                             'payment_method' => $payment->payment_method,
@@ -180,8 +186,12 @@ class AccountLedgerController extends Controller
 
                 $paidPayments    = collect();
                 $pendingPayments = collect();
+                $vendorIds       = $purchases->pluck('vendor_id')->filter()->unique()->values();
+                $vendorNames     = User::whereIn('id', $vendorIds)->pluck('name', 'id');
 
                 foreach ($purchases as $purchase) {
+                    $purchase->vendor_name = $vendorNames[$purchase->vendor_id] ?? '-';
+
                     // Payments linked to this purchase
                     $purchasePayments = $payments->where('purchase_id', $purchase->purchase_invoice_id);
 
@@ -189,6 +199,7 @@ class AccountLedgerController extends Controller
                     foreach ($purchasePayments as $payment) {
                         $paidPayments->push([
                             'order'          => $purchase,
+                            'vendor_name'    => $purchase->vendor_name,
                             'total_amount'   => $payment->payment_amount,
                             'payment_date'   => $payment->payment_date,
                             'payment_method' => $payment->payment_method,
