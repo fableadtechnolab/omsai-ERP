@@ -229,26 +229,31 @@
                 <thead>
                     <tr>
                         <th>Bill / Subscription No</th>
-                        <th>User / Vendor</th>
+                        <th>Customer / Vendor</th>
                         <th>Total Amount</th>
                         <th>Paid Amount</th>
                         <th>Date</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @php $totalPaid = 0; @endphp
+                    @php
+                        $totalPaid = 0;
+                        $resolveLedgerPartyName = function ($name) {
+                            $displayName = trim(strip_tags((string) $name));
+                            $displayName = str_replace(['<br>', '<br/>', '<br />'], ' ', $displayName);
+                            $displayName = preg_split('/\r\n|\r|\n/', $displayName)[0] ?? '-';
+                            $displayName = preg_replace('/\s+/', ' ', trim((string) $displayName));
+                            return $displayName !== '' ? $displayName : '-';
+                        };
+                    @endphp
                     @forelse ($paidPayments as $item)
                         @php
-                            // Determine type
                             if ($type === 'customer') {
-                                // $order = $orders->firstWhere('id', $item->order_id);
                                 $number = $item->order_number ?? '-';
-                                $orderCustomer = \App\Models\User::find($item->user_id);
-                                $name = $orderCustomer ? $orderCustomer->name : '-';
+                                $name = $item->customer_name ?? '-';
                                 $total = $item->total_amount ?? 0;
                                 $amount = $item->payment_amount ?? 0;
                                 $date = \Carbon\Carbon::parse($item->payment_date)->format('d-m-Y');
-                                // $totalPaid += $amount;
                             } elseif ($type === 'vendor') {
                                 $number = $item->invoice_number ?? '-';
                                 $name = $item->vendor_name ?? ($userName ?? '-');
@@ -256,11 +261,12 @@
                                 $amount = $item->payment_amount ?? 0;
                                 $date = \Carbon\Carbon::parse($item->payment_date)->format('d-m-Y');
                             }
+                            $displayName = $resolveLedgerPartyName($name);
                             $totalPaid += $amount;
                         @endphp
                         <tr>
                             <td>{{ $number }}</td>
-                            <td>{{ $name }}</td>
+                            <td>{{ $displayName }}</td>
                             <td>{{ number_format($total, 2) }}</td>
                             <td>{{ number_format($amount, 2) }}</td>
                             <td>{{ $date }}</td>
@@ -287,7 +293,7 @@
                 <thead>
                     <tr>
                         <th>Bill / Subscription No</th>
-                        <th>User / Vendor</th>
+                        <th>Customer / Vendor</th>
                         <th>Total Amount</th>
                         <th>Remaining Amount</th>
                         <th>Date</th>
@@ -299,12 +305,10 @@
                         @php
                             if ($type === 'customer') {
                                 $number = $item->order_number ?? '-';
-                                $orderCustomer = \App\Models\User::find($item->user_id);
-                                $name = $orderCustomer ? $orderCustomer->name : '-';
+                                $name = $item->customer_name ?? '-';
                                 $amount = $item->total_amount ?? 0;
                                 $pending = $item->remaining_amount ?? 0;
                                 $date = $item->created_at->format('d-m-Y');
-                                // $totalPending += $pending;
                             } elseif ($type === 'vendor') {
                                 $number = $item->invoice_number ?? '-';
                                 $name = $item->vendor_name ?? ($userName ?? '-');
@@ -312,11 +316,12 @@
                                 $pending = $item->remaining_amount ?? 0;
                                 $date = \Carbon\Carbon::parse($item->created_at)->format('d-m-Y');
                             }
+                            $displayName = $resolveLedgerPartyName($name);
                             $totalPending += $pending;
                         @endphp
                         <tr>
                             <td>{{ $number }}</td>
-                            <td>{{ $name }}</td>
+                            <td>{{ $displayName }}</td>
                             <td>{{ number_format($amount, 2) }}</td>
                             <td>{{ number_format($pending, 2) }}</td>
                             <td>{{ $date }}</td>

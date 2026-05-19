@@ -728,10 +728,44 @@ class AccountLedgerController extends Controller
                         'orders.total_amount',
                         'orders.user_id',
                     ])
-                    ->get();
+                    ->get()
+                    ->map(function ($item) use ($userName, $customerId) {
+                        $customer = User::find($item->user_id, ['id', 'name', 'username']);
+                        if (! empty($userName) && $userName !== 'All Customers' && ! empty($customerId) && $customerId !== 'all') {
+                            $selectedCustomer = User::find($customerId, ['id', 'name', 'username']);
+                            $customerName = $selectedCustomer->name ?? $userName;
+                            $customerUsername = trim((string) ($selectedCustomer->username ?? ''));
+                        } else {
+                            $customerName = $customer->name ?? '-';
+                            $customerUsername = trim((string) ($customer->username ?? ''));
+                        }
+
+                        $item->customer_name = $customerName;
+                        if ($customerUsername !== '' && strcasecmp($customerUsername, $customerName) !== 0) {
+                            $item->customer_name .= '(' . $customerUsername . ')';
+                        }
+                        return $item;
+                    });
 
                 // === Pending Payments ===
-                $pendingPayments = $orders->filter(fn($o) => $o->remaining_amount > 0)->values();
+                $pendingPayments = $orders->filter(fn($o) => $o->remaining_amount > 0)
+                    ->map(function ($order) use ($userName, $customerId) {
+                        if (! empty($userName) && $userName !== 'All Customers' && ! empty($customerId) && $customerId !== 'all') {
+                            $selectedCustomer = User::find($customerId, ['id', 'name', 'username']);
+                            $customerName = $selectedCustomer->name ?? $userName;
+                            $customerUsername = trim((string) ($selectedCustomer->username ?? ''));
+                        } else {
+                            $customer = User::find($order->user_id, ['id', 'name', 'username']);
+                            $customerName = $customer->name ?? '-';
+                            $customerUsername = trim((string) ($customer->username ?? ''));
+                        }
+
+                        $order->customer_name = $customerName;
+                        if ($customerUsername !== '' && strcasecmp($customerUsername, $customerName) !== 0) {
+                            $order->customer_name .= '(' . $customerUsername . ')';
+                        }
+                        return $order;
+                    })->values();
             } elseif ($type === 'vendor') {
                 if (! empty($vendorId) && $vendorId !== 'all') {
                     $vendor = User::find($vendorId, ['id', 'name', 'gst_number']);
