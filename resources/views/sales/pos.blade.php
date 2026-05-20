@@ -119,8 +119,8 @@
         }
 
         .product-catalog-toolbar .product-type-select {
-            min-width: 165px;
-            max-width: 161px;
+            /* min-width: 165px;
+            max-width: 161px; */
             border: 1px solid #ff9f43;
             border-radius: 6px;
             font-size: 14px;
@@ -147,6 +147,25 @@
             padding-left: 36px;
             height: 38px;
             border-radius: 6px;
+        }
+
+        @media screen and (min-width: 1025px) {
+            .product-catalog-toolbar {
+                flex-wrap: nowrap;
+                gap: 10px;
+            }
+
+            .product-catalog-toolbar .product-type-select {
+                flex: 0 0 180px;
+                width: 180px;
+                min-width: 180px;
+                max-width: 180px;
+            }
+
+            .product-catalog-search {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
         }
 
         .payment_panel {
@@ -501,7 +520,7 @@
             }
         }
 
-        @media screen and (min-width: 993px) and (max-width: 1199px) {
+        @media screen and (min-width: 1025px) and (max-width: 1199px) {
             .payment_panel {
                 position: fixed;
                 right: 16px;
@@ -1536,6 +1555,133 @@
 
 /* For tablet devices */
 @media screen and (min-width: 768px) and (max-width: 1024px) {
+    .pos-tablet-layout {
+        row-gap: 20px;
+    }
+
+    .pos-tablet-layout > [class*="col-"] {
+        width: 100%;
+        max-width: 100%;
+        flex: 0 0 100%;
+    }
+
+    .product-catalog-toolbar {
+        gap: 12px;
+    }
+
+    .product-catalog-toolbar .product-type-select {
+        flex: 0 0 220px;
+        max-width: 220px;
+    }
+
+    .product-catalog-search {
+        flex: 1 1 260px;
+    }
+
+    .card-order .card-body {
+        margin-top: 0;
+        padding: 16px 16px calc(var(--pos-payment-panel-height) + 24px);
+    }
+
+    .pos-top-controls {
+        margin-bottom: 16px;
+    }
+
+    .pos-gst-options {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .pos-tablet-customer-row {
+        row-gap: 12px;
+    }
+
+    .pos-tablet-customer-row > [class*="col-"] {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+
+    .pos-tablet-customer-row .select-split,
+    .pos-tablet-customer-row .select-group,
+    .pos-tablet-customer-row .select2-container,
+    .pos-tablet-customer-row .select2-selection--single {
+        width: 100% !important;
+    }
+
+    .pos-tablet-customer-row label {
+        margin-bottom: 6px;
+        display: inline-block;
+    }
+
+    .pos-tablet-customer-row #customer_address,
+    .pos-tablet-customer-row #remarks {
+        min-height: 40px;
+    }
+
+    .payment_panel {
+        position: fixed;
+        /* left: 295px; */
+        right: 16px;
+        bottom: calc(56px + env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        border-radius: 14px 14px 0 0;
+        background-color: #fff;
+        overflow: hidden;
+        box-sizing: border-box;
+        z-index: 999;
+    }
+
+    #paymentSection {
+        padding: 12px;
+        max-height: min(50vh, calc(100dvh - 180px));
+        overflow-y: auto;
+    }
+
+    #paymentSection > ul {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #paymentSection .paymentmethod {
+        min-height: 60px;
+        padding: 10px 8px;
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+    }
+
+    .setvaluecash ul li a {
+        padding: 10px 12px !important;
+        justify-content: center;
+    }
+
+    .payment_panel .btn-totallabel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 12px;
+    }
+
+    .payment_panel .btn-totallabel h6,
+    .payment_panel .btn-totallabel h5 {
+        margin: 0;
+    }
+
+    .payment_panel .btn-totallabel h5 {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-align: right;
+    }
+
+    .payment_panel .btn-totallabel {
+        margin: 0;
+    }
+
     #posPaidTypeBox #posPaidAmountFields {
         grid-template-columns: repeat(2, 1fr);
         gap: 15px;
@@ -1544,6 +1690,52 @@
     #cashOnlineBox {
         grid-template-columns: repeat(2, 1fr);
         gap: 15px;
+    }
+}
+
+@media screen and (min-width: 993px) and (max-width: 1024px) {
+    #paymentSection {
+        padding: 10px 10px 8px;
+    }
+
+    #paymentSection > ul {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+        align-items: stretch;
+    }
+
+    #paymentSection > ul > li {
+        min-width: 0;
+    }
+
+    #paymentSection .paymentmethod {
+        min-height: 56px;
+        height: 100%;
+        padding: 8px 6px;
+        gap: 3px;
+        font-size: 12px;
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    #paymentSection .paymentmethod i {
+        font-size: 14px !important;
+    }
+
+    .setvaluecash ul li a {
+        padding: 8px 6px !important;
+    }
+
+    .payment_panel .btn-totallabel {
+        padding: 12px 10px;
+        gap: 10px;
+        flex-wrap: nowrap;
+    }
+
+    .payment_panel .btn-totallabel h6,
+    .payment_panel .btn-totallabel h5 {
+        min-width: 0;
     }
 }
 .start-end-wrapper {
@@ -1766,7 +1958,7 @@
 
         </div>
 
-        <div class="row">
+        <div class="row pos-tablet-layout">
             <div class="col-lg-6 col-sm-12 tabs_wrapper">
 
 
@@ -1902,7 +2094,7 @@
                                         </div>
                                     </div>
                                 </div> --}}
-                                <div class="row w-105">
+                                <div class="row w-105 pos-tablet-customer-row">
                                     <!-- Customer Name -->
                                     <div class="col-md-4 col-6">
                                         <div class="select-split select-group w-100">
