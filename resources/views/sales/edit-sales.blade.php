@@ -226,6 +226,19 @@
             line-height: 1;
         }
 
+        .edit-form-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .edit-form-actions .btn-submit,
+        .edit-form-actions .btn-cancel {
+            min-width: 120px;
+            justify-content: center;
+        }
+
         @media (max-width: 767.98px) {
             .page-header {
                 /* flex-wrap: wrap; */
@@ -282,6 +295,10 @@
                 max-width: 100%;
             }
 
+            #payment_method_col .select2-container {
+                width: 100% !important;
+            }
+
             #payment_details_row > .col-lg-12 > .row {
                 row-gap: 0;
             }
@@ -297,6 +314,21 @@
                 padding: 3px 8px;
                 font-size: 11px;
                 white-space: nowrap;
+            }
+
+            .edit-form-actions .btn-submit,
+            .edit-form-actions .btn-cancel {
+                flex: 1 1 100%;
+                width: 100%;
+                margin-right: 0 !important;
+            }
+        }
+
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .edit-form-actions .btn-submit,
+            .edit-form-actions .btn-cancel {
+                flex: 1 1 calc(50% - 5px);
+                min-width: 0;
             }
         }
 
@@ -1585,7 +1617,7 @@ $gstDataForAttribute = '[]';
                     </div>
                 </div> --}}
 
-                            <div class="col-lg-12">
+                            <div class="col-lg-12 edit-form-actions">
                                 <button type="submit" class="btn btn-submit me-2" id="update-order-btn">
                                     <span class="spinner-border spinner-border-sm d-none" role="status"
                                         aria-hidden="true" id="btn-loader"></span>
