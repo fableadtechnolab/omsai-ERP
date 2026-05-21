@@ -184,8 +184,25 @@ class StaffController extends Controller
 
     $plainPassword = $request->password;
     $createdStaff = null;
+    $faceDescriptor = $request->filled('face_descriptor')
+        ? $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'))
+        : null;
 
-    DB::transaction(function () use ($request, $userBranchId, &$createdStaff) {
+    if ($request->filled('face_descriptor') && !$faceDescriptor) {
+        return response()->json([
+            'status' => false,
+            'error' => 'Invalid face descriptor provided.',
+        ], 422);
+    }
+
+    if ($faceDescriptor && ($duplicateFace = $this->findDuplicateRegisteredFace($faceDescriptor))) {
+        return response()->json([
+            'status' => false,
+            'error' => 'This face is already registered to ' . $duplicateFace['user']->name . '. Please capture the correct staff face and try again.',
+        ], 409);
+    }
+
+    DB::transaction(function () use ($request, $userBranchId, &$createdStaff, $faceDescriptor) {
         $customer = new User();
         $customer->name          = $request->customer_name;
         $customer->email         = $request->email;
@@ -219,8 +236,8 @@ class StaffController extends Controller
             $customer->face_image = $request->file('face_photo')->store('staff/faces', 'public');
         }
 
-        if ($request->filled('face_descriptor')) {
-            $customer->face_descriptor = $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'));
+        if ($faceDescriptor) {
+            $customer->face_descriptor = $faceDescriptor;
         }
 
         $customer->save();
@@ -388,7 +405,25 @@ class StaffController extends Controller
             ], 404);
         }
 
-        DB::transaction(function () use ($request, $customer, $id) {
+        $faceDescriptor = $request->filled('face_descriptor')
+            ? $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'))
+            : null;
+
+        if ($request->filled('face_descriptor') && !$faceDescriptor) {
+            return response()->json([
+                'status' => false,
+                'error' => 'Invalid face descriptor provided.',
+            ], 422);
+        }
+
+        if ($faceDescriptor && ($duplicateFace = $this->findDuplicateRegisteredFace($faceDescriptor, $customer->id))) {
+            return response()->json([
+                'status' => false,
+                'error' => 'This face is already registered to ' . $duplicateFace['user']->name . '. Please capture the correct staff face and try again.',
+            ], 409);
+        }
+
+        DB::transaction(function () use ($request, $customer, $id, $faceDescriptor) {
             // Update main user fields
             $customer->name          = $request->staff_name;
             $customer->email         = $request->email;
@@ -421,8 +456,8 @@ class StaffController extends Controller
                 $customer->face_image = $imagePath;
             }
 
-            if ($request->filled('face_descriptor')) {
-                $customer->face_descriptor = $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'));
+            if ($faceDescriptor) {
+                $customer->face_descriptor = $faceDescriptor;
             }
 
             $customer->save();
@@ -579,6 +614,13 @@ class StaffController extends Controller
             ], 422);
         }
 
+        if ($duplicateFace = $this->findDuplicateRegisteredFace($descriptor, $staff->id)) {
+            return response()->json([
+                'status' => false,
+                'error' => 'This face is already registered to ' . $duplicateFace['user']->name . '. Please capture the correct staff face and try again.',
+            ], 409);
+        }
+
         $staff->face_descriptor = $descriptor;
 
         if ($request->filled('captured_photo')) {
@@ -626,5 +668,16 @@ class StaffController extends Controller
     protected function faceRecognition(): FaceRecognitionService
     {
         return app(FaceRecognitionService::class);
+    }
+
+    protected function findDuplicateRegisteredFace(array $descriptor, ?int $excludeUserId = null): ?array
+    {
+        $staffMembers = User::query()
+            ->where('role', 'staff')
+            ->where('isDeleted', 0)
+            ->whereNotNull('face_descriptor')
+            ->get(['id', 'name', 'face_descriptor']);
+
+        return $this->faceRecognition()->findDuplicateFace($descriptor, $staffMembers, $excludeUserId);
     }
 }
