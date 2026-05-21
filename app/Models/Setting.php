@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Model;
             'gst_num',
             'low_stock',
             'address',
+            'office_latitude',
+            'office_longitude',
             'logo',
             'currency_position',
             'currency_symbol',
