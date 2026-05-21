@@ -184,50 +184,32 @@ class LoginController extends Controller
             ], 422);
         }
 
-        $bestMatch = null;
-
-        User::query()
+        $faceRecognition = $this->faceRecognition();
+        $staffCandidates = User::query()
             ->where('role', 'staff')
             ->where('isDeleted', 0)
             ->whereNotNull('face_descriptor')
             ->orderBy('id')
-            ->get()
-            ->each(function (User $staff) use ($descriptor, &$bestMatch) {
-                $storedDescriptor = $this->faceRecognition()->normalizeDescriptor($staff->face_descriptor);
+            ->get(['id', 'name', 'branch_id', 'role', 'isDeleted', 'face_descriptor']);
 
-                if (!$storedDescriptor) {
-                    return;
-                }
+        $matchResult = $faceRecognition->resolveLoginMatch($descriptor, $staffCandidates);
+        $bestMatch = $matchResult['match'] ?? null;
+        $bestCandidate = $matchResult['matches'][0] ?? null;
 
-                $distance = $this->faceRecognition()->calculateDistance($descriptor, $storedDescriptor);
-                $confidence = $this->faceRecognition()->calculateConfidence($distance);
-
-                if (!$bestMatch || $distance < $bestMatch['distance']) {
-                    $bestMatch = [
-                        'user' => $staff,
-                        'distance' => $distance,
-                        'confidence' => $confidence,
-                    ];
-                }
-            });
-
-        if (
-            !$bestMatch
-            || !$this->faceRecognition()->isMatch($bestMatch['distance'], $bestMatch['confidence'])
-        ) {
+        if (!$bestMatch) {
             RateLimiter::hit($key, 600);
             $this->logFaceAttempt(
                 $request,
-                $bestMatch['user'] ?? null,
+                $bestCandidate['user'] ?? null,
                 'failed',
-                $bestMatch['distance'] ?? null,
-                $bestMatch['confidence'] ?? null,
-                'Face not recognized. Please try again or use password.'
+                $bestCandidate['distance'] ?? null,
+                $bestCandidate['confidence'] ?? null,
+                $this->faceLoginFailureMessage($matchResult['reason'] ?? null)
             );
 
             return response()->json([
                 'status' => false,
-                'error' => 'Face not recognized. Please try again or use password.',
+                'error' => $this->faceLoginFailureMessage($matchResult['reason'] ?? null),
             ], 401);
         }
 
@@ -492,6 +474,14 @@ class LoginController extends Controller
     protected function faceRecognition(): FaceRecognitionService
     {
         return app(FaceRecognitionService::class);
+    }
+
+    protected function faceLoginFailureMessage(?string $reason): string
+    {
+        return match ($reason) {
+            'ambiguous_match' => 'Face verification is too close to another staff record. Please contact admin and re-register your face.',
+            default => 'Face not recognized. Please try again or use password.',
+        };
     }
 
     private function createLoginNotification($user): void
