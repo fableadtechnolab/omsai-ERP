@@ -183,20 +183,12 @@ class CustomerController extends Controller
             'email'         => [
                 'nullable',
                 'email',
-                Rule::unique('users', 'email')->where(function ($query) use ($branchId) {
-                    return $query->where('branch_id', $branchId)
-                        ->where('isDeleted', 0);
-                }),
             ],
 
             'phone'         => [
                 'required',
                 'digits:10',           // strictly 10 digits
                 'regex:/^[0-9]{10}$/', // numbers only
-                Rule::unique('users', 'phone')->where(function ($query) use ($branchId) {
-                    return $query->where('branch_id', $branchId)
-                        ->where('isDeleted', 0);
-                }),
             ],
 
             'gst_number'    => [
@@ -370,20 +362,12 @@ class CustomerController extends Controller
             'email'         => [
                 'nullable',
                 'email',
-                Rule::unique('users', 'email')->ignore($id)->where(function ($query) use ($branchId) {
-                    return $query->where('branch_id', $branchId)
-                        ->where('isDeleted', 0);
-                }),
             ],
 
             'phone'         => [
                 'required',
                 'digits:10',           // exactly 10 digits
                 'regex:/^[0-9]{10}$/', // numbers only
-                Rule::unique('users', 'phone')->ignore($id)->where(function ($query) use ($branchId) {
-                    return $query->where('branch_id', $branchId)
-                        ->where('isDeleted', 0);
-                }),
             ],
 
             'gst_number'    => 'nullable|string|max:15',
