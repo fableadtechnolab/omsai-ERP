@@ -194,16 +194,15 @@ class LoginController extends Controller
 
         $matchResult = $faceRecognition->resolveLoginMatch($descriptor, $staffCandidates);
         $bestMatch = $matchResult['match'] ?? null;
-        $bestCandidate = $matchResult['matches'][0] ?? null;
 
-        if (!$bestMatch) {
+        if (($matchResult['reason'] ?? null) !== 'matched' || !$bestMatch) {
             RateLimiter::hit($key, 600);
             $this->logFaceAttempt(
                 $request,
-                $bestCandidate['user'] ?? null,
+                $bestMatch['user'] ?? null,
                 'failed',
-                $bestCandidate['distance'] ?? null,
-                $bestCandidate['confidence'] ?? null,
+                $bestMatch['distance'] ?? null,
+                $bestMatch['confidence'] ?? null,
                 $this->faceLoginFailureMessage($matchResult['reason'] ?? null)
             );
 
