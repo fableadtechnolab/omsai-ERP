@@ -4,9 +4,10 @@ namespace App\Services;
 
 class FaceRecognitionService
 {
-    public const MATCH_THRESHOLD = 0.45;
+    public const MATCH_THRESHOLD = 0.38;
     public const MIN_CONFIDENCE = 80.0;
-    public const AMBIGUOUS_MATCH_MARGIN = 0.03;
+    public const AMBIGUOUS_MATCH_MARGIN = 0.05;
+    public const AMBIGUOUS_MATCH_RATIO = 1.12;
     public const DUPLICATE_FACE_THRESHOLD = 0.20;
 
     public function normalizeDescriptor(array|string|null $descriptor): ?array
@@ -162,7 +163,16 @@ class FaceRecognitionService
             return false;
         }
 
-        return abs($secondBestMatch['distance'] - $bestMatch['distance']) < self::AMBIGUOUS_MATCH_MARGIN;
+        $distanceGap = abs($secondBestMatch['distance'] - $bestMatch['distance']);
+        if ($distanceGap < self::AMBIGUOUS_MATCH_MARGIN) {
+            return true;
+        }
+
+        if ($bestMatch['distance'] <= 0) {
+            return false;
+        }
+
+        return ($secondBestMatch['distance'] / $bestMatch['distance']) < self::AMBIGUOUS_MATCH_RATIO;
     }
 
     protected function candidateValue(mixed $candidate, string $key): mixed

@@ -50,6 +50,33 @@ class FaceRecognitionServiceTest extends TestCase
         $this->assertSame(1, $duplicate['user']['id']);
     }
 
+    public function test_it_rejects_matches_that_are_close_but_not_strong_enough(): void
+    {
+        $service = new FaceRecognitionService();
+        $probe = $this->descriptorWithOffset(0.44);
+
+        $result = $service->resolveLoginMatch($probe, [
+            ['id' => 7, 'name' => 'Loose Match', 'face_descriptor' => $this->descriptorWithOffset(0.00)],
+        ]);
+
+        $this->assertSame('below_threshold', $result['reason']);
+        $this->assertNull($result['match']);
+    }
+
+    public function test_it_rejects_matches_when_the_second_best_face_is_still_too_close(): void
+    {
+        $service = new FaceRecognitionService();
+        $probe = $this->descriptorWithOffset(0.31);
+
+        $result = $service->resolveLoginMatch($probe, [
+            ['id' => 8, 'name' => 'Best Match', 'face_descriptor' => $this->descriptorWithOffset(0.30)],
+            ['id' => 9, 'name' => 'Too Close', 'face_descriptor' => $this->descriptorWithOffset(0.35)],
+        ]);
+
+        $this->assertSame('ambiguous_match', $result['reason']);
+        $this->assertNull($result['match']);
+    }
+
     protected function descriptorWithOffset(float $offset): array
     {
         $descriptor = array_fill(0, 128, 0.0);
