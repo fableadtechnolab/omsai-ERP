@@ -32,14 +32,14 @@ class LoginController extends Controller
         ]);
         $key = 'login-attempts-' . $request->ip();
         $force = filter_var($request->input('force', false), FILTER_VALIDATE_BOOLEAN);
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            return response()->json([
-                'status' => false,
-                'error' => 'Too many login attempts. Please try again after 10 minutes.'
-            ], 429);
-        }
+        // if (RateLimiter::tooManyAttempts($key, 5)) {
+        //     return response()->json([
+        //         'status' => false,
+        //         'error' => 'Too many login attempts. Please try again after 10 minutes.'
+        //     ], 429);
+        // }
         if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
-            RateLimiter::clear($key); // reset after success
+            // RateLimiter::clear($key); // reset after success
             $user = Auth::user();
 
             if ((int) $user->isDeleted === 1) {
@@ -148,7 +148,7 @@ class LoginController extends Controller
                 'showAppointments' => ($user->role !== 'staff'),
             ]);
         }
-        RateLimiter::hit($key, 600);
+        // RateLimiter::hit($key, 600);
         return response()->json(['status' => false, 'error' => 'Login Credential Wrong'], 401);
     }
 
@@ -164,18 +164,18 @@ class LoginController extends Controller
         $key = 'face-login-attempts-' . $request->ip();
         $force = filter_var($request->input('force', false), FILTER_VALIDATE_BOOLEAN);
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            $this->logFaceAttempt($request, null, 'failed', null, null, 'Too many face login attempts.');
+        // if (RateLimiter::tooManyAttempts($key, 5)) {
+        //     $this->logFaceAttempt($request, null, 'failed', null, null, 'Too many face login attempts.');
 
-            return response()->json([
-                'status' => false,
-                'error' => 'Too many face login attempts. Please try again after 10 minutes.',
-            ], 429);
-        }
+        //     return response()->json([
+        //         'status' => false,
+        //         'error' => 'Too many face login attempts. Please try again after 10 minutes.',
+        //     ], 429);
+        // }
 
         $descriptor = $this->faceRecognition()->normalizeDescriptor($request->input('face_descriptor'));
         if (!$descriptor) {
-            RateLimiter::hit($key, 600);
+            // RateLimiter::hit($key, 600);
             $this->logFaceAttempt($request, null, 'failed', null, null, 'Invalid face descriptor payload.');
 
             return response()->json([
@@ -196,7 +196,7 @@ class LoginController extends Controller
         $bestMatch = $matchResult['match'] ?? null;
 
         if (($matchResult['reason'] ?? null) !== 'matched' || !$bestMatch) {
-            RateLimiter::hit($key, 600);
+            // RateLimiter::hit($key, 600);
             $this->logFaceAttempt(
                 $request,
                 $bestMatch['user'] ?? null,
@@ -232,7 +232,7 @@ class LoginController extends Controller
 
         Auth::guard('web')->login($staff, true);
         $request->session()->regenerate();
-        RateLimiter::clear($key);
+        // RateLimiter::clear($key);
 
         $response = $this->buildAuthenticatedResponse($staff, $force, 'face');
         $this->logFaceAttempt(
