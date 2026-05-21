@@ -207,6 +207,7 @@ Route::middleware(['auth.api'])->group(function () {
 
 
     Route::get('/general-settings', [GeneralSettingController::class, 'show'])->name('general-settings.show');
+    Route::post('/general-settings/geocode-address', [GeneralSettingController::class, 'geocodeAddress'])->name('general-settings.geocode-address');
     Route::post('/general-settings/update', [GeneralSettingController::class, 'update'])->name('general-settings.update');
     Route::post('/company-rules/update', [GeneralSettingController::class, 'updateCompanyRules'])->name('general-company-settings.update');
 

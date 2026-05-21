@@ -164,8 +164,28 @@
                                 <div class="form-group">
                                     <label>Shop Address<span class="manitory">*</span></label>
                                     <textarea id="address" placeholder="Enter Address" rows="3" class="form-control"></textarea>
+                                    <small class="text-muted">Latitude and longitude will auto-update from this address.</small>
+                                    <small id="coordinateLookupStatus" class="d-block mt-1 text-muted"></small>
                                 </div>
                             </div>
+
+                            <!-- <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
+                                    <label>Office Latitude</label>
+                                    <input type="number" id="office_latitude" class="form-control"
+                                        placeholder="Auto-fetched from address" step="0.0000001" min="-90" max="90" readonly>
+                                    <small class="text-muted">Required for face login location check.</small>
+                                </div>
+                            </div> -->
+
+                            <!-- <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
+                                    <label>Office Longitude</label>
+                                    <input type="number" id="office_longitude" class="form-control"
+                                        placeholder="Auto-fetched from address" step="0.0000001" min="-180" max="180" readonly>
+                                    <small class="text-muted">Required for face login location check.</small>
+                                </div>
+                            </div> -->
                             <div class="col-lg-3 col-sm-6 col-6">
                                 <div class="form-group">
                                     <label>Shop Logo</label>
@@ -341,7 +361,14 @@
             const ImagePath = "{{ env('ImagePath') }}";
             const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
             const $generalSettingsBtn = $("#btn-setting-submit");
+            const $addressField = $("#address");
+            const $officeLatitudeField = $("#office_latitude");
+            const $officeLongitudeField = $("#office_longitude");
+            const $coordinateLookupStatus = $("#coordinateLookupStatus");
             const generalSettingsBtnDefaultHtml = $generalSettingsBtn.html();
+            let lastGeocodedAddress = "";
+            let geocodeRequest = null;
+            let geocodeDebounceTimer = null;
 
             function toggleGeneralSettingsBtnLoading(isLoading) {
                 if (isLoading) {
@@ -400,7 +427,10 @@
                         $("#email").val(settings.email);
                         $("#phone").val(settings.phone);
                         $("#state_code").val(settings.state_code);
-                        $("#address").val(settings.address);
+                        $addressField.val(settings.address);
+                        $officeLatitudeField.val(settings.office_latitude ?? '');
+                        $officeLongitudeField.val(settings.office_longitude ?? '');
+                        lastGeocodedAddress = (settings.address || '').trim();
                         $("#bank_name").val(settings.bank_name);
                         $("#branch").val(settings.branch);
                         $("#ac_no").val(settings.ac_no);
@@ -444,8 +474,92 @@
                 });
             }
 
+            function setCoordinateStatus(message, type = "muted") {
+                $coordinateLookupStatus
+                    .removeClass("text-muted text-success text-danger")
+                    .addClass(`text-${type}`)
+                    .text(message || "");
+            }
+
+            function fillCoordinateFields(coordinates) {
+                $officeLatitudeField.val(coordinates && coordinates.latitude !== null && coordinates.latitude !== undefined ? coordinates.latitude : '');
+                $officeLongitudeField.val(coordinates && coordinates.longitude !== null && coordinates.longitude !== undefined ? coordinates.longitude : '');
+            }
+
+            function lookupCoordinatesForAddress(forceLookup = false) {
+                const address = ($addressField.val() || "").trim();
+
+                if (!address) {
+                    fillCoordinateFields();
+                    setCoordinateStatus("Enter an address to fetch coordinates.");
+                    lastGeocodedAddress = "";
+                    return $.Deferred().resolve().promise();
+                }
+
+                if (!forceLookup && address === lastGeocodedAddress &&
+                    $officeLatitudeField.val() && $officeLongitudeField.val()) {
+                    setCoordinateStatus("Coordinates are up to date.", "success");
+                    return $.Deferred().resolve().promise();
+                }
+
+                if (geocodeRequest && geocodeRequest.readyState !== 4) {
+                    geocodeRequest.abort();
+                }
+
+                setCoordinateStatus("Fetching latest coordinates from the address...");
+
+                geocodeRequest = $.ajax({
+                    url: "{{ route('general-settings.geocode-address') }}",
+                    type: "POST",
+                    data: {
+                        address: address,
+                        _token: "{{ csrf_token() }}"
+                    },
+                    headers: {
+                        "Authorization": "Bearer " + authToken
+                    }
+                });
+
+                geocodeRequest.done(function(response) {
+                    fillCoordinateFields(response && response.coordinates ? response.coordinates : null);
+                    lastGeocodedAddress = address;
+                    setCoordinateStatus("Latest coordinates fetched successfully.", "success");
+                });
+
+                geocodeRequest.fail(function(xhr, textStatus) {
+                    if (textStatus === "abort") {
+                        return;
+                    }
+
+                    fillCoordinateFields();
+                    setCoordinateStatus(
+                        (xhr.responseJSON && xhr.responseJSON.message) ||
+                        "Unable to fetch coordinates for this address right now.",
+                        "danger"
+                    );
+                });
+
+                return geocodeRequest;
+            }
+
 
             loadGeneralSettings(); // Load on page load
+
+            $addressField.on("input", function() {
+                setCoordinateStatus("Address changed. Coordinates will refresh automatically.");
+
+                if (geocodeDebounceTimer) {
+                    clearTimeout(geocodeDebounceTimer);
+                }
+
+                geocodeDebounceTimer = setTimeout(function() {
+                    lookupCoordinatesForAddress(true);
+                }, 800);
+            });
+
+            $addressField.on("blur", function() {
+                lookupCoordinatesForAddress(true);
+            });
 
             // Show Image Preview
             function previewImage(input, previewId) {
@@ -543,62 +657,65 @@
 
                 if (hasError) return; // stop submission if errors found
 
-                // Prepare FormData
-                let formData = new FormData();
-                formData.append("low_stock", $("#low_stock").val());
-                formData.append("shop_name", $("#shop_name").val());
-                formData.append("gst_num", $("#gst_num").val());
-                formData.append("cin_number", $("#cin_number").val());
-                formData.append("email", $("#email").val());
-                formData.append("phone", $("#phone").val());
-                formData.append("state_code", $("#state_code").val());
-                formData.append("address", $("#address").val());
-                formData.append("bank_name", $("#bank_name").val());
-                formData.append("branch", $("#branch").val());
-                formData.append("ac_no", $("#ac_no").val());
-                formData.append("ifsc_code", $("#ifsc_code").val());
-                formData.append("currency_position", $("#currency_position").val());
-                formData.append("currency_symbol", $("#currency_symbol").val());
-                formData.append("selectedSubAdminId", selectedSubAdminId);
-                if (logo) formData.append("logo", logo);
-                if (favicon) formData.append("favicon", favicon);
-                if (qr_code) formData.append("qr_code", qr_code);
-                formData.append("_token", "{{ csrf_token() }}");
-                formData.append("invoice_size", $("#invoice_size").val());
-                formData.append("send_mail", $("#send_mail").val());
-                formData.append("financial_year", $("#financial_year").val());
-                formData.append("tds_apply", $("#tds_apply").val());
+                toggleGeneralSettingsBtnLoading(true);
 
-                // Send AJAX
-                $.ajax({
-                    url: "{{ route('general-settings.update') }}",
-                    type: "POST",
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    beforeSend: function() {
-                        toggleGeneralSettingsBtnLoading(true);
-                    },
-                    headers: {
-                        "Authorization": "Bearer " + authToken
-                    },
-                    success: function(response) {
-                        Swal.fire({
-                            title: "Success!",
-                            text: response.message,
-                            icon: "success",
-                            confirmButtonText: "OK",
-                            confirmButtonColor: "#ff9f43",
-                        }).then(() => {
-                            window.location.reload();
-                        });
-                    },
-                    error: function(xhr) {
-                        Swal.fire("Error!", xhr.responseJSON.message, "error");
-                    },
-                    complete: function() {
-                        toggleGeneralSettingsBtnLoading(false);
-                    }
+                $.when(lookupCoordinatesForAddress(true)).always(function() {
+                    // Prepare FormData
+                    let formData = new FormData();
+                    formData.append("low_stock", $("#low_stock").val());
+                    formData.append("shop_name", $("#shop_name").val());
+                    formData.append("gst_num", $("#gst_num").val());
+                    formData.append("cin_number", $("#cin_number").val());
+                    formData.append("email", $("#email").val());
+                    formData.append("phone", $("#phone").val());
+                    formData.append("state_code", $("#state_code").val());
+                    formData.append("address", $addressField.val());
+                    formData.append("office_latitude", $officeLatitudeField.val());
+                    formData.append("office_longitude", $officeLongitudeField.val());
+                    formData.append("bank_name", $("#bank_name").val());
+                    formData.append("branch", $("#branch").val());
+                    formData.append("ac_no", $("#ac_no").val());
+                    formData.append("ifsc_code", $("#ifsc_code").val());
+                    formData.append("currency_position", $("#currency_position").val());
+                    formData.append("currency_symbol", $("#currency_symbol").val());
+                    formData.append("selectedSubAdminId", selectedSubAdminId);
+                    if (logo) formData.append("logo", logo);
+                    if (favicon) formData.append("favicon", favicon);
+                    if (qr_code) formData.append("qr_code", qr_code);
+                    formData.append("_token", "{{ csrf_token() }}");
+                    formData.append("invoice_size", $("#invoice_size").val());
+                    formData.append("send_mail", $("#send_mail").val());
+                    formData.append("financial_year", $("#financial_year").val());
+                    formData.append("tds_apply", $("#tds_apply").val());
+
+                    // Send AJAX
+                    $.ajax({
+                        url: "{{ route('general-settings.update') }}",
+                        type: "POST",
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        headers: {
+                            "Authorization": "Bearer " + authToken
+                        },
+                        success: function(response) {
+                            Swal.fire({
+                                title: "Success!",
+                                text: response.message,
+                                icon: "success",
+                                confirmButtonText: "OK",
+                                confirmButtonColor: "#ff9f43",
+                            }).then(() => {
+                                window.location.reload();
+                            });
+                        },
+                        error: function(xhr) {
+                            Swal.fire("Error!", xhr.responseJSON.message, "error");
+                        },
+                        complete: function() {
+                            toggleGeneralSettingsBtnLoading(false);
+                        }
+                    });
                 });
             });
 

@@ -176,6 +176,38 @@
     <script>
         $(document).ready(function() {
             const faceRecognition = window.OmsaiFaceRecognition.init();
+            const faceLoginLocationError =
+                'Location access is required for face login. Please allow location permission and try again.';
+
+            function getCurrentLocation() {
+                return new Promise((resolve, reject) => {
+                    if (!navigator.geolocation) {
+                        reject(new Error('Geolocation is not supported on this device.'));
+                        return;
+                    }
+
+                    navigator.geolocation.getCurrentPosition(
+                        function(position) {
+                            resolve({
+                                latitude: position.coords.latitude,
+                                longitude: position.coords.longitude
+                            });
+                        },
+                        function(error) {
+                            if (error.code === error.PERMISSION_DENIED) {
+                                reject(new Error(faceLoginLocationError));
+                                return;
+                            }
+
+                            reject(new Error('Unable to fetch your current location. Please try again.'));
+                        }, {
+                            enableHighAccuracy: true,
+                            timeout: 15000,
+                            maximumAge: 0
+                        }
+                    );
+                });
+            }
 
             function persistLoginContext(response) {
                 const selectedId = response.user.branch_id ?? response.user.id;
@@ -261,6 +293,7 @@
                         modal.setStatus('✅ Face detected! Matching your identity...', 'success');
 
                         const csrfToken = $('meta[name="csrf-token"]').attr('content');
+                        const currentLocation = await getCurrentLocation();
 
                         let response;
                         try {
@@ -270,7 +303,11 @@
                                 contentType: "application/json",
                                 dataType: "json",
                                 headers: { "X-CSRF-TOKEN": csrfToken },
-                                data: JSON.stringify({ face_descriptor: descriptor })
+                                data: JSON.stringify({
+                                    face_descriptor: descriptor,
+                                    latitude: currentLocation.latitude,
+                                    longitude: currentLocation.longitude
+                                })
                             });
                         } catch (xhr) {
                             const serverMsg = xhr.responseJSON?.error

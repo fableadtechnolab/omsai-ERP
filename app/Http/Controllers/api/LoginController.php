@@ -157,6 +157,8 @@ class LoginController extends Controller
         $request->validate([
             'face_descriptor' => 'required|array|size:128',
             'face_descriptor.*' => 'numeric',
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
         ]);
 
         $key = 'face-login-attempts-' . $request->ip();
@@ -230,6 +232,23 @@ class LoginController extends Controller
         }
 
         $staff = $bestMatch['user'];
+
+        if ($locationValidation = $this->validateFaceLoginLocation($staff, (float) $request->input('latitude'), (float) $request->input('longitude'))) {
+            $this->logFaceAttempt(
+                $request,
+                $staff,
+                'failed',
+                $bestMatch['distance'],
+                $bestMatch['confidence'],
+                $locationValidation
+            );
+
+            return response()->json([
+                'status' => false,
+                'error' => $locationValidation,
+            ], 403);
+        }
+
         Auth::guard('web')->login($staff, true);
         $request->session()->regenerate();
         RateLimiter::clear($key);
@@ -415,6 +434,59 @@ class LoginController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Face login audit skipped: ' . $e->getMessage());
         }
+    }
+
+    protected function validateFaceLoginLocation(User $staff, float $latitude, float $longitude): ?string
+    {
+        $settingsBranchId = $staff->branch_id ?: $staff->id;
+
+        $setting = Setting::query()
+            ->when($settingsBranchId, function ($query) use ($settingsBranchId) {
+                $query->where('branch_id', $settingsBranchId);
+            })
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$setting || $setting->office_latitude === null || $setting->office_longitude === null) {
+            return 'Office location is not configured. Please contact admin.';
+        }
+
+        $distanceInMeters = $this->calculateDistanceInMeters(
+            (float) $setting->office_latitude,
+            (float) $setting->office_longitude,
+            $latitude,
+            $longitude
+        );
+
+        if ($distanceInMeters > 100) {
+            return 'You are not within office premises. Face login is only allowed within 100 meters of office location.';
+        }
+
+        return null;
+    }
+
+    protected function calculateDistanceInMeters(
+        float $officeLatitude,
+        float $officeLongitude,
+        float $employeeLatitude,
+        float $employeeLongitude
+    ): float {
+        $earthRadius = 6371000;
+
+        $latFrom = deg2rad($officeLatitude);
+        $lonFrom = deg2rad($officeLongitude);
+        $latTo = deg2rad($employeeLatitude);
+        $lonTo = deg2rad($employeeLongitude);
+
+        $latDelta = $latTo - $latFrom;
+        $lonDelta = $lonTo - $lonFrom;
+
+        $angle = 2 * asin(sqrt(
+            pow(sin($latDelta / 2), 2) +
+            cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
+        ));
+
+        return $angle * $earthRadius;
     }
 
     protected function faceRecognition(): FaceRecognitionService
