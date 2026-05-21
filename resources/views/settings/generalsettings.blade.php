@@ -164,7 +164,7 @@
                                 <div class="form-group">
                                     <label>Shop Address<span class="manitory">*</span></label>
                                     <textarea id="address" placeholder="Enter Address" rows="3" class="form-control"></textarea>
-                                    <small class="text-muted">Latitude and longitude will auto-update from this address.</small>
+                                    <!-- <small class="text-muted">Latitude and longitude will auto-update from this address.</small> -->
                                     <small id="coordinateLookupStatus" class="d-block mt-1 text-muted"></small>
                                 </div>
                             </div>

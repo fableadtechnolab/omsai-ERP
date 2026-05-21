@@ -193,7 +193,7 @@ $settings->save();
         if (! $coordinates) {
             return response()->json([
                 'status'  => false,
-                'message' => 'Unable to fetch coordinates for the provided address.',
+                // 'message' => 'Unable to fetch coordinates for the provided address.',
             ], 422);
         }
 
