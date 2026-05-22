@@ -159,80 +159,48 @@ class AttendanceController extends Controller
         $now         = Carbon::now('Asia/Kolkata');
         $currentTime = $now->format('H:i:s');
 
-        // 🔹 Location validation
+        // 🔹 Location validation — ONLY against assigned AttendanceLocation (never Settings)
         $latitude  = $request->input('latitude');
         $longitude = $request->input('longitude');
 
-        if ($latitude !== null && $longitude !== null) {
-            $settingsBranchId = $user->branch_id ?: $user->id;
-            $settings = \App\Models\Setting::where('branch_id', $settingsBranchId)->first();
+        // Only run location check if the staff has an assigned attendance location
+        if ($user->attendance_address_id) {
+            $location = \App\Models\AttendanceLocation::find($user->attendance_address_id);
 
-            // 1️⃣ Skip if location check is disabled
-            if (!($settings && $settings->location_check_enabled == 0)) {
-
-                $checkLatitude = null;
-                $checkLongitude = null;
-                $allowedRadius = 200;
-                $locationLabel = 'the office location';
-
-                // 2️⃣ Check specific attendance location first
-                if ($user->attendance_address_id) {
-                    $location = \App\Models\AttendanceLocation::find($user->attendance_address_id);
-                    if ($location && $location->latitude && $location->longitude) {
-                        $checkLatitude = (float) $location->latitude;
-                        $checkLongitude = (float) $location->longitude;
-                        $allowedRadius = $location->radius_meters ?: 200;
-                        $locationLabel = "your assigned location ({$location->label})";
-                    }
+            if ($location && $location->latitude && $location->longitude) {
+                // We have an assigned location — now we NEED GPS from the device
+                if ($latitude === null || $longitude === null) {
+                    return response()->json([
+                        'error' => 'Location access is required for check-in. Please allow location permission and try again.',
+                    ], 403);
                 }
 
-                // 3️⃣ Fallback to branch settings
-                if ($checkLatitude === null || $checkLongitude === null) {
-                    if (
-                        ! $settings
-                        || $settings->office_latitude  === null
-                        || $settings->office_longitude === null
-                        || (float) $settings->office_latitude  === 0.0
-                        || (float) $settings->office_longitude === 0.0
-                    ) {
-                        $settings = \App\Models\Setting::whereNotNull('office_latitude')
-                            ->whereNotNull('office_longitude')
-                            ->where('office_latitude',  '!=', 0)
-                            ->where('office_longitude', '!=', 0)
-                            ->orderByDesc('id')
-                            ->first();
-                    }
+                $allowedRadius = $location->radius_meters ?: 200;
+                $locationLabel = $location->label ?: 'your assigned location';
 
-                    if ($settings && $settings->office_latitude !== null && $settings->office_longitude !== null) {
-                        $checkLatitude = (float) $settings->office_latitude;
-                        $checkLongitude = (float) $settings->office_longitude;
-                    }
-                }
+                // Haversine distance calculation
+                $earthRadius  = 6371000;
+                $latFrom      = deg2rad((float) $location->latitude);
+                $lonFrom      = deg2rad((float) $location->longitude);
+                $latTo        = deg2rad((float) $latitude);
+                $lonTo        = deg2rad((float) $longitude);
+                $latDelta     = $latTo - $latFrom;
+                $lonDelta     = $lonTo - $lonFrom;
+                $angle        = 2 * asin(sqrt(
+                    pow(sin($latDelta / 2), 2) +
+                    cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
+                ));
+                $distanceInMeters = $angle * $earthRadius;
 
-                if ($checkLatitude !== null && $checkLongitude !== null) {
-                    $earthRadius = 6371000;
-                    $latFrom = deg2rad($checkLatitude);
-                    $lonFrom = deg2rad($checkLongitude);
-                    $latTo   = deg2rad((float) $latitude);
-                    $lonTo   = deg2rad((float) $longitude);
-                    $latDelta = $latTo - $latFrom;
-                    $lonDelta = $lonTo - $lonFrom;
-                    $angle = 2 * asin(sqrt(
-                        pow(sin($latDelta / 2), 2) +
-                        cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
-                    ));
-                    $distanceInMeters = $angle * $earthRadius;
-
-                    if ($distanceInMeters > $allowedRadius) {
-                        return response()->json([
-                            'error' => "You are not within office premises. Clock-in is only allowed within {$allowedRadius} meters of {$locationLabel}.",
-                        ], 403);
-                    }
-                } else {
-                    return response()->json(['error' => 'Office location is not configured. Please contact admin.'], 403);
+                if ($distanceInMeters > $allowedRadius) {
+                    return response()->json([
+                        'error' => "You are not within office premises. Check-in is only allowed within {$allowedRadius} meters of {$locationLabel}.",
+                    ], 403);
                 }
             }
+            // If the assigned AttendanceLocation record doesn't have valid coordinates — allow check-in
         }
+        // If no attendance_address_id assigned at all — allow check-in from anywhere
 
         // Block if there is already an active (unclosed) session
         $activeSession = \App\Models\LogAttendance::where('user_id', $user->id)
