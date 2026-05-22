@@ -1892,7 +1892,9 @@
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     if (data.success) {
-                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:3000, timerProgressBar:true });
+                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
+                            window.location.reload();
+                        });
                         showCheckOut();
                     } else {
                         Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:3000 });
@@ -1915,7 +1917,9 @@
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     if (data.success) {
-                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:4000, timerProgressBar:true });
+                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
+                            window.location.reload();
+                        });
                         // After checkout → show Check In again (multi-session support)
                         showCheckIn();
                     } else {
