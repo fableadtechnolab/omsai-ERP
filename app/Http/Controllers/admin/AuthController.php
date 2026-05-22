@@ -682,6 +682,7 @@ class AuthController extends Controller
     public function ajaxSearch(Request $request)
     {
         $query = $request->get('query');
+        $entryType = strtolower((string) $request->get('entry_type', ''));
 
         $authUser = auth()->user();
         $selectedSubAdminId = session('selectedSubAdminId');
@@ -715,8 +716,11 @@ class AuthController extends Controller
         $products = Product::where('name', 'LIKE', "%{$query}%")
             ->where('isDeleted', '!=', 1)
             ->where('status', 'active')
-            ->when($BranchID, function ($q) use ($BranchID) {
-                $q->where('branch_id', $BranchID);
+            ->when($entryType === 'package', function ($q) {
+                $q->where('is_plan', 1);
+            })
+            ->when($entryType === 'material', function ($q) {
+                $q->where('is_plan', 0);
             })
             ->take(10)
             ->get(['id', 'name', 'price', 'quantity', 'images', 'category_id', 'gst_option', 'product_gst', 'is_plan', 'plan_duration_days', 'start_date', 'end_date']);
