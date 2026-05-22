@@ -36,6 +36,7 @@ class User extends Authenticatable
         'face_descriptor',
         'haspermission',
         'created_by',
+        'attendance_address_id',
     ];
 
     /**
@@ -109,5 +110,10 @@ class User extends Authenticatable
         static::updating(function ($model) {
             $model->updated_at = Carbon::now('Asia/Kolkata');
         });
+    }
+
+    public function attendanceLocation()
+    {
+        return $this->belongsTo(AttendanceLocation::class, 'attendance_address_id');
     }
 }

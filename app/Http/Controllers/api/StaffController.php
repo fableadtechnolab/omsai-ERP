@@ -163,6 +163,7 @@ class StaffController extends Controller
                 }
             },
         ],
+        'attendance_address_id' => 'nullable|integer',
     ];
 
     $messages = [];
@@ -206,6 +207,7 @@ class StaffController extends Controller
         $customer->haspermission = $request->permission_type;
         $customer->password      = Hash::make($request->password);
         $customer->branch_id     = $userBranchId;
+        $customer->attendance_address_id = $request->attendance_address_id;
         $customer->role          = 'staff';
         $customer->status        = 1;
 
@@ -381,6 +383,7 @@ class StaffController extends Controller
                     }
                 },
             ],
+            'attendance_address_id' => 'nullable|integer',
         ]);
 
         if ($validator->fails()) {
@@ -425,6 +428,7 @@ class StaffController extends Controller
             $customer->gst_number    = $request->gst_number;
             $customer->pan_number    = $request->pan_number;
             $customer->haspermission = $request->permission_type;
+            $customer->attendance_address_id = $request->attendance_address_id;
             $customer->role          = 'staff';
 
             if ($request->filled('password')) {
@@ -526,6 +530,7 @@ class StaffController extends Controller
             'phone'         => $user->phone,
             'gst_number'    => $user->gst_number,
             'role'          => $user->role,
+            'attendance_address_id' => $user->attendance_address_id,
             'profile_image' => $user->profile_image,
             'address'       => $user->userDetail->address ?? 'N/A',
             'city'          => $user->userDetail->city ?? 'N/A',

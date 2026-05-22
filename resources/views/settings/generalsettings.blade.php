@@ -341,6 +341,41 @@
                                 </div>
                             </div>
 
+                            <div class="col-lg-12 mt-4">
+                                <h5>Security Settings</h5>
+                                <hr>
+                            </div>
+
+                            <div class="col-lg-6 col-sm-12">
+                                <div class="form-group">
+                                    <label>Location Check on Login</label>
+                                    <div class="d-flex align-items-center gap-3 mt-1">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="location_check_enabled"
+                                                id="location_check_on" value="1">
+                                            <label class="form-check-label" for="location_check_on">ON (Check GPS location)</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="location_check_enabled"
+                                                id="location_check_off" value="0" checked>
+                                            <label class="form-check-label" for="location_check_off">OFF (Allow anywhere)</label>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">If ON, staff must be within the radius of their assigned office location to log in and clock in.</small>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-12 mt-4">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5>Attendance Login Addresses</h5>
+                                    <button type="button" class="btn btn-primary btn-sm" id="addAttendanceLocationBtn">+ Add Location</button>
+                                </div>
+                                <hr>
+                                <div id="attendanceLocationsContainer">
+                                    <!-- Dynamic rows will be added here -->
+                                </div>
+                            </div>
+
                             <div class="col-lg-12 mt-3">
                                 <a href="javascript:void(0);" class="btn btn-submit me-2" id="saveCompanyRules">Save
                                     Rules</a>
@@ -417,6 +452,22 @@
                             $("#sunday_yes").prop("checked", true);
                         } else {
                             $("#sunday_no").prop("checked", true);
+                        }
+
+                        // Location Check Enabled
+                        if (settings.location_check_enabled) {
+                            $("#location_check_on").prop("checked", true);
+                        } else {
+                            $("#location_check_off").prop("checked", true);
+                        }
+
+                        // Attendance Locations
+                        const locationsContainer = $("#attendanceLocationsContainer");
+                        locationsContainer.empty();
+                        if (response.attendanceLocations && response.attendanceLocations.length > 0) {
+                            response.attendanceLocations.forEach(loc => {
+                                addAttendanceLocationRow(loc);
+                            });
                         }
 
                         // 🏦 General Info (already working)
@@ -584,6 +635,58 @@
                 previewImage(this, "#qr_preview");
             });
 
+            // ================== ATTENDANCE LOCATIONS LOGIC ==================
+            let locationRowId = 0;
+
+            function addAttendanceLocationRow(data = {}) {
+                locationRowId++;
+                const rowId = `loc_row_${locationRowId}`;
+                const idValue = data.id || '';
+                const label = data.label || '';
+                const address = data.address || '';
+                const lat = data.latitude || '';
+                const lon = data.longitude || '';
+                const radius = data.radius_meters || 200;
+
+                const rowHtml = `
+                    <div class="row align-items-end mb-3 p-3 border rounded attendance-loc-row" id="${rowId}">
+                        <input type="hidden" class="loc-id" value="${idValue}">
+                        <div class="col-lg-2 col-md-4 mb-2">
+                            <label>Label <span class="manitory">*</span></label>
+                            <input type="text" class="form-control loc-label" placeholder="e.g. Branch 1" value="${label}">
+                        </div>
+                        <div class="col-lg-3 col-md-8 mb-2">
+                            <label>Address</label>
+                            <input type="text" class="form-control loc-address" placeholder="Full address" value="${address}">
+                        </div>
+                        <div class="col-lg-2 col-md-4 mb-2">
+                            <label>Latitude</label>
+                            <input type="text" class="form-control loc-lat" placeholder="21.xxxx" value="${lat}">
+                        </div>
+                        <div class="col-lg-2 col-md-4 mb-2">
+                            <label>Longitude</label>
+                            <input type="text" class="form-control loc-lon" placeholder="72.xxxx" value="${lon}">
+                        </div>
+                        <div class="col-lg-2 col-md-2 mb-2">
+                            <label>Radius (m)</label>
+                            <input type="number" class="form-control loc-radius" value="${radius}">
+                        </div>
+                        <div class="col-lg-1 col-md-2 mb-2 text-end">
+                            <button type="button" class="btn btn-danger btn-sm remove-loc-btn"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+                $("#attendanceLocationsContainer").append(rowHtml);
+            }
+
+            $("#addAttendanceLocationBtn").on("click", function() {
+                addAttendanceLocationRow();
+            });
+
+            $(document).on("click", ".remove-loc-btn", function() {
+                $(this).closest(".attendance-loc-row").remove();
+            });
+
             // Update General Settings
             $("#btn-setting-submit").on("click", function(e) {
                 e.preventDefault(); // prevent form submission if there are errors
@@ -736,6 +839,25 @@
                 formData.append("lunch_break", $("#lunch_break").val());
                 formData.append("open_time", $("#open_time").val());
                 formData.append("close_time", $("#close_time").val());
+                formData.append("location_check_enabled", $("input[name='location_check_enabled']:checked").val());
+
+                // Gather attendance locations
+                let attendanceLocations = [];
+                $(".attendance-loc-row").each(function() {
+                    const label = $(this).find(".loc-label").val().trim();
+                    if (label !== "") {
+                        attendanceLocations.push({
+                            id: $(this).find(".loc-id").val(),
+                            label: label,
+                            address: $(this).find(".loc-address").val().trim(),
+                            latitude: $(this).find(".loc-lat").val().trim(),
+                            longitude: $(this).find(".loc-lon").val().trim(),
+                            radius_meters: $(this).find(".loc-radius").val() || 200
+                        });
+                    }
+                });
+                formData.append("attendance_locations", JSON.stringify(attendanceLocations));
+
                 formData.append("selectedSubAdminId", selectedSubAdminId);
                 formData.append("_token", "{{ csrf_token() }}");
 

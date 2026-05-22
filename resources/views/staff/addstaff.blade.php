@@ -200,6 +200,18 @@
                             </div>
                         </div>
 
+                        <!-- Attendance Login Address -->
+                        <div class="col-lg-3 col-sm-6 col-6">
+                            <div class="form-group">
+                                <label>Attendance Login Address</label>
+                                <select class="form-control" name="attendance_address_id" id="attendance_address_id">
+                                    <option value="">Default (Branch Settings)</option>
+                                </select>
+                                <div class="text-danger error-attendance_address_id"></div>
+                                <small class="text-muted">Specific location staff can clock in from.</small>
+                            </div>
+                        </div>
+
                         <!-- Address -->
                         <div class="col-lg-4 col-12">
                             <div class="form-group">
@@ -486,6 +498,41 @@
                     $('#permissionsSection').find('input[type="checkbox"]').prop('checked', false);
                 }
             });
+
+            // Fetch settings to get attendance locations
+            var authToken = localStorage.getItem("authToken");
+            const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
+            let settingsUrl = "/api/general-settings";
+            if (selectedSubAdminId && selectedSubAdminId !== "null") {
+                settingsUrl += "?selectedSubAdminId=" + selectedSubAdminId;
+            }
+
+            $.ajax({
+                url: settingsUrl,
+                type: "GET",
+                headers: {
+                    "Authorization": "Bearer " + authToken
+                },
+                success: function(response) {
+                    if (response.status && response.attendanceLocations) {
+                        const $select = $("#attendance_address_id");
+                        response.attendanceLocations.forEach(loc => {
+                            let addressText = loc.address ? loc.address : '';
+                            if (addressText.length > 40) {
+                                addressText = addressText.substring(0, 40) + '...';
+                            }
+                            let displayText = loc.label + (addressText ? ' - ' + addressText : '');
+                            $select.append(`<option value="${loc.id}">${displayText}</option>`);
+                        });
+                        if ($.fn.select2) {
+                            $select.select2({ width: '100%' });
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    console.error("Failed to load settings", xhr);
+                }
+            });
         });
         $(document).ready(function() {
             var authToken = localStorage.getItem("authToken");
@@ -604,6 +651,12 @@
                 const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
                 if (selectedSubAdminId) {
                     formData.append("sub_admin_id", selectedSubAdminId);
+                }
+                
+                // Append attendance_address_id
+                const attendanceAddressId = $("#attendance_address_id").val();
+                if (attendanceAddressId) {
+                    formData.append("attendance_address_id", attendanceAddressId);
                 }
                 $.ajax({
                     url: "/api/createStaff", // Ensure API route is correct

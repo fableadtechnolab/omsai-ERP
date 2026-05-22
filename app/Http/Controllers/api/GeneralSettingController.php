@@ -4,6 +4,7 @@ namespace App\Http\Controllers\api;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\AttendanceLocation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +28,8 @@ class GeneralSettingController extends Controller
             $subAdmin = User::where('id', $selectedSubAdminId)->first();
             // dd($subAdmin);
             if (! $subAdmin) {
+                $selectedSubAdminId = $userBranchId;
+            } else {
                 $selectedSubAdminId = $subAdmin->id;
             }
         } else {
@@ -35,10 +38,12 @@ class GeneralSettingController extends Controller
         // dd($selectedSubAdminId);
         // Common: fetch settings (filter by branch if needed)
         $settings = Setting::where('branch_id', $selectedSubAdminId)->first();
+        $attendanceLocations = AttendanceLocation::where('branch_id', $selectedSubAdminId)->get();
 
         return response()->json([
-            'status'   => true,
-            'settings' => $settings,
+            'status'              => true,
+            'settings'            => $settings,
+            'attendanceLocations' => $attendanceLocations,
         ]);
     }
 
@@ -224,12 +229,14 @@ class GeneralSettingController extends Controller
 
         // 🔹 Validation
         $validator = Validator::make($request->all(), [
-            'working_hours' => 'required',
-            'sunday_off'    => 'required|in:yes,no',
-            'grace_period'  => 'required',
-            'lunch_break'   => 'nullable',
-            'open_time'     => 'required|date_format:H:i',
-            'close_time'    => 'required|date_format:H:i',
+            'working_hours'          => 'required',
+            'sunday_off'             => 'required|in:yes,no',
+            'grace_period'           => 'required',
+            'lunch_break'            => 'nullable',
+            'open_time'              => 'required|date_format:H:i',
+            'close_time'             => 'required|date_format:H:i',
+            'location_check_enabled' => 'nullable|boolean',
+            'attendance_locations'   => 'nullable|string', // Will be JSON string
         ]);
 
         if ($validator->fails()) {
@@ -251,18 +258,60 @@ class GeneralSettingController extends Controller
 
         // 🔹 Update Company Rules
         $settings->update([
-            'working_hours' => $request->working_hours,
-            'sunday_off'    => $request->sunday_off,
-            'grace_period'  => $request->grace_period,
-            'lunch_break'   => $request->lunch_break,
-            'open_time'     => $request->open_time,
-            'close_time'    => $request->close_time,
+            'working_hours'          => $request->working_hours,
+            'sunday_off'             => $request->sunday_off,
+            'grace_period'           => $request->grace_period,
+            'lunch_break'            => $request->lunch_break,
+            'open_time'              => $request->open_time,
+            'close_time'             => $request->close_time,
+            'location_check_enabled' => $request->boolean('location_check_enabled'),
         ]);
 
+        // 🔹 Update Attendance Locations
+        if ($request->has('attendance_locations')) {
+            $locations = json_decode($request->attendance_locations, true);
+            if (is_array($locations)) {
+                $existingLocationIds = AttendanceLocation::where('branch_id', $selectedSubAdminId)->pluck('id')->toArray();
+                $incomingLocationIds = [];
+
+                foreach ($locations as $loc) {
+                    if (!empty($loc['id']) && in_array($loc['id'], $existingLocationIds)) {
+                        // Update existing
+                        AttendanceLocation::where('id', $loc['id'])->update([
+                            'label'         => $loc['label'] ?? null,
+                            'address'       => $loc['address'] ?? null,
+                            'latitude'      => $loc['latitude'] ?? null,
+                            'longitude'     => $loc['longitude'] ?? null,
+                            'radius_meters' => $loc['radius_meters'] ?? 200,
+                        ]);
+                        $incomingLocationIds[] = $loc['id'];
+                    } else {
+                        // Create new
+                        $newLoc = AttendanceLocation::create([
+                            'branch_id'     => $selectedSubAdminId,
+                            'label'         => $loc['label'] ?? null,
+                            'address'       => $loc['address'] ?? null,
+                            'latitude'      => $loc['latitude'] ?? null,
+                            'longitude'     => $loc['longitude'] ?? null,
+                            'radius_meters' => $loc['radius_meters'] ?? 200,
+                        ]);
+                        $incomingLocationIds[] = $newLoc->id;
+                    }
+                }
+
+                // Delete missing locations
+                $locationsToDelete = array_diff($existingLocationIds, $incomingLocationIds);
+                if (!empty($locationsToDelete)) {
+                    AttendanceLocation::whereIn('id', $locationsToDelete)->delete();
+                }
+            }
+        }
+
         return response()->json([
-            'status'  => true,
-            'message' => 'Company rules updated successfully',
-            'data'    => $settings,
+            'status'              => true,
+            'message'             => 'Company rules updated successfully',
+            'data'                => $settings,
+            'attendanceLocations' => AttendanceLocation::where('branch_id', $selectedSubAdminId)->get(),
         ]);
     }
 
