@@ -58,7 +58,22 @@ class LoginController extends Controller
             ], 403);
         }
 
-        // Location validation has been moved to manual check-in process.
+        // 🔹 Location check for staff login — ONLY against assigned AttendanceLocation
+        if ($user->role === 'staff') {
+            $locationError = $this->validateAttendanceLocation(
+                $user,
+                $request->input('latitude'),
+                $request->input('longitude')
+            );
+            if ($locationError) {
+                Auth::logout();
+                return response()->json([
+                    'status'           => false,
+                    'error'            => $locationError,
+                    'require_location' => str_contains($locationError, 'allow location'),
+                ], 403);
+            }
+        }
 
         $token = $user->createToken('LaravelPassportToken')->accessToken;
 
@@ -158,7 +173,26 @@ class LoginController extends Controller
 
         $staff = $bestMatch['user'];
 
-        // Location validation has been moved to the manual check-in process.
+        // 🔹 Location check for staff face login — ONLY against assigned AttendanceLocation
+        $locationError = $this->validateAttendanceLocation(
+            $staff,
+            $request->input('latitude') !== null ? (float) $request->input('latitude') : null,
+            $request->input('longitude') !== null ? (float) $request->input('longitude') : null
+        );
+        if ($locationError) {
+            $this->logFaceAttempt(
+                $request,
+                $staff,
+                'failed',
+                $bestMatch['distance'],
+                $bestMatch['confidence'],
+                $locationError
+            );
+            return response()->json([
+                'status' => false,
+                'error'  => $locationError,
+            ], 403);
+        }
 
         Auth::guard('web')->login($staff, true);
         $request->session()->regenerate();
@@ -275,72 +309,52 @@ class LoginController extends Controller
         }
     }
 
-    protected function validateFaceLoginLocation(User $staff, float $latitude, float $longitude): ?string
+    /**
+     * Validate staff location against their assigned AttendanceLocation ONLY.
+     * If no AttendanceLocation is assigned → allow from anywhere.
+     * If assigned but coordinates are missing → allow.
+     * If assigned with valid coordinates → enforce radius.
+     *
+     * Returns an error string on failure, or null on success.
+     */
+    protected function validateAttendanceLocation(User $staff, $latitude, $longitude): ?string
     {
-        $settingsBranchId = $staff->branch_id ?: $staff->id;
-        $setting = Setting::where('branch_id', $settingsBranchId)->first();
-
-        // 1️⃣  Check if location check is disabled globally for this branch
-        if ($setting && $setting->location_check_enabled == 0) {
-            return null; // Skip location validation completely
+        // No attendance location assigned → no restriction
+        if (!$staff->attendance_address_id) {
+            return null;
         }
 
-        // 2️⃣ Check if the staff has a specific attendance location assigned
-        if ($staff->attendance_address_id) {
-            $location = \App\Models\AttendanceLocation::find($staff->attendance_address_id);
-            if ($location && $location->latitude && $location->longitude) {
-                $distanceInMeters = $this->calculateDistanceInMeters(
-                    (float) $location->latitude,
-                    (float) $location->longitude,
-                    $latitude,
-                    $longitude
-                );
+        $location = \App\Models\AttendanceLocation::find($staff->attendance_address_id);
 
-                $allowedRadius = $location->radius_meters ?: 200;
-
-                if ($distanceInMeters > $allowedRadius) {
-                    return "You are not within office premises. Staff login is only allowed within {$allowedRadius} meters of your assigned location ({$location->label}).";
-                }
-                return null;
-            }
+        // Location record missing or has no coordinates → no restriction
+        if (!$location || !$location->latitude || !$location->longitude) {
+            return null;
         }
 
-        // 3️⃣ If no specific location assigned, fall back to branch default settings
-        if (
-            ! $setting
-            || $setting->office_latitude  === null
-            || $setting->office_longitude === null
-            || (float) $setting->office_latitude  === 0.0
-            || (float) $setting->office_longitude === 0.0
-        ) {
-            $setting = Setting::whereNotNull('office_latitude')
-                ->whereNotNull('office_longitude')
-                ->where('office_latitude',  '!=', 0)
-                ->where('office_longitude', '!=', 0)
-                ->orderByDesc('id')
-                ->first();
+        // GPS is required now that we have a reference location
+        if ($latitude === null || $longitude === null) {
+            return 'Location access is required for staff login. Please allow location permission and try again.';
         }
 
-        if (
-            ! $setting
-            || $setting->office_latitude  === null
-            || $setting->office_longitude === null
-        ) {
-            return 'Office location is not configured. Please contact admin.';
-        }
-
+        $allowedRadius = $location->radius_meters ?: 200;
         $distanceInMeters = $this->calculateDistanceInMeters(
-            (float) $setting->office_latitude,
-            (float) $setting->office_longitude,
-            $latitude,
-            $longitude
+            (float) $location->latitude,
+            (float) $location->longitude,
+            (float) $latitude,
+            (float) $longitude
         );
 
-        if ($distanceInMeters > 200) {
-            return 'You are not within office premises. Staff login is only allowed within 200 meters of the office location.';
+        if ($distanceInMeters > $allowedRadius) {
+            return "You are not within office premises. Staff login is only allowed within {$allowedRadius} meters of your assigned location ({$location->label}).";
         }
 
         return null;
+    }
+
+    /** @deprecated Use validateAttendanceLocation() instead */
+    protected function validateFaceLoginLocation(User $staff, float $latitude, float $longitude): ?string
+    {
+        return $this->validateAttendanceLocation($staff, $latitude, $longitude);
     }
 
     protected function calculateDistanceInMeters(
