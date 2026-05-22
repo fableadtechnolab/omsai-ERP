@@ -4637,10 +4637,41 @@
                 $(`.package-end-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.end_date));
             });
 
+            $(document).on("input", ".package-start-date", function() {
+                const itemId = String($(this).attr('data-id') || '');
+                if (!itemId || !selectedItems.has(itemId)) {
+                    return;
+                }
+
+                const normalizedStartDate = normalizeDateInputValue($(this).val());
+                if (!normalizedStartDate) {
+                    return;
+                }
+
+                const item = selectedItems.get(itemId);
+                item.start_date = normalizedStartDate;
+
+                const durationDays = getPackageDurationDays(item.plan_duration_days);
+                if (durationDays > 0) {
+                    item.end_date = moment(normalizedStartDate, 'YYYY-MM-DD').add(durationDays - 1, 'days').format('YYYY-MM-DD');
+                    $(`.package-end-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.end_date));
+                }
+
+                selectedItems.set(itemId, item);
+            });
+
             $(document).on("blur", ".package-start-date, .package-end-date", function() {
                 const normalizedDate = normalizeDateInputValue($(this).val());
                 $(this).val(formatPosOrderDateForDisplay(normalizedDate));
-                syncPackageDatesFromInputs(String($(this).attr('data-id')));
+                const itemId = String($(this).attr('data-id') || '');
+                syncPackageDatesFromInputs(itemId);
+                if (!itemId || !selectedItems.has(itemId)) {
+                    return;
+                }
+
+                const item = selectedItems.get(itemId);
+                $(`.package-start-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.start_date));
+                $(`.package-end-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.end_date));
             });
 
             $(document).on("change", ".product-price-field", function() {

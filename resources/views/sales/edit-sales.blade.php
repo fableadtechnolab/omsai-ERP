@@ -2263,8 +2263,46 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                     if (e.date) {
                                         $(this).val(e.date.format('DD/MM/YYYY'));
                                     }
+                                    $(this).trigger('change');
                                 });
                             });
+                        }
+
+                        function syncEditPackageDateFromInput($input, shouldFormatInput = false) {
+                            const productId = String($input.data('product-id') || '').trim();
+                            if (!productId) {
+                                return;
+                            }
+
+                            const $row = $(`#product-table-body tr[data-product-id="${productId}"]`);
+                            if (!$row.length) {
+                                return;
+                            }
+
+                            const rawValue = String($input.val() || '').trim();
+                            const normalizedDate = normalizeDateInputValue(rawValue);
+
+                            if (shouldFormatInput) {
+                                $input.val(formatDateForDisplay(normalizedDate));
+                            }
+
+                            if ($input.hasClass('start-date-input')) {
+                                // Keep current row value while user is still typing an incomplete date.
+                                if (rawValue === '' || normalizedDate) {
+                                    $row.attr('data-start-date', normalizedDate);
+                                }
+
+                                const durationDays = getPackageDurationDays($row.attr('data-plan-duration-days'));
+                                const resolvedStartDate = normalizeDateInputValue(String($row.attr('data-start-date') || '').trim());
+
+                                if (durationDays > 0 && resolvedStartDate) {
+                                    const computedEndDate = moment(resolvedStartDate, 'YYYY-MM-DD').add(durationDays - 1, 'days').format('YYYY-MM-DD');
+                                    $row.attr('data-end-date', computedEndDate);
+                                    $(`.package-end-date[data-product-id="${productId}"]`).val(formatDateForDisplay(computedEndDate));
+                                }
+                            } else if (rawValue === '' || normalizedDate) {
+                                $row.attr('data-end-date', normalizedDate);
+                            }
                         }
 
                         function fetchProductDetails(productId) {
@@ -3327,26 +3365,16 @@ addProductToTable(
 
                         initPackageDatePickers($('#product-table-body'));
 
+                        $(document).on('input', '.start-date-input.package-date-input', function() {
+                            syncEditPackageDateFromInput($(this), false);
+                        });
+
+                        $(document).on('change', '.package-date-input', function() {
+                            syncEditPackageDateFromInput($(this), true);
+                        });
+
                         $(document).on('blur', '.package-date-input', function() {
-                            const normalizedDate = normalizeDateInputValue($(this).val());
-                            $(this).val(formatDateForDisplay(normalizedDate));
-                            const productId = String($(this).data('product-id') || '').trim();
-                            if (productId) {
-                                const $row = $(`#product-table-body tr[data-product-id="${productId}"]`);
-                                if ($row.length) {
-                                    if ($(this).hasClass('start-date-input')) {
-                                        $row.attr('data-start-date', normalizedDate);
-                                        const durationDays = getPackageDurationDays($row.attr('data-plan-duration-days'));
-                                        if (durationDays > 0 && normalizedDate) {
-                                            const computedEndDate = moment(normalizedDate, 'YYYY-MM-DD').add(durationDays - 1, 'days').format('YYYY-MM-DD');
-                                            $row.attr('data-end-date', computedEndDate);
-                                            $(`.package-end-date[data-product-id="${productId}"]`).val(formatDateForDisplay(computedEndDate));
-                                        }
-                                    } else {
-                                        $row.attr('data-end-date', normalizedDate);
-                                    }
-                                }
-                            }
+                            syncEditPackageDateFromInput($(this), true);
                         });
 
                         // Initialize existing rows with their GST details from order_items
