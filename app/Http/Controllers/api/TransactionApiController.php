@@ -46,6 +46,69 @@ class TransactionApiController extends Controller
         return $user->id;
     }
 
+    private function getDerivedPaymentStatus(PaymentStore $payment): string
+    {
+        $explicitStatus = strtolower(trim((string) ($payment->status ?? '')));
+        if (in_array($explicitStatus, ['credit', 'debit'], true)) {
+            return $explicitStatus;
+        }
+
+        $purchaseId = (int) ($payment->purchase_id ?? 0);
+        if ($purchaseId > 0) {
+            return 'debit';
+        }
+
+        $orderId = (int) ($payment->order_id ?? 0);
+        $customInvoiceId = (int) ($payment->custom_invoice_id ?? 0);
+        if ($orderId > 0 || $customInvoiceId > 0) {
+            return 'credit';
+        }
+
+        return 'credit';
+    }
+
+    private function applyBankBookStatusFilter($query, ?string $status): void
+    {
+        if (empty($status)) {
+            return;
+        }
+
+        if ($status === 'credit') {
+            $query->where(function ($q) {
+                $q->where('status', 'credit')
+                    ->orWhere(function ($fallback) {
+                        $fallback->whereNull('status')
+                            ->where(function ($ref) {
+                                $ref->where(function ($sq) {
+                                    $sq->whereNotNull('order_id')->where('order_id', '>', 0);
+                                })->orWhere(function ($sq) {
+                                    $sq->whereNotNull('custom_invoice_id')->where('custom_invoice_id', '>', 0);
+                                });
+                            })
+                            ->where(function ($sq) {
+                                $sq->whereNull('purchase_id')
+                                    ->orWhere('purchase_id', 0);
+                            });
+                    });
+            });
+            return;
+        }
+
+        if ($status === 'debit') {
+            $query->where(function ($q) {
+                $q->where('status', 'debit')
+                    ->orWhere(function ($fallback) {
+                        $fallback->whereNull('status')
+                            ->whereNotNull('purchase_id')
+                            ->where('purchase_id', '>', 0);
+                    });
+            });
+            return;
+        }
+
+        $query->where('status', $status);
+    }
+
     /**
      * BANK BOOK API
      */
@@ -356,8 +419,35 @@ class TransactionApiController extends Controller
         }
 
         // Grand totals (unfiltered)
-        $grandTotalDebit  = (float) (clone $baseQuery)->where('status', 'debit')->sum('payment_amount');
-        $grandTotalCredit = (float) (clone $baseQuery)->where('status', 'credit')->sum('payment_amount');
+        $grandTotalDebit = (float) (clone $baseQuery)
+            ->where(function ($q) {
+                $q->where('status', 'debit')
+                    ->orWhere(function ($fallback) {
+                        $fallback->whereNull('status')
+                            ->whereNotNull('purchase_id')
+                            ->where('purchase_id', '>', 0);
+                    });
+            })
+            ->sum('payment_amount');
+        $grandTotalCredit = (float) (clone $baseQuery)
+            ->where(function ($q) {
+                $q->where('status', 'credit')
+                    ->orWhere(function ($fallback) {
+                        $fallback->whereNull('status')
+                            ->where(function ($ref) {
+                                $ref->where(function ($sq) {
+                                    $sq->whereNotNull('order_id')->where('order_id', '>', 0);
+                                })->orWhere(function ($sq) {
+                                    $sq->whereNotNull('custom_invoice_id')->where('custom_invoice_id', '>', 0);
+                                });
+                            })
+                            ->where(function ($sq) {
+                                $sq->whereNull('purchase_id')
+                                    ->orWhere('purchase_id', 0);
+                            });
+                    });
+            })
+            ->sum('payment_amount');
 
         // ------------------------------------------------------------
         // 2. MAIN QUERY (with all filters + search + pagination)
@@ -417,7 +507,7 @@ class TransactionApiController extends Controller
             $query->where('bank_id', $request->bank_id);
         }
         if ($request->status !== 'expense' && $request->filled('status')) {
-            $query->where('status', $request->status);
+            $this->applyBankBookStatusFilter($query, $request->status);
         }
 
         // Search
@@ -488,7 +578,9 @@ class TransactionApiController extends Controller
             }
 
             $refNo = '-';
-            if ($p->status === 'debit') {
+            $derivedStatus = $this->getDerivedPaymentStatus($p);
+
+            if ($derivedStatus === 'debit') {
                 if ($p->purchaseInvoice?->bill_no) {
                     $refNo = $p->purchaseInvoice->bill_no;
                 } elseif ($p->purchaseInvoice?->invoice_number) {
@@ -507,7 +599,7 @@ class TransactionApiController extends Controller
             }
 
             $name = '-';
-            if ($p->status === 'credit') {
+            if ($derivedStatus === 'credit') {
                 if ($p->order?->user) {
                     $name = $this->combineDisplayName($p->order->user->name ?? null, $p->order->user->username ?? null);
                 } elseif ($p->customInvoice?->customer) {
@@ -525,13 +617,13 @@ class TransactionApiController extends Controller
             return [
                 'id'             => $p->id,
                 'bank_id'        => $p->bank_id,
-                'invoice_no'     => ($p->status === 'credit') ? $refNo : '-',
-                'order_no'       => ($p->status === 'debit') ? $refNo : '-',
+                'invoice_no'     => ($derivedStatus === 'credit') ? $refNo : '-',
+                'order_no'       => ($derivedStatus === 'debit') ? $refNo : '-',
                 'particulars'    => $name,
                 'payment_amount' => number_format((float) $p->payment_amount, 2, '.', ''),
                 'payment_date'   => \Carbon\Carbon::parse($p->payment_date)->format('d-m-Y'),
                 'bank_name'      => $p->bank->bank_name ?? 'Cash',
-                'status'         => $p->status,
+                'status'         => $derivedStatus,
                 'remarks'        => $p->remarks,
             ];
         });
@@ -735,7 +827,7 @@ class TransactionApiController extends Controller
                 'bank:id,bank_name,branch_id'
             ])
                 ->where('isDeleted', 0)
-                ->whereIn(DB::raw('LOWER(payment_method)'), ['online', 'scan']); // maybe include debit card?
+                ->whereIn(DB::raw('LOWER(payment_method)'), ['online', 'scan', 'debit card']);
 
             if (($user && $user->role !== 'admin') || ($user && $user->role === 'admin' && $request->filled('selectedSubAdminId'))) {
                 $query->where(function ($q) use ($branchId) {
@@ -768,7 +860,7 @@ class TransactionApiController extends Controller
                 $query->where('bank_id', $request->bank_id);
             }
             if ($request->filled('status')) {
-                $query->where('status', $request->status);
+                $this->applyBankBookStatusFilter($query, $request->status);
             }
 
             if ($request->filled('search')) {
@@ -802,9 +894,11 @@ class TransactionApiController extends Controller
 
             $grandTotal = 0;
             $data = $payments->map(function ($p) use (&$grandTotal) {
+                $derivedStatus = $this->getDerivedPaymentStatus($p);
+
                 // Determine reference number with fallbacks (same as API)
                 $refNo = '-';
-                if ($p->status === 'debit') {
+                if ($derivedStatus === 'debit') {
                     // Payment side
                     if ($p->purchaseInvoice && $p->purchaseInvoice->bill_no) {
                         $refNo = $p->purchaseInvoice->bill_no;
@@ -825,7 +919,7 @@ class TransactionApiController extends Controller
                 }
 
                 $name = '-';
-                if ($p->status === 'credit') {
+                if ($derivedStatus === 'credit') {
                     if ($p->order?->user) {
                         $name = $this->combineDisplayName($p->order->user->name ?? null, $p->order->user->username ?? null);
                     } elseif ($p->customInvoice?->customer) {
@@ -844,13 +938,13 @@ class TransactionApiController extends Controller
                 $grandTotal += $amount;
 
                 return [
-                    'invoice_no'     => ($p->status === 'credit') ? $refNo : '-',
-                    'order_no'       => ($p->status === 'debit') ? $refNo : '-',
+                    'invoice_no'     => ($derivedStatus === 'credit') ? $refNo : '-',
+                    'order_no'       => ($derivedStatus === 'debit') ? $refNo : '-',
                     'particulars'    => $name,
                     'payment_amount' => $amount,
                     'payment_date'   => \Carbon\Carbon::parse($p->payment_date)->format('d-m-Y'),
                     'bank_name'      => $p->bank->bank_name ?? 'Cash',
-                    'status'         => $p->status,
+                    'status'         => $derivedStatus,
                 ];
             });
         }
@@ -973,7 +1067,7 @@ class TransactionApiController extends Controller
                 $query->where('bank_id', $request->bank_id);
             }
             if ($request->filled('status')) {
-                $query->where('status', $request->status);
+                $this->applyBankBookStatusFilter($query, $request->status);
             }
 
             if ($request->filled('search')) {
@@ -1066,9 +1160,11 @@ class TransactionApiController extends Controller
                                 $bankName = $p->payment_mode;
                                 $amount = (float) $p->amount;
                             } else {
+                                $derivedStatus = $this->getDerivedPaymentStatus($p);
+
                                 // Determine reference number with same logic as API
                                 $refNo = '-';
-                                if ($p->status === 'debit') {
+                                if ($derivedStatus === 'debit') {
                                     // Payment side
                                     if ($p->purchaseInvoice && $p->purchaseInvoice->bill_no) {
                                         $refNo = $p->purchaseInvoice->bill_no;
@@ -1092,7 +1188,7 @@ class TransactionApiController extends Controller
                                 $date = \Carbon\Carbon::parse($p->payment_date)->format('d-m-Y');
 
                                 // Particulars
-                                if ($p->status === 'credit') {
+                                if ($derivedStatus === 'credit') {
                                     if ($p->order?->user) {
                                         $particulars = $this->combineDisplayName($p->order->user->name ?? null, $p->order->user->username ?? null);
                                     } elseif ($p->customInvoice?->customer) {
