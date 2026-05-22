@@ -545,9 +545,6 @@
                 if (password === "") {
                     $(".error-password").html(" Password is required. ");
                     hasError = true;
-                } else if (password.length < 8) {
-                    $(".error-password").html(" Password must be at least 8 characters. ");
-                    hasError = true;
                 }
 
                 // ✅ Phone validation

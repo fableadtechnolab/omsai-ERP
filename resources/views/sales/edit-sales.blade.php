@@ -239,6 +239,14 @@
             justify-content: center;
         }
 
+        #payment_inline_fields_col {
+            display: none;
+        }
+
+        #payment_details_row {
+            row-gap: 0;
+        }
+
         @media (max-width: 767.98px) {
             .page-header {
                 /* flex-wrap: wrap; */
@@ -295,11 +303,16 @@
                 max-width: 100%;
             }
 
+            #payment_inline_fields_col {
+                flex: 0 0 100%;
+                max-width: 100%;
+            }
+
             #payment_method_col .select2-container {
                 width: 100% !important;
             }
 
-            #payment_details_row > .col-lg-12 > .row {
+            #payment_details_row {
                 row-gap: 0;
             }
 
@@ -600,6 +613,7 @@
                             $prefillOnlineAmount = $prefillTotalPaid;
                         }
 
+                        $recordedPaymentMethod = $prefillPaymentMethod;
                         $prefillPendingAmount = $prefillRemainingAmount > 0
                             ? min($prefillOrderTotal, $prefillRemainingAmount)
                             : max(0, $prefillOrderTotal - $prefillTotalPaid);
@@ -607,8 +621,18 @@
                         $prefillPaymentStatus = $prefillPendingAmount <= 0 && $prefillTotalPaid > 0
                             ? 'completed'
                             : ($prefillTotalPaid > 0 ? 'partially' : 'pending');
+                        $recordedPaymentType = $prefillPaymentStatus === 'completed'
+                            ? 'Fully'
+                            : ($prefillPaymentStatus === 'partially' ? 'Partially' : 'Pending');
+                        $recordedPaymentMethodLabel = match ($recordedPaymentMethod) {
+                            'cash+online' => 'Cash + Online',
+                            'online' => 'Online',
+                            'cash' => 'Cash',
+                            default => 'Pending',
+                        };
+                        $showRecordedPaymentDetails = $prefillPaymentStatus === 'partially' && $prefillTotalPaid > 0;
 
-                        if ($prefillPendingAmount > 0) {
+                        if ($prefillPendingAmount > 0 && $prefillTotalPaid <= 0) {
                             $prefillPaymentMethod = 'pending';
                         }
 
@@ -1135,35 +1159,8 @@ $gstDataForAttribute = '[]';
                         </div>
                     </div>
 
-                    <div class="col-lg-3 col-sm-6 col-6 d-none" id="payment_status_col">
-                        <div class="form-group">
-                            <label>Payment Status</label>
-                            <select class="select form-control" name="status" id="payment_status">
-                                <option value="pending" {{ $prefillPaymentStatus === 'pending' ? 'selected' : '' }}>
-                                    Pending
-                                </option>
-                                <option value="partially" {{ $prefillPaymentStatus === 'partially' ? 'selected' : '' }}>
-                                    Partially Paid
-                                </option>
-                                <option value="completed" {{ $prefillPaymentStatus === 'completed' ? 'selected' : '' }}>
-                                    Completed
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-lg-3 col-sm-6 col-6 d-none" id="pending_date_col">
-                        <div class="form-group">
-                            <label>Pending Date</label>
-                            <input type="date" class="form-control" id="pending_date" name="pending_date"
-                                value="{{ $prefillPendingDate }}">
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="row" id="payment_details_row">
-                    <div class="col-lg-12">
-                        <div class="row">
+                    <div class="col-lg-9 col-12" id="payment_inline_fields_col">
+                        <div class="row" id="payment_details_row">
                             <div class="col-lg-3 col-sm-6 col-6 " id="paid_type_col">
                                 <div class="form-group">
                                     <label>Paid Type</label>
@@ -1179,7 +1176,7 @@ $gstDataForAttribute = '[]';
                                 <div class="form-group">
                                     <div class="bank-label-row">
                                         <label for="bank_id" class="mb-0">SelectBank</label>
-                                        <button type="button" class="bank-add-btn" id="openAddBankModal">Add Bank</button>
+                                        <button type="button" class="bank-add-btn" id="openAddBankModal">+ Bank</button>
                                     </div>
                                     <select class="form-control" id="bank_id" name="bank_id" style="width: 100%;">
                                         <option value="">Select Bank</option>
@@ -1221,7 +1218,67 @@ $gstDataForAttribute = '[]';
                             </div>
                         </div>
                     </div>
+
+                    <div class="col-lg-3 col-sm-6 col-6 d-none" id="payment_status_col">
+                        <div class="form-group">
+                            <label>Payment Status</label>
+                            <select class="select form-control" name="status" id="payment_status">
+                                <option value="pending" {{ $prefillPaymentStatus === 'pending' ? 'selected' : '' }}>
+                                    Pending
+                                </option>
+                                <option value="partially" {{ $prefillPaymentStatus === 'partially' ? 'selected' : '' }}>
+                                    Partially Paid
+                                </option>
+                                <option value="completed" {{ $prefillPaymentStatus === 'completed' ? 'selected' : '' }}>
+                                    Completed
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-sm-6 col-6 d-none" id="pending_date_col">
+                        <div class="form-group">
+                            <label>Pending Date</label>
+                            <input type="date" class="form-control" id="pending_date" name="pending_date"
+                                value="{{ $prefillPendingDate }}">
+                        </div>
+                    </div>
+
                 </div>
+
+                @if ($showRecordedPaymentDetails)
+                    <div class="row mt-2" id="recorded_payment_details_row">
+                        <div class="col-lg-12">
+                            <div class="row">
+                                <div class="col-lg-3 col-sm-6 col-6">
+                                    <div class="form-group">
+                                        <label>Recorded Payment Method</label>
+                                        <input type="text" class="form-control" value="{{ $recordedPaymentMethodLabel }}" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-lg-3 col-sm-6 col-6">
+                                    <div class="form-group">
+                                        <label>Recorded Payment Type</label>
+                                        <input type="text" class="form-control" value="{{ $recordedPaymentType }}" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-lg-3 col-sm-6 col-6">
+                                    <div class="form-group">
+                                        <label>Paid Amount</label>
+                                        <input type="text" class="form-control"
+                                            value="{{ number_format($prefillTotalPaid, 2, '.', '') }}" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-lg-3 col-sm-6 col-6">
+                                    <div class="form-group">
+                                        <label>Remaining Amount</label>
+                                        <input type="text" class="form-control"
+                                            value="{{ number_format($prefillPendingAmount, 2, '.', '') }}" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 <div class="row ">
                     <div class="col-lg-6 mb-3">
@@ -1890,7 +1947,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             }
 
                             if (isMaterialMode) {
-                                $('#payment_status_col, #pending_date_col, #payment_details_row').hide();
+                                $('#payment_status_col, #pending_date_col, #payment_inline_fields_col').hide();
                             } else {
                                 togglePaymentInputLayout();
                             }
@@ -1900,14 +1957,14 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const isQuotation = ($('#quotation_status').val() || '').toLowerCase() === 'quotation';
                             const method = normalizePaymentMethod($('#payment_method').val());
                             const isMaterialMode = isEditMaterialModeEnabled();
-                            const $paymentColumns = $('#payment_details_row > .col-lg-12 > .row').children();
+                            const $paymentColumns = $('#payment_details_row').children();
                             const shouldShowPaymentRow = !isQuotation && !isMaterialMode && method !== 'pending';
                             const shouldShowPendingDate = !isQuotation && !isMaterialMode && method === 'pending';
 
                             $('#payment_method_col').toggle(!isQuotation && !isMaterialMode);
                             $('#payment_status_col').toggle(!isMaterialMode);
                             $('#pending_date_col').toggle(shouldShowPendingDate);
-                            $('#payment_details_row').toggle(shouldShowPaymentRow);
+                            $('#payment_inline_fields_col').toggle(shouldShowPaymentRow);
                             $('#paid_type_col').toggle(shouldShowPaymentRow);
                             $('#bank_container').toggle(shouldShowPaymentRow && (method === 'online' || method === 'cash+online'));
                             $('#cash_amount_col').toggle(shouldShowPaymentRow && (method === 'cash' || method === 'cash+online'));
@@ -1924,10 +1981,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#paid_type').prop('disabled', !shouldShowPaymentRow);
                             $('#pending_date').prop('disabled', !shouldShowPendingDate);
 
-                            $paymentColumns.removeClass('col-lg-3 col-lg-4 col-lg-6 col-lg-12 d-none');
+                            $paymentColumns.removeClass('col-lg col-lg-3 col-lg-4 col-lg-6 col-lg-12 d-none');
 
                             const visibleColumns = $paymentColumns.filter(':visible');
-                            let paymentColumnClass = 'col-lg-3';
+                            let paymentColumnClass = 'col-lg';
 
                             if (visibleColumns.length === 1) {
                                 paymentColumnClass = 'col-lg-12';
@@ -1951,6 +2008,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 parseMoney($('#pending_amount').data('paid-total'))
                             );
                             const outstandingAmount = Math.max(0, grandTotal - historicalPaidAmount);
+                            const prefillCashAmount = parseMoney($('#cash_amount').data('prefill'));
+                            const prefillOnlineAmount = parseMoney($('#online_amount').data('prefill'));
                             let cashAmount = parseMoney($('#cash_amount').val());
                             let onlineAmount = parseMoney($('#online_amount').val());
                             let additionalPaidAmount = 0;
@@ -1962,6 +2021,23 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 onlineAmount = 0;
                                 pendingAmount = grandTotal;
                                 paidAmount = 0;
+                            } else if (outstandingAmount <= 0) {
+                                pendingAmount = 0;
+                                paidAmount = historicalPaidAmount;
+
+                                if (method === 'cash') {
+                                    cashAmount = prefillCashAmount > 0 ? prefillCashAmount : historicalPaidAmount;
+                                    onlineAmount = 0;
+                                } else if (method === 'online') {
+                                    cashAmount = 0;
+                                    onlineAmount = prefillOnlineAmount > 0 ? prefillOnlineAmount : historicalPaidAmount;
+                                } else if (method === 'cash+online') {
+                                    cashAmount = prefillCashAmount;
+                                    onlineAmount = prefillOnlineAmount;
+                                } else {
+                                    cashAmount = prefillCashAmount;
+                                    onlineAmount = prefillOnlineAmount;
+                                }
                             } else if (method === 'pending' || !paidType) {
                                 cashAmount = 0;
                                 onlineAmount = 0;
@@ -3457,7 +3533,7 @@ addProductToTable(
                             return false;
                         }
 
-                        function submitOrderUpdate(formData, authToken, successMessage = "Data updated successfully!") {
+                        function submitOrderUpdate(formData, authToken, successMessage = "Record updated successfully!") {
                             $.ajax({
                                 url: `/api/update_sale`,
                                 type: "POST",
@@ -3766,6 +3842,23 @@ addProductToTable(
 
                             const normalizedPaymentMethod = normalizePaymentMethod(formData.payment_method);
                             const paymentAmount = parseMoney(formData.payment_amount);
+                            const cashAmount = parseMoney(formData.cash_amount);
+                            const onlineAmount = parseMoney(formData.online_amount);
+                            const historicalPaidAmount = Math.min(
+                                getGrandTotalValue(),
+                                parseMoney($('#pending_amount').data('paid-total'))
+                            );
+                            const outstandingAmount = Math.max(0, getGrandTotalValue() - historicalPaidAmount);
+                            const isAttemptingNewPayment =
+                                formData.quotation_status !== 'quotation' &&
+                                normalizedPaymentMethod !== 'pending' &&
+                                (
+                                    paymentAmount > 0 ||
+                                    cashAmount > 0 ||
+                                    onlineAmount > 0 ||
+                                    !!formData.paid_type ||
+                                    !!formData.bank_id
+                                );
                             if (formData.quotation_status !== 'quotation' && normalizedPaymentMethod === 'pending' && !formData.pending_date) {
                                 Swal.fire({
                                     title: "Error",
@@ -3792,7 +3885,11 @@ addProductToTable(
                                 return;
                             }
 
-                            if (formData.quotation_status !== 'quotation' && normalizedPaymentMethod !== 'pending' && paymentAmount <= 0) {
+                            if (
+                                isAttemptingNewPayment &&
+                                outstandingAmount > 0 &&
+                                paymentAmount <= 0
+                            ) {
                                 Swal.fire({
                                     title: "Error",
                                     text: "Please enter a valid payment amount.",
