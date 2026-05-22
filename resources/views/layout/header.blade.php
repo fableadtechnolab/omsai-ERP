@@ -1882,28 +1882,84 @@
             fetchStatus();
 
             // ── Check In click ─────────────────────────────────────────────
+            // Location is fetched INSIDE the click handler (user gesture) — required by iOS Safari.
             $btnIn.addEventListener('click', function() {
                 $btnIn.disabled = true;
-                fetch("{{ route('staff.checkin') }}", {
-                    method: 'POST',
-                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
-                    credentials: 'same-origin'
-                })
-                .then(function(r) { return r.json(); })
-                .then(function(data) {
-                    if (data.success) {
-                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
-                            window.location.reload();
-                        });
-                        showCheckOut();
-                    } else {
-                        Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:3000 });
+                $btnIn.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Getting location...';
+
+                // Helper: perform the actual check-in POST with optional lat/lon
+                function doCheckIn(latitude, longitude) {
+                    var body = {};
+                    if (latitude !== undefined && longitude !== undefined) {
+                        body.latitude  = latitude;
+                        body.longitude = longitude;
                     }
-                })
-                .catch(function() {
-                    Swal.fire({ toast:true, position:'top', icon:'error', title:'Check In failed. Please try again.', showConfirmButton:false, timer:3000 });
-                })
-                .finally(function() { $btnIn.disabled = false; });
+
+                    fetch("{{ route('staff.checkin') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(body)
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (data.success) {
+                            Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
+                                window.location.reload();
+                            });
+                            showCheckOut();
+                        } else {
+                            Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:5000 });
+                        }
+                    })
+                    .catch(function() {
+                        Swal.fire({ toast:true, position:'top', icon:'error', title:'Check In failed. Please try again.', showConfirmButton:false, timer:3000 });
+                    })
+                    .finally(function() {
+                        $btnIn.disabled = false;
+                        $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                    });
+                }
+
+                // Try to get GPS location (called inside user click — required for iOS Safari)
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        function(position) {
+                            doCheckIn(position.coords.latitude, position.coords.longitude);
+                        },
+                        function(err) {
+                            // Location denied or unavailable — still attempt; server will reject if location is required
+                            console.warn('[CheckIn] Geolocation error:', err.code, err.message);
+                            if (err.code === 1) {
+                                // PERMISSION_DENIED — show friendly message
+                                Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Location Access Required',
+                                    html: 'Please allow location access in your browser settings and try again.<br><br><small>On iPhone: Settings → Safari → Location → Allow</small>',
+                                    confirmButtonText: 'OK'
+                                });
+                                $btnIn.disabled = false;
+                                $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                            } else {
+                                // Timeout or unavailable — try without location (server decides)
+                                doCheckIn();
+                            }
+                        },
+                        {
+                            enableHighAccuracy: true,
+                            timeout: 20000,   // 20s — mobile GPS can be slow
+                            maximumAge: 0     // Always get fresh location, never cached
+                        }
+                    );
+                } else {
+                    // Geolocation not supported (HTTP?) — try anyway
+                    doCheckIn();
+                }
             });
 
             // ── Check Out click ────────────────────────────────────────────
