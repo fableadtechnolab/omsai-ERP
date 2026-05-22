@@ -96,12 +96,12 @@
                     </div>
 
                     <!-- Password -->
-                    <div class="col-lg-3 col-sm-6 col-6 d-none">
+                    <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group ">
                             <label>Password <span class="text-danger">*</span></label>
                             <div class="position-relative">
                                 <input type="password" name="password" id="password" class="form-control"
-                                    autocomplete="new-password" placeholder="Leave blank to keep current">
+                                    autocomplete="new-password" value="******" data-masked="true">
                                 <span class="position-absolute top-50 end-0 translate-middle-y me-2"
                                     style="cursor: pointer;" onclick="togglePasswordVisibility()">
                                     <i id="togglePasswordIcon" class="fa fa-eye"></i>
@@ -292,6 +292,7 @@
     @include('partials.face-recognition-script')
     <script>
         const IMAGE_PATH = "{{ rtrim(env('ImagePath'), '/') }}";
+        const MASKED_PASSWORD = '******';
 
         function togglePasswordVisibility() {
             const passwordInput = document.getElementById('password');
@@ -318,6 +319,24 @@
             const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
             const url = window.location.pathname;
             const customerId = url.split("/").pop();
+            const $passwordInput = $('#password');
+
+            function getSanitizedPasswordValue() {
+                const passwordValue = $passwordInput.val().trim();
+                return passwordValue === MASKED_PASSWORD ? '' : passwordValue;
+            }
+
+            $passwordInput.on('focus', function() {
+                if ($(this).val() === MASKED_PASSWORD) {
+                    $(this).val('');
+                }
+            });
+
+            $passwordInput.on('blur', function() {
+                if ($(this).val().trim() === '') {
+                    $(this).val(MASKED_PASSWORD);
+                }
+            });
 
             function updateFaceRegistrationStatus(hasFaceRegistered) {
                 $('#faceRegistrationStatus').text(
@@ -590,7 +609,7 @@
                 }
 
                 // Password validation (optional)
-                let password = $("#password").val().trim();
+                let password = getSanitizedPasswordValue();
                 if (password !== "") {
                     if (password.length < 8) {
                         $(".error-password").html(" Password must be at least 8 characters. ");
@@ -641,7 +660,6 @@
                 if (password !== "") {
                     formData.append("password", password);
                 }
-                formData.append("password", $("#password").val());
                 formData.append("role", $("#role").val());
                 formData.append("staff_name", $("#customer_name").val());
                 formData.append("email", $("#email").val());
