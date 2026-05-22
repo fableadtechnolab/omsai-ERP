@@ -42,145 +42,146 @@ class GeneralSettingController extends Controller
         ]);
     }
 
- public function update(Request $request)
-{
-    $user         = Auth::guard('api')->user();
-    $role         = $user->role;
-    $userBranchId = $user->id;
+    public function update(Request $request)
+    {
+        $user         = Auth::guard('api')->user();
+        $role         = $user->role;
+        $userBranchId = $user->id;
 
-    $selectedSubAdminId = $request->selectedSubAdminId;
+        $selectedSubAdminId = $request->selectedSubAdminId;
 
-    if ($role === 'admin' && ! empty($selectedSubAdminId)) {
-        $subAdmin = User::where('id', $selectedSubAdminId)->first();
-        if (! $subAdmin) {
-            // ✅ BUG FIX: was setting to $subAdmin->id when $subAdmin is null
-            $selectedSubAdminId = $userBranchId;
+        if ($role === 'admin' && ! empty($selectedSubAdminId)) {
+            $subAdmin = User::where('id', $selectedSubAdminId)->first();
+            if (! $subAdmin) {
+                // ✅ BUG FIX: was setting to $subAdmin->id when $subAdmin is null
+                $selectedSubAdminId = $userBranchId;
+            } else {
+                $selectedSubAdminId = $subAdmin->id;
+            }
         } else {
-            $selectedSubAdminId = $subAdmin->id;
+            $selectedSubAdminId = $userBranchId;
         }
-    } else {
-        $selectedSubAdminId = $userBranchId;
-    }
 
-    $request->validate([
-        'shop_name'         => 'required|string',
-        'gst_num'           => 'nullable',
-        'cin_number'        => 'nullable|string',
-        'low_stock'         => 'nullable',
-        'state_code'        => 'nullable',
-        'email'             => 'required|email',
-        'phone'             => 'required',
-        'address'           => 'required|string',
-        'office_latitude'   => 'nullable',
-        'office_longitude'  => 'nullable',
-        'currency_symbol'   => 'required|string',
-        'currency_position' => 'required|string',
-        'logo'              => 'nullable|image|mimes:jpeg,png,jpg,webp',
-        'favicon'           => 'nullable|image|mimes:jpeg,png,jpg,webp',
-        'qr_code'           => 'nullable|image|mimes:jpeg,png,jpg,webp',
-        'bank_name'         => 'required|string',
-        'branch'            => 'required|string',
-        'ac_no'             => 'required|string',
-        'ifsc_code'         => 'required|string',
-        'working_hours'     => 'nullable|numeric|min:0',
-        'sunday_off'        => 'nullable|in:yes,no',
-        'grace_period'      => 'nullable|numeric|min:0',
-        'lunch_break'       => 'nullable|numeric|min:0',
-        'open_time'         => 'nullable|date_format:H:i',
-        'close_time'        => 'nullable|date_format:H:i',
-        'invoice_size'      => 'nullable|in:small,big',
-        'send_mail'         => 'nullable|boolean',
-        'financial_year'    => 'nullable|boolean',
-        'tds_apply'         => 'nullable|boolean',
-    ]);
+        $request->validate([
+            'shop_name'         => 'required|string',
+            'gst_num'           => 'nullable',
+            'cin_number'        => 'nullable|string',
+            'low_stock'         => 'nullable',
+            'state_code'        => 'nullable',
+            'email'             => 'required|email',
+            'phone'             => 'required',
+            'address'           => 'required|string',
+            'office_latitude'   => 'nullable',
+            'office_longitude'  => 'nullable',
+            'currency_symbol'   => 'required|string',
+            'currency_position' => 'required|string',
+            'logo'              => 'nullable|image|mimes:jpeg,png,jpg,webp',
+            'favicon'           => 'nullable|image|mimes:jpeg,png,jpg,webp',
+            'qr_code'           => 'nullable|image|mimes:jpeg,png,jpg,webp',
+            'bank_name'         => 'required|string',
+            'branch'            => 'required|string',
+            'ac_no'             => 'required|string',
+            'ifsc_code'         => 'required|string',
+            'working_hours'     => 'nullable|numeric|min:0',
+            'sunday_off'        => 'nullable|in:yes,no',
+            'grace_period'      => 'nullable|numeric|min:0',
+            'lunch_break'       => 'nullable|numeric|min:0',
+            'open_time'         => 'nullable|date_format:H:i',
+            'close_time'        => 'nullable|date_format:H:i',
+            'invoice_size'      => 'nullable|in:small,big',
+            'send_mail'         => 'nullable|boolean',
+            'financial_year'    => 'nullable|boolean',
+            'tds_apply'         => 'nullable|boolean',
+        ]);
 
-    // Fetch or create branch-specific settings
-    $settings = Setting::where('branch_id', $selectedSubAdminId)->first();
+        // Fetch or create branch-specific settings
+        $settings = Setting::where('branch_id', $selectedSubAdminId)->first();
 
-    // ✅ Capture existing values BEFORE any changes
-    $existingAddress   = $settings?->address;
-    $existingLatitude  = $settings?->office_latitude;
-    $existingLongitude = $settings?->office_longitude;
-
-    if (! $settings) {
-        $settings            = new Setting();
-        $settings->branch_id = $selectedSubAdminId;
-    }
-
-    $settings->gst_num           = $request->gst_num;
-    $settings->cin_number        = $request->cin_number;
-    $settings->low_stock         = $request->low_stock;
-    $settings->name              = $request->shop_name;
-    $settings->email             = $request->email;
-    $settings->phone             = $request->phone;
-    $settings->state_code        = $request->state_code;
-    $settings->address           = $request->address;
-    $settings->currency_position = $request->currency_position;
-    $settings->currency_symbol   = $request->currency_symbol;
-    $settings->bank_name         = $request->bank_name;
-    $settings->branch            = $request->branch;
-    $settings->ac_no             = $request->ac_no;
-    $settings->ifsc_code         = $request->ifsc_code;
-    $settings->working_hours     = $request->working_hours;
-    $settings->sunday_off        = $request->sunday_off;
-    $settings->grace_period      = $request->grace_period;
-    $settings->lunch_break       = $request->lunch_break;
-    $settings->open_time         = $request->open_time;
-    $settings->close_time        = $request->close_time;
-    $settings->invoice_size      = $request->invoice_size;
-    $settings->send_mail = $request->has('send_mail')
-        ? (int) $request->send_mail
-        : ($settings->send_mail ?? 1);
-    $settings->financial_year = $request->has('financial_year')
-        ? (int) $request->financial_year
-        : ($settings->financial_year ?? 1);
-    $settings->tds_apply = $request->has('tds_apply')
-        ? (int) $request->tds_apply
-        : ($settings->tds_apply ?? 1);
-
-    if ($request->hasFile('logo')) {
-        $logoPath       = $request->file('logo')->store('logos', 'public');
-        $settings->logo = $logoPath;
-    }
-
-    if ($request->hasFile('favicon')) {
-        $faviconPath       = $request->file('favicon')->store('favicons', 'public');
-        $settings->favicon = $faviconPath;
-    }
-
-    if ($request->hasFile('qr_code')) {
-        $qr_code           = $request->file('qr_code')->store('qr_codes', 'public');
-        $settings->qr_code = $qr_code;
-    }
-
-    // ✅ KEY FIX: Check if address has changed
-    $newAddress = $request->address;
-    $addressChanged = trim($newAddress) !== trim($existingAddress ?? '');
-
-  $existingLatitude = $settings?->office_latitude;
+        // ✅ Capture existing values BEFORE any changes
+        $existingAddress   = $settings?->address;
+        $existingLatitude  = $settings?->office_latitude;
         $existingLongitude = $settings?->office_longitude;
+
+        if (! $settings) {
+            $settings            = new Setting();
+            $settings->branch_id = $selectedSubAdminId;
+        }
+
+        $settings->gst_num           = $request->gst_num;
+        $settings->cin_number        = $request->cin_number;
+        $settings->low_stock         = $request->low_stock;
+        $settings->name              = $request->shop_name;
+        $settings->email             = $request->email;
+        $settings->phone             = $request->phone;
+        $settings->state_code        = $request->state_code;
+        $settings->address           = $request->address;
+        $settings->currency_position = $request->currency_position;
+        $settings->currency_symbol   = $request->currency_symbol;
+        $settings->bank_name         = $request->bank_name;
+        $settings->branch            = $request->branch;
+        $settings->ac_no             = $request->ac_no;
+        $settings->ifsc_code         = $request->ifsc_code;
+        $settings->working_hours     = $request->working_hours;
+        $settings->sunday_off        = $request->sunday_off;
+        $settings->grace_period      = $request->grace_period;
+        $settings->lunch_break       = $request->lunch_break;
+        $settings->open_time         = $request->open_time;
+        $settings->close_time        = $request->close_time;
+        $settings->invoice_size      = $request->invoice_size;
+        $settings->send_mail = $request->has('send_mail')
+            ? (int) $request->send_mail
+            : ($settings->send_mail ?? 1);
+        $settings->financial_year = $request->has('financial_year')
+            ? (int) $request->financial_year
+            : ($settings->financial_year ?? 1);
+        $settings->tds_apply = $request->has('tds_apply')
+            ? (int) $request->tds_apply
+            : ($settings->tds_apply ?? 1);
+
+        if ($request->hasFile('logo')) {
+            $logoPath       = $request->file('logo')->store('logos', 'public');
+            $settings->logo = $logoPath;
+        }
+
+        if ($request->hasFile('favicon')) {
+            $faviconPath       = $request->file('favicon')->store('favicons', 'public');
+            $settings->favicon = $faviconPath;
+        }
+
+        if ($request->hasFile('qr_code')) {
+            $qr_code           = $request->file('qr_code')->store('qr_codes', 'public');
+            $settings->qr_code = $qr_code;
+        }
+
+        // ✅ FIX: Single clean coordinate block — uses $existingLatitude/$existingLongitude
+        //    captured ABOVE before the new-Setting branch, never re-read from $settings.
         $addressChanged = trim((string) $request->address) !== trim((string) $existingAddress);
 
-        if (! $addressChanged && ! empty($existingLatitude) && ! empty($existingLongitude)) {
-            $settings->office_latitude = $existingLatitude;
-            $settings->office_longitude = $existingLongitude;
+        if (! $addressChanged
+            && ! empty($existingLatitude)
+            && ! empty($existingLongitude)
+            && (float) $existingLatitude  !== 0.0
+            && (float) $existingLongitude !== 0.0
+        ) {
+            // Address is unchanged and we already have real coords — preserve them.
+            $settings->office_latitude  = (float) $existingLatitude;
+            $settings->office_longitude = (float) $existingLongitude;
         } else {
+            // Address changed, or coords are missing/zero — resolve fresh.
             $coordinates = $this->resolveOfficeCoordinates($request, $existingAddress);
-
-            $settings->office_latitude = $coordinates['latitude'] ?? 21.193015;
-            $settings->office_longitude = $coordinates['longitude'] ?? 72.799163;
+            $settings->office_latitude  = $coordinates['latitude'];
+            $settings->office_longitude = $coordinates['longitude'];
         }
 
-$settings->save();
-    
-    $settings->save();
+        // ✅ FIX: Save exactly once.
+        $settings->save();
 
-    return response()->json([
-        'status'   => true,
-        'message'  => 'Settings updated successfully',
-        'settings' => $settings,
-    ]);
-}
+        return response()->json([
+            'status'   => true,
+            'message'  => 'Settings updated successfully',
+            'settings' => $settings,
+        ]);
+    }
 
     public function geocodeAddress(Request $request)
     {
@@ -316,37 +317,64 @@ $settings->save();
         }
     }
 
+    /**
+     * Resolve the office coordinates for the save operation.
+     *
+     * Priority order:
+     *   1. Manual lat/lon present in the request  → use them directly.
+     *   2. Geocode the address via Nominatim API.
+     *   3. API fails or returns empty             → default fallback (21.193015, 72.799163).
+     *
+     * ✅ This method ALWAYS returns real numeric coordinates — NEVER null and NEVER 0.
+     */
     private function resolveOfficeCoordinates(Request $request, ?string $existingAddress): array
     {
-        $manualLatitude = $request->filled('office_latitude')
-            ? round((float) $request->office_latitude, 7)
-            : null;
-        $manualLongitude = $request->filled('office_longitude')
-            ? round((float) $request->office_longitude, 7)
-            : null;
+        // Default fallback coordinates (Surat, Gujarat) — used when everything else fails.
+        $defaultLatitude  = 21.193015;
+        $defaultLongitude = 72.799163;
 
-        $addressChanged = trim((string) $request->address) !== trim((string) $existingAddress);
-        $shouldGeocodeAddress = $addressChanged || $manualLatitude === null || $manualLongitude === null;
+        // 1️⃣  If the caller explicitly sent valid manual coordinates, use them immediately.
+        $manualLatitude  = $request->filled('office_latitude')  ? round((float) $request->office_latitude,  7) : null;
+        $manualLongitude = $request->filled('office_longitude') ? round((float) $request->office_longitude, 7) : null;
 
-        if ($shouldGeocodeAddress) {
-            $coordinates = $this->fetchCoordinatesFromAddress($request->address);
+        if ($manualLatitude !== null && $manualLongitude !== null
+            && $manualLatitude  !== 0.0
+            && $manualLongitude !== 0.0
+        ) {
+            return [
+                'latitude'  => $manualLatitude,
+                'longitude' => $manualLongitude,
+            ];
+        }
 
-            if ($coordinates) {
+        // 2️⃣  Try geocoding the address via the Nominatim API.
+        try {
+            $coordinates = $this->fetchCoordinatesFromAddress((string) $request->address);
+
+            if ($coordinates
+                && isset($coordinates['latitude'], $coordinates['longitude'])
+                && (float) $coordinates['latitude']  !== 0.0
+                && (float) $coordinates['longitude'] !== 0.0
+            ) {
                 return $coordinates;
             }
-
-            Log::warning('Address geocoding returned no coordinates. Falling back to available values.', [
-                'address'            => $request->address,
-                'address_changed'    => $addressChanged,
-                'office_latitude'    => $manualLatitude,
-                'office_longitude'   => $manualLongitude,
-                'selectedSubAdminId' => $request->selectedSubAdminId,
+        } catch (\Throwable $e) {
+            Log::warning('resolveOfficeCoordinates: geocoding threw an exception.', [
+                'address' => $request->address,
+                'error'   => $e->getMessage(),
             ]);
         }
 
+        // 3️⃣  Geocoding failed — log it and return the safe default. Never return 0 or null.
+        Log::warning('resolveOfficeCoordinates: geocoding returned no valid result. Using default coordinates.', [
+            'address'          => $request->address,
+            'manual_latitude'  => $manualLatitude,
+            'manual_longitude' => $manualLongitude,
+        ]);
+
         return [
-            'latitude'  => $manualLatitude,
-            'longitude' => $manualLongitude,
+            'latitude'  => $defaultLatitude,
+            'longitude' => $defaultLongitude,
         ];
     }
 }

@@ -38,6 +38,32 @@
                 <i class="fas fa-arrow-left me-1"></i> Back
             </a>
         </div>
+
+    @if(auth()->user()->role === 'staff')
+    {{-- ╔══════════════════════════ Clock In / Clock Out Widget ══════════════════════════╗ --}}
+    <div class="card mb-3" id="attendanceWidget" style="border: 2px solid #e0e7ff; border-radius: 14px; overflow: hidden;">
+        <div class="card-body py-3 px-4" style="background: linear-gradient(135deg, #1b2850 0%, #2d3f7a 100%);">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <!-- Left: Status info -->
+                <div class="text-white">
+                    <h5 class="mb-1" style="font-size:16px; font-weight:700; letter-spacing:.3px;">
+                        <i class="fas fa-clock me-2"></i>Today's Attendance
+                    </h5>
+                    <div id="attendanceStatusText" style="font-size:13px; opacity:.85;">Loading...</div>
+                </div>
+
+                <!-- Right: Action button + badges -->
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span id="attendanceStatusBadge" class="badge" style="font-size:13px; padding:7px 14px; display:none;"></span>
+                    <button id="clockInBtn"  class="btn btn-success btn-sm px-4" style="display:none; font-weight:600;"><i class="fas fa-sign-in-alt me-1"></i> Clock In</button>
+                    <button id="clockOutBtn" class="btn btn-danger  btn-sm px-4" style="display:none; font-weight:600;"><i class="fas fa-sign-out-alt me-1"></i> Clock Out</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{-- ╚══════════════════════════════════════════════════════════════════════════════════╝ --}}
+    @endif
+
         <form id="updateProfileForm" enctype="multipart/form-data" autocomplete="off">
             @csrf
             {{-- <div id="validationErrors" class="alert alert-danger d-none" role="alert">
@@ -259,4 +285,153 @@
             });
         });
     </script>
+
+    @if(auth()->user()->role === 'staff')
+    <script>
+    (function () {
+        'use strict';
+
+        const CSRF   = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        const $badge = $('#attendanceStatusBadge');
+        const $info  = $('#attendanceStatusText');
+        const $btnIn  = $('#clockInBtn');
+        const $btnOut = $('#clockOutBtn');
+
+        // ── Render state from the server response ──────────────────────────────
+        function renderState(status, checkInTime) {
+            if (status === 'checked_in') {
+                $info.text('Checked in since ' + formatTime(checkInTime));
+                $badge.text('Present').removeClass().addClass('badge bg-success').show();
+                $btnIn.hide();
+                $btnOut.show();
+            } else {
+                $info.text('Not checked in yet today.');
+                $badge.hide();
+                $btnIn.show();
+                $btnOut.hide();
+            }
+        }
+
+        function formatTime(t) {
+            if (!t) return '—';
+            try {
+                const [h, m] = t.split(':');
+                const d = new Date();
+                d.setHours(+h, +m);
+                return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+            } catch (e) { return t; }
+        }
+
+        // ── Get current location ───────────────────────────────────────────────
+        function getLocation() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) { resolve({}); return; }
+                navigator.geolocation.getCurrentPosition(
+                    p  => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+                    () => resolve({}),
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            });
+        }
+
+        // ── Load current status on page load ───────────────────────────────────
+        $.ajax({
+            url:     '/staff/check-status',
+            method:  'GET',
+            success: function (res) {
+                renderState(res.status, res.check_in_time);
+            },
+            error: function () {
+                $info.text('Unable to load attendance status.');
+            }
+        });
+
+        // ── Clock In ───────────────────────────────────────────────────────────
+        $btnIn.on('click', async function () {
+            $btnIn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Clocking in...');
+
+            const loc = await getLocation();
+
+            $.ajax({
+                url:    '/staff/check-in',
+                method: 'POST',
+                data:   Object.assign({ _token: CSRF }, loc),
+                success: function (res) {
+                    const statusLabel = res.status === 'H' ? 'Half Day' : 'Present';
+                    Swal.fire({
+                        toast:             true,
+                        position:          'top',
+                        icon:              'success',
+                        title:             res.message || '✅ Clocked In!',
+                        showConfirmButton: false,
+                        timer:             3000,
+                        timerProgressBar:  true,
+                    });
+                    // Update badge to reflect immediate half-day if applicable
+                    if (res.status === 'H') {
+                        $badge.text('Half Day').removeClass().addClass('badge bg-warning text-dark').show();
+                    } else {
+                        $badge.text('Present').removeClass().addClass('badge bg-success').show();
+                    }
+                    renderState('checked_in', res.check_in_time);
+                },
+                error: function (xhr) {
+                    Swal.fire({
+                        icon:  'error',
+                        title: 'Clock In Failed',
+                        text:  xhr.responseJSON?.error || 'An error occurred.',
+                    });
+                },
+                complete: function () {
+                    $btnIn.prop('disabled', false).html('<i class="fas fa-sign-in-alt me-1"></i> Clock In');
+                }
+            });
+        });
+
+        // ── Clock Out ──────────────────────────────────────────────────────────
+        $btnOut.on('click', function () {
+            Swal.fire({
+                icon:             'question',
+                title:            'Clock Out?',
+                text:             'Are you sure you want to clock out now?',
+                showCancelButton: true,
+                confirmButtonText:'Yes, Clock Out',
+                cancelButtonText: 'Not yet',
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                $btnOut.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Clocking out...');
+
+                $.ajax({
+                    url:    '/staff/check-out',
+                    method: 'POST',
+                    data:   { _token: CSRF },
+                    success: function (res) {
+                        const iconMap = { P: 'success', HP: 'warning', H: 'warning', A: 'error' };
+                        Swal.fire({
+                            icon:              iconMap[res.status] || 'info',
+                            title:             'Clocked Out',
+                            text:              res.message,
+                            showConfirmButton: false,
+                            timer:             4000,
+                            timerProgressBar:  true,
+                        });
+                        renderState('not_checked_in', null);
+                    },
+                    error: function (xhr) {
+                        Swal.fire({
+                            icon:  'error',
+                            title: 'Clock Out Failed',
+                            text:  xhr.responseJSON?.error || 'An error occurred.',
+                        });
+                    },
+                    complete: function () {
+                        $btnOut.prop('disabled', false).html('<i class="fas fa-sign-out-alt me-1"></i> Clock Out');
+                    }
+                });
+            });
+        });
+    })();
+    </script>
+    @endif
 @endpush
