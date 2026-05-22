@@ -377,6 +377,9 @@ Route::middleware(['auth.api'])->group(function () {
     Route::get('/salaries/pdf', [SalaryController::class, 'generatePDF']);
     // Route::get('/salaries/staff/pdf', [SalaryController::class, 'generateStaffPDF']);
     Route::get('/salaries/staff/pdf', [SalaryController::class, 'generateStaffPDF'])->name('salary.staff_pdf');
+    // Staff self-service salary routes
+    Route::get('/my-salary', [SalaryController::class, 'myStaffSalary'])->name('salary.my_list');
+    Route::get('/my-salary/pdf', [SalaryController::class, 'myStaffPDF'])->name('salary.my_pdf');
 
     Route::get('/api-attendance', [AttendanceController::class, 'index']);
 

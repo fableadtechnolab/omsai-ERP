@@ -109,15 +109,15 @@
                     </li>
                 @endif
 
-                @if (app('hasPermission')(28, 'view') || app('hasPermission')(1, 'add'))
+                @if (app('hasPermission')(1, 'view') || app('hasPermission')(1, 'add'))
                     <li class="submenu">
                         <a href="javascript:void(0);"><i class="fa fa-cube"></i><span>
                                 Packages</span> <span class="menu-arrow"></span></a>
                         <ul>
-                            @if (app('hasPermission')(28, 'view'))
+                            @if (app('hasPermission')(1, 'view'))
                                 <li><a href="{{ route('plans.list') }}">All Packages</a></li>
                             @endif
-                            @if (app('hasPermission')(28, 'add'))
+                            @if (app('hasPermission')(1, 'add'))
                                 <li><a href="{{ route('plans.add') }}">New Packages</a></li>
                             @endif
                         </ul>
@@ -281,6 +281,12 @@
                     <li>
                         <a href="{{ route('attendance.list') }}">
                             <i class="fa fa-clock"></i><span> Attendance</span>
+                        </a>
+                    </li>
+                    {{-- Show My Salary for staff users --}}
+                    <li>
+                        <a href="{{ route('salary.my') }}">
+                            <i class="fa fa-money-bill-wave"></i><span>Salary</span>
                         </a>
                     </li>
                 @endif

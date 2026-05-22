@@ -2645,10 +2645,25 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             width: '100%'
                         });
 
-                        // Initialize Customer Select2
+                        // Initialize Customer Select2 with search by name, username, phone
                         $('#customer_id').select2({
                             placeholder: "Select Customer",
-                            allowClear: true
+                            allowClear: true,
+                            matcher: function(params, data) {
+                                if ($.trim(params.term) === '') return data;
+                                if (typeof data.text === 'undefined') return null;
+
+                                var term     = params.term.toLowerCase();
+                                var $option  = $(data.element);
+                                var name     = (data.text || '').toLowerCase();
+                                var username = ($option.data('username') || '').toLowerCase();
+                                var phone    = String($option.data('phone') || '').toLowerCase();
+
+                                if (name.indexOf(term) > -1 || username.indexOf(term) > -1 || phone.indexOf(term) > -1) {
+                                    return data;
+                                }
+                                return null;
+                            }
                         });
 
                         if ($.fn.select2) {

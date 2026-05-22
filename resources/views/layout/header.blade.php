@@ -1287,8 +1287,8 @@
     }
 
     .eye-btn-hader {
-        background-color: #ff9f43 !important;
-        color: white !important;
+        background-color: transparent !important;
+        color: #555 !important;
         border-radius: 25px !important;
         border: none;
     }
@@ -1517,10 +1517,11 @@
             </div>
 
             <!-- Notifications -->
+            @if($user->role !== 'staff')
             <li class="nav-item me-3 package-alert-trigger">
                 <button type="button" class="nav-link package-alert-btn eye-btn-hader" id="packageExpiryReminderBtn"
                     title="View package expiry reminder">
-                    <i class="fa fa-eye"></i>
+                    <i class="fa-regular fa-clock" style="font-size: 20px;color:#1b2850 ;"></i>
                 </button>
                 <!-- <span class="package-alert-badge"></span> -->
             </li>
@@ -1552,6 +1553,7 @@
                     </div>
                 </div>
             </li>
+            @endif
 
             <!-- New Bill Dropdown -->
             @if (in_array($user->role, ['sales-manager', 'inventory-manager', 'admin']))

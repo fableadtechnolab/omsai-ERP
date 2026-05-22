@@ -5873,10 +5873,35 @@
             // startConnectedDeviceScannerSync();
             updateTotalItems();
         });
+        // Custom matcher: search customer by name, username, or phone
+        function customerMatcher(params, data) {
+            if ($.trim(params.term) === '') return data;
+            if (typeof data.text === 'undefined') return null;
+
+            var term = params.term.toLowerCase();
+            var $option = $(data.element);
+            var name     = (data.text || '').toLowerCase();
+            var username = ($option.data('username') || '').toLowerCase();
+            var phone    = String($option.data('phone') || '').toLowerCase();
+
+            if (name.indexOf(term) > -1 || username.indexOf(term) > -1 || phone.indexOf(term) > -1) {
+                return data;
+            }
+            return null;
+        }
+
         $(".select2").each(function() {
-            $(this).select2({
-                tags: this.id === "customer_name"
-            });
+            if (this.id === "customer_name") {
+                $(this).select2({
+                    tags: true,
+                    matcher: customerMatcher,
+                    placeholder: "Select Customer"
+                });
+            } else {
+                $(this).select2({
+                    tags: this.id === "customer_name"
+                });
+            }
         });
         // $(document).ready(function() {
         $('#customer_name').on('change', function() {

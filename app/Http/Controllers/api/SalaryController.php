@@ -1096,4 +1096,136 @@ class SalaryController extends Controller
             'history' => $history,
         ]);
     }
+
+    /**
+     * Return salary records for the currently logged-in staff member only.
+     */
+    public function myStaffSalary(Request $request)
+    {
+        $user = Auth::guard('api')->user();
+
+        if (! $user || $user->role !== 'staff') {
+            return response()->json(['status' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        $year  = $request->year  ?? now()->year;
+        $month = $request->month ?? now()->month;
+        $page    = $request->input('page', 1);
+        $perPage = $request->input('per_page', 10);
+
+        // Fetch salary records for this staff member
+        $query = Salary::where('staff_id', $user->id)
+            ->orderBy('year', 'desc')
+            ->orderBy('month', 'desc');
+
+        if ($request->filled('year')) {
+            $query->where('year', $year);
+        }
+        if ($request->filled('month')) {
+            $query->where('month', $month);
+        }
+
+        $total    = $query->count();
+        $salaries = $query->skip(($page - 1) * $perPage)->take($perPage)->get();
+
+        $data = [];
+        foreach ($salaries as $salary) {
+            $advances       = AdvancePayment::where('staff_id', $user->id)->where('status', '!=', 'cleared')->get();
+            $totalAdvance   = $advances->sum('amount');
+            $advancePaidBack = $advances->sum('paid_amount');
+            $pendingAdvance = max(0, $totalAdvance - $advancePaidBack);
+
+            $data[] = [
+                'salary_id'      => $salary->id,
+                'staff_id'       => $user->id,
+                'staff_name'     => $user->name,
+                'month'          => $salary->month,
+                'year'           => $salary->year,
+                'present'        => $salary->present,
+                'absent'         => $salary->absent,
+                'extra_present'  => $salary->extra_present,
+                'extra_amount'   => $salary->extra_amount,
+                'monthly_salary' => $salary->salary,
+                'paid_advance'   => $salary->advance_pay,
+                'pending_advance'=> $pendingAdvance,
+                'total_salary'   => $salary->total_salary,
+                'old_advance_pay'=> $salary->old_advance_pay,
+                'status'         => 'Paid',
+            ];
+        }
+
+        return response()->json([
+            'status' => true,
+            'data'   => $data,
+            'pagination' => [
+                'current_page' => (int) $page,
+                'last_page'    => (int) ceil($total / $perPage),
+                'per_page'     => (int) $perPage,
+                'total'        => $total,
+            ],
+        ]);
+    }
+
+    /**
+     * Download salary slip PDF for the currently logged-in staff member.
+     */
+    public function myStaffPDF(Request $request)
+    {
+        $user = Auth::guard('api')->user();
+
+        if (! $user || $user->role !== 'staff') {
+            return response()->json(['status' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        $month = $request->input('month');
+        $year  = $request->input('year');
+
+        if (! $month || ! $year) {
+            return response()->json(['status' => false, 'message' => 'Month and year are required.'], 422);
+        }
+
+        $salary = Salary::where('staff_id', $user->id)
+            ->where('month', $month)
+            ->where('year', $year)
+            ->first();
+
+        if (! $salary) {
+            return response()->json(['status' => false, 'message' => 'Salary not generated yet for this period.'], 404);
+        }
+
+        $monthlyAttendance = Attendance::where('user_id', $user->id)
+            ->whereMonth('date', $month)
+            ->whereYear('date', $year)
+            ->get();
+
+        $halfDays = $monthlyAttendance->where('status', 'H')->count();
+
+        $paidAdvance = $salary->advance_pay ?? 0;
+
+        $settings = Setting::where('branch_id', $user->branch_id)->first() ?? Setting::first();
+
+        $data = [[
+            'salary_id'      => $salary->id,
+            'staff_id'       => $user->id,
+            'staff_name'     => $user->name,
+            'present'        => $salary->present,
+            'absent'         => $salary->absent,
+            'extra_present'  => $salary->extra_present,
+            'half_days'      => $halfDays,
+            'monthly_salary' => $salary->salary,
+            'extra_amount'   => $salary->extra_amount,
+            'paid_advance'   => $paidAdvance,
+            'pending_advance'=> $salary->old_advance_pay - $paidAdvance,
+            'total_salary'   => $salary->total_salary,
+            'old_advance_pay'=> $salary->old_advance_pay,
+            'status'         => $salary->status,
+        ]];
+
+        $pdf = PDF::loadView('salary.staff_pdf', compact('data', 'month', 'year', 'settings'))
+            ->setPaper('A4', 'portrait');
+
+        $filename = "salary_slip_" . preg_replace('/[^a-zA-Z0-9]/', '_', $user->name) . "_{$month}_{$year}.pdf";
+
+        return $pdf->download($filename);
+    }
 }
