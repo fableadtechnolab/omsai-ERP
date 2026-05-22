@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Product;
@@ -308,7 +309,6 @@ class AuthController extends Controller
         $expiringSoonData = $this->getExpiringSoonPackagesData($BranchID, $user);
         $expiringTomorrowPackagesCount = $expiringSoonData['count'];
         $expiringTomorrowPackages = $expiringSoonData['packages'];
-
         // ✅ Staff monthly attendance summary (current month)
         $staffMonthlyPresent = 0;
         $staffMonthlyLeave   = 0;
@@ -323,6 +323,127 @@ class AuthController extends Controller
                 ->whereMonth('date', $currentMonth)
                 ->whereYear('date', Carbon::now()->year)
                 ->where('status', 'A')
+
+        // ✅ Staff-specific: Material Out & Material In data
+        $latestMaterialOut      = collect();
+        $latestMaterialIn       = collect();
+        $totalMaterialOutCount  = 0;
+        $totalMaterialInAmount  = 0;
+        $totalAttendanceCount   = 0;
+        $totalLeaveCount        = 0;
+        $staffCanViewMaterialOut = false;
+        $staffCanViewMaterialIn  = false;
+
+        if ($user->role === 'staff') {
+            // Check user_permissions for Material Out (module_id=2) and Material In (module_id=3)
+            $matOutPermission = DB::table('user_permissions')
+                ->where('user_id', $user->id)
+                ->where('module_id', 2)
+                ->first();
+            $matInPermission = DB::table('user_permissions')
+                ->where('user_id', $user->id)
+                ->where('module_id', 3)
+                ->first();
+
+            $staffCanViewMaterialOut = (int) ($matOutPermission->view ?? 0) === 1;
+            $staffCanViewMaterialIn  = (int) ($matInPermission->view ?? 0) === 1;
+
+            // Total Material Out count (entry_type = 'material', assigned to logged-in staff)
+            if ($staffCanViewMaterialOut) {
+                $totalMaterialOutCount = DB::table('orders')
+                    ->where('isDeleted', '!=', 1)
+                    ->where('branch_id', $BranchID)
+                    ->where('entry_type', 'material')
+                    ->where('staff_id', $user->id)
+                    ->count();
+
+                // Latest Material Out (entry_type = 'material', assigned to logged-in staff)
+                $latestMaterialOut = DB::table('orders')
+                    ->where('orders.isDeleted', '!=', 1)
+                    ->where('orders.branch_id', $BranchID)
+                    ->where('orders.entry_type', 'material')
+                    ->where('orders.staff_id', $user->id)
+                    ->joinSub(
+                        DB::table('order_items')
+                            ->selectRaw('MIN(id) as id, order_id')
+                            ->where('isDeleted', '!=', 1)
+                            ->groupBy('order_id'),
+                        'oi',
+                        function ($join) {
+                            $join->on('orders.id', '=', 'oi.order_id');
+                        }
+                    )
+                    ->join('order_items', 'order_items.id', '=', 'oi.id')
+                    ->leftJoin('users as u', 'orders.user_id', '=', 'u.id')
+                    ->leftJoin('products', function ($join) {
+                        $join->on('order_items.product_id', '=', 'products.id')
+                            ->where('products.isDeleted', '!=', 1);
+                    })
+                    ->select(
+                        'orders.id as order_id',
+                        'orders.order_number',
+                        'orders.created_at as order_date',
+                        'orders.total_amount',
+                        'u.name as customer_name',
+                        'products.id as product_id',
+                        'products.name as product_name',
+                        'products.images'
+                    )
+                    ->orderBy('orders.created_at', 'desc')
+                    ->limit(4)
+                    ->get();
+            }
+
+            // Total Material In amount (purchase_invoice created by logged-in staff)
+            if ($staffCanViewMaterialIn) {
+                $totalMaterialInAmount = PurchaseInvoice::where('isDeleted', '!=', 1)
+                    ->where('branch_id', $BranchID)
+                    ->where('created_by', $user->id)
+                    ->sum('grand_total');
+
+                // Latest Material In (purchase_invoice created by logged-in staff)
+                $latestMaterialIn = DB::table('purchase_invoice as pi')
+                    ->where('pi.isDeleted', '!=', 1)
+                    ->where('pi.branch_id', '=', $BranchID)
+                    ->where('pi.created_by', '=', $user->id)
+                    ->joinSub(
+                        DB::table('purchases')
+                            ->selectRaw('MIN(id) as id, invoice_id')
+                            ->where('isDeleted', '!=', 1)
+                            ->groupBy('invoice_id'),
+                        'p',
+                        function ($join) {
+                            $join->on('pi.id', '=', 'p.invoice_id');
+                        }
+                    )
+                    ->join('purchases as pur', 'pur.id', '=', 'p.id')
+                    ->leftJoin('users as u', 'pi.vendor_id', '=', 'u.id')
+                    ->leftJoin('products as pr', function ($join) {
+                        $join->on('pr.id', '=', 'pur.item')
+                            ->where('pr.isDeleted', '!=', 1);
+                    })
+                    ->select(
+                        'pi.id as invoice_id',
+                        'pi.bill_no',
+                        'pi.grand_total',
+                        'pi.created_at as purchase_date',
+                        'u.name as vendor_name',
+                        'pr.id as product_id',
+                        'pr.name as product_name',
+                        'pr.images'
+                    )
+                    ->orderBy('pi.created_at', 'desc')
+                    ->limit(4)
+                    ->get();
+            }
+
+            // Staff attendance summary
+            $totalAttendanceCount = Attendance::where('user_id', $user->id)
+                ->whereIn('status', ['P', 'H', 'HP'])
+                ->count();
+
+            $totalLeaveCount = Attendance::where('user_id', $user->id)
+                ->whereIn('status', ['A', 'L'])
                 ->count();
         }
 
@@ -360,6 +481,14 @@ class AuthController extends Controller
             'expiringTomorrowPackagesCount',
             'staffMonthlyPresent',
             'staffMonthlyLeave',
+            'latestMaterialOut',
+            'latestMaterialIn',
+            'totalMaterialOutCount',
+            'totalMaterialInAmount',
+            'totalAttendanceCount',
+            'totalLeaveCount',
+            'staffCanViewMaterialOut',
+            'staffCanViewMaterialIn',
         ));
     }
 

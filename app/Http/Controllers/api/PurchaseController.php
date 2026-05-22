@@ -78,13 +78,71 @@ class PurchaseController extends Controller
         return is_numeric($normalized) ? (float) $normalized : 0.0;
     }
 
- private function resolvePurchaseRemainingAmount($invoiceRemainingAmount, $paymentRemainingAmount = null): float
+    private function resolvePurchaseRemainingAmount($invoiceRemainingAmount, $paymentRemainingAmount = null): float
     {
         if ($paymentRemainingAmount !== null && $paymentRemainingAmount !== '') {
             return max(0, $this->normalizeMoney($paymentRemainingAmount));
         }
 
         return max(0, $this->normalizeMoney($invoiceRemainingAmount));
+    }
+
+    private function canApprovePurchase($user): bool
+    {
+        return in_array($user->role ?? '', ['admin', 'sub-admin'], true) || (int) ($user->role_id ?? 0) === 1;
+    }
+
+    private function applyApprovedPurchaseStock(PurchaseInvoice $purchaseInvoice, int $approvedBy): void
+    {
+        $purchaseItems = Purchases::where('invoice_id', $purchaseInvoice->id)
+            ->where('isDeleted', 0)
+            ->get();
+
+        if ($purchaseItems->isEmpty()) {
+            return;
+        }
+
+        $groupedQty = $purchaseItems
+            ->groupBy('item')
+            ->map(fn($rows) => (float) $rows->sum('quantity'));
+
+        $productIds = $groupedQty->keys()->toArray();
+        $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
+
+        $lastInventories = ProductInventory::whereIn('product_id', $productIds)
+            ->orderBy('id', 'desc')
+            ->get()
+            ->groupBy('product_id')
+            ->map(fn($rows) => $rows->first());
+
+        foreach ($groupedQty as $productId => $qtyToAdd) {
+            $product = $products->get((int) $productId);
+            if (! $product) {
+                continue;
+            }
+
+            $lastInventory = $lastInventories->get((int) $productId);
+            $openingStock  = $lastInventory
+                ? (float) $lastInventory->current_stock
+                : (float) $product->quantity;
+            $closingStock = $openingStock + (float) $qtyToAdd;
+
+            ProductInventory::create([
+                'product_id'    => (int) $productId,
+                'initial_stock' => $openingStock,
+                'current_stock' => $closingStock,
+                'branch_id'     => $purchaseInvoice->branch_id,
+                'create_by'     => $approvedBy,
+                'type'          => 'Material In (Approved)',
+                'date'          => $purchaseInvoice->purchase_date ?? now(),
+            ]);
+
+            $product->update([
+                'quantity'      => $closingStock,
+                'availablility' => $closingStock > 0 ? 'in_stock' : ($product->availablility ?? 'out_stock'),
+                'status'        => 'active',
+            ]);
+        }
     }
 
 
@@ -95,6 +153,8 @@ class PurchaseController extends Controller
         $userId       = $user->id;
         $userBranchId = $user->branch_id;
         $role         = $user->role;
+        $shouldAutoApproveMaterialIn = in_array($role, ['admin', 'sub-admin'], true);
+        $materialInApproveStatus = $shouldAutoApproveMaterialIn ? 'completed' : 'pending';
 
         if ($role === 'staff' && $user->branch_id) {
             $userBranchId = $user->branch_id;
@@ -200,22 +260,8 @@ class PurchaseController extends Controller
                 ? Product::whereIn('id', $productIds)->get()->keyBy('id')
                 : collect();
 
-            // ✅ OPTIMIZED: Get all last inventories in one query
-            $lastInventories = ! empty($productIds)
-                ? ProductInventory::whereIn('product_id', $productIds)
-                ->orderBy('product_id')
-                ->orderBy('id', 'desc')
-                ->get()
-                ->groupBy('product_id')
-                ->map(function ($group) {
-                    return $group->first();
-                })
-                : collect();
-
-            $purchasesData  = [];
-            $inventoryData  = [];
-            $productUpdates = [];
-            $now            = now();
+            $purchasesData = [];
+            $now           = now();
 
             foreach ($request->products as $product) {
                 // Handle Category
@@ -239,10 +285,10 @@ class PurchaseController extends Controller
                         'name'          => $product['id'],
                         'category_id'   => $category_id,
                         'price'         => $product['price'],
-                        'quantity'      => $product['quantity'],
+                        'quantity'      => 0,
                         'vendor_id'     => $vendor_id,
-                        'availablility' => 'in_stock',
-                        'status'        => 'active',
+                        'availablility' => 'out_stock',
+                        'status'        => 'inactive',
                         'SKU'           => $sku,
                         'branch_id'     => $userBranchId ?? $userId,
                     ]);
@@ -251,11 +297,6 @@ class PurchaseController extends Controller
                     // Existing product
                     $existingProduct = $existingProducts->get($product['id']);
                     if ($existingProduct) {
-                        $newQuantity                          = $existingProduct->quantity + $product['quantity'];
-                        $productUpdates[$existingProduct->id] = [
-                            'quantity'    => $newQuantity,
-                            'category_id' => $category_id,
-                        ];
                         $product_id = $existingProduct->id;
                     } else {
                         continue; // Skip if product not found
@@ -306,7 +347,8 @@ class PurchaseController extends Controller
                 'grand_total'      => $grandTotal,
                 'remaining_amount' => $remainingAmount,
                 'gst_option'       => $request->gst_option === 'with' ? 'with_gst' : 'without_gst',
-                'status'           => $request->status,
+                'status'           => 'pending',
+                'material_in_approve' => $materialInApproveStatus,
                 'taxes'            => json_encode($request->taxes),
                 'branch_id'        => $userBranchId ?? $userId,
                 'created_by'       => $userId,
@@ -338,9 +380,9 @@ class PurchaseController extends Controller
             // ✅ If payment mode exists
             if (! empty($request->payment_mode)) {
 
-                // FULL PAYMENT → COMPLETED + COMPLETED
+                // FULL PAYMENT → payment can be completed, purchase stays pending until approval
                 if (($request->paid_type ?? 'full') === 'full') {
-                    $purchaseStatus = 'completed';
+                    $purchaseStatus = 'pending';
                     $paymentStatus  = 'completed';
                 }
 
@@ -406,39 +448,17 @@ class PurchaseController extends Controller
                     'updated_at'          => $now,
                 ];
 
-                // Prepare inventory data
-                $lastInventory = $lastInventories->get($item['product_id']);
-                $currentStock  = $lastInventory
-                    ? ($lastInventory->current_stock + $item['quantity'])
-                    : $item['quantity'];
-
-                $inventoryData[] = [
-                    'product_id'    => $item['product_id'],
-                    'initial_stock' => $lastInventory->initial_stock ?? $currentStock - $item['quantity'],
-                    'current_stock' => $currentStock,
-                    'branch_id'     => $userBranchId ?? $userId,
-                    'create_by'     => $userId,
-                    'type'          => 'Material In',
-                    'date'          => $purchaseDate,
-                    'created_at'    => $purchaseDate,
-                    'updated_at'    => $now,
-                ];
             }
 
             // ✅ OPTIMIZED: Bulk insert purchases
             if (! empty($purchasesData)) {
                 Purchases::insert($purchasesData);
             }
-
-            // ✅ OPTIMIZED: Bulk update products
-            foreach ($productUpdates as $productId => $updateData) {
-                Product::where('id', $productId)->update($updateData);
+            // Auto-apply stock for admin/sub-admin created purchases.
+            if ($materialInApproveStatus === 'completed') {
+                $this->applyApprovedPurchaseStock($purchaseInvoice, (int) $userId);
             }
-
-            // ✅ OPTIMIZED: Bulk insert inventory records
-            if (! empty($inventoryData)) {
-                ProductInventory::insert($inventoryData);
-            }
+            // For staff, product quantity and inventory are updated only after approval.
 
             // ✅ Payment handling
             if (! empty($request->payment_mode)) {
@@ -811,6 +831,7 @@ class PurchaseController extends Controller
                 'purchase_invoice.invoice_number',
                 'purchase_invoice.grand_total',
                 'purchase_invoice.remaining_amount',
+                'purchase_invoice.material_in_approve',
                 'purchases.purchase_status',
                 'purchases.payment_status',
                 'purchase_invoice.created_at as date',
@@ -836,6 +857,7 @@ class PurchaseController extends Controller
                 $q->where('purchase_invoice.invoice_number', 'LIKE', "%{$search}%")
                     ->orWhere('purchase_invoice.bill_no', 'LIKE', "%{$search}%")
                     ->orWhere('users.name', 'LIKE', "%{$search}%")
+                    ->orWhere('purchase_invoice.material_in_approve', 'LIKE', "%{$search}%")
                     ->orWhere('purchases.purchase_status', 'LIKE', "%{$search}%")
                     ->orWhere('purchases.payment_status', 'LIKE', "%{$search}%")
                     ->orWhere('purchase_invoice.grand_total', 'LIKE', "%{$search}%")
@@ -899,6 +921,7 @@ class PurchaseController extends Controller
                 'purchase_invoice.invoice_number',
                 'purchase_invoice.grand_total',
                 'purchase_invoice.remaining_amount',
+                'purchase_invoice.material_in_approve',
                 'purchases.purchase_status',
                 'purchases.payment_status',
                 'purchase_invoice.created_at'
@@ -1670,6 +1693,15 @@ class PurchaseController extends Controller
                 return response()->json(['success' => false, 'message' => 'Invoice not found'], 404);
             }
 
+            $alreadyApproved = strtolower((string) ($purchaseInvoice->material_in_approve ?? $purchaseInvoice->status ?? 'pending')) === 'completed';
+
+            if ($alreadyApproved) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Approved Material In cannot be edited.',
+                ], 422);
+            }
+
             $purchaseDate = $request->filled('purchase_date')
                 ? Carbon::parse($request->purchase_date . ' ' . ($purchaseInvoice->created_at
                     ? $purchaseInvoice->created_at->format('H:i:s')
@@ -1690,8 +1722,7 @@ class PurchaseController extends Controller
             /* ===============================
         1️⃣ GET OLD PURCHASE DATA
         =============================== */
-            $oldPurchases   = Purchases::where('invoice_id', $invoice_id)->get();
-            $oldPurchaseMap = $oldPurchases->keyBy('item');
+            $oldPurchases = Purchases::where('invoice_id', $invoice_id)->get();
 
             $newProductIds     = [];
             $processedProducts = [];
@@ -1709,7 +1740,10 @@ class PurchaseController extends Controller
                 // Category
                 $category_id = is_numeric($product['category_id'])
                     ? $product['category_id']
-                    : Category::create(['name' => $product['category_id']])->id;
+                    : Category::create([
+                        'name'      => $product['category_id'],
+                        'branch_id' => $userBranchId,
+                    ])->id;
 
                 // Product
                 if (! is_numeric($product['id'])) {
@@ -1718,38 +1752,16 @@ class PurchaseController extends Controller
                         'name'        => $product['id'],
                         'category_id' => $category_id,
                         'price'       => $product['price'],
-                        'quantity'    => $product['quantity'],
+                        'quantity'    => 0,
                         'vendor_id'   => $request->vendor_id,
-                        'status'      => 'active',
+                        'status'      => 'inactive',
+                        'availablility' => 'out_stock',
                         'SKU'         => $sku,
                         'branch_id'   => $userBranchId,
                     ]);
                     $product_id = $newProduct->id;
-                    $oldQty     = 0;
                 } else {
                     $product_id = $product['id'];
-                    $oldQty     = $oldPurchaseMap[$product_id]->quantity ?? 0;
-
-                    $productModel = Product::find($product_id);
-                    if ($productModel) {
-                        $qtyDiff = $product['quantity'] - $oldQty;
-
-                        if ($qtyDiff > 0) {
-                            $productModel->increment('quantity', $qtyDiff);
-                        } elseif ($qtyDiff < 0) {
-                            $productModel->decrement('quantity', abs($qtyDiff));
-                        }
-
-                        ProductInventory::create([
-                            'product_id'    => $product_id,
-                            'initial_stock' => $productModel->quantity - $qtyDiff,
-                            'current_stock' => $productModel->quantity,
-                            'branch_id'     => $purchaseInvoice->branch_id,
-                            'create_by'     => $userId,
-                            'type'          => 'Purchase Update',
-                            'date'          => now(),
-                        ]);
-                    }
                 }
 
                 $newProductIds[] = $product_id;
@@ -1789,6 +1801,8 @@ class PurchaseController extends Controller
                         'product_gst_details' => $gst_details,
                         'product_gst_total'   => $gst_total,
                         'vendor_id'           => $request->vendor_id,
+                        'purchase_status'     => 'pending',
+                        'payment_status'      => 'pending',
                         'branch_id'           => $userBranchId,
                         'created_by'          => $userId,
                     ]
@@ -1807,25 +1821,6 @@ class PurchaseController extends Controller
             /* ===============================
         3️⃣ DELETE REMOVED PRODUCTS
         =============================== */
-            $deletedProducts = $oldPurchases->whereNotIn('item', $newProductIds);
-
-            foreach ($deletedProducts as $deleted) {
-                $product = Product::find($deleted->item);
-                if ($product) {
-                    $product->decrement('quantity', $deleted->quantity);
-
-                    ProductInventory::create([
-                        'product_id'    => $product->id,
-                        'initial_stock' => $product->quantity + $deleted->quantity,
-                        'current_stock' => $product->quantity,
-                        'branch_id'     => $purchaseInvoice->branch_id,
-                        'create_by'     => $userId,
-                        'type'          => 'Material In Item Removed',
-                        'date'          => now(),
-                    ]);
-                }
-            }
-
             Purchases::where('invoice_id', $invoice_id)
                 ->whereNotIn('item', $newProductIds)
                 ->delete();
@@ -1971,18 +1966,15 @@ class PurchaseController extends Controller
             $totalAmount = collect($processedProducts)->sum('total');
 
             if ($remainingAfterUpdate <= 0 && $totalPaidAfterUpdate > 0) {
-                $defaultPurchaseStatus = 'completed';
                 $defaultPaymentStatus = 'completed';
             } elseif ($totalPaidAfterUpdate > 0) {
-                $defaultPurchaseStatus = 'partially';
                 $defaultPaymentStatus = 'partially';
             } else {
-                $defaultPurchaseStatus = 'pending';
                 $defaultPaymentStatus = 'pending';
             }
 
-            $purchaseStatus = $request->filled('status') ? $request->status : $defaultPurchaseStatus;
-            $paymentStatus = $request->filled('payment_status') ? $request->payment_status : $defaultPaymentStatus;
+            $purchaseStatus = 'pending';
+            $paymentStatus  = $request->filled('payment_status') ? $request->payment_status : $defaultPaymentStatus;
 
             /* ===============================
         6️⃣ UPDATE INVOICE & ITEMS
@@ -2667,6 +2659,90 @@ class PurchaseController extends Controller
     }
 
 
+    public function approvePurchase(Request $request, $invoiceId)
+    {
+        $user = Auth::guard('api')->user();
+
+        if (! $this->canApprovePurchase($user)) {
+            return response()->json([
+                'success' => false,
+                'status'  => false,
+                'message' => 'Only admin/sub-admin can approve Material In.',
+            ], 403);
+        }
+
+        $branchId = $user->id;
+        if (($user->role ?? '') === 'admin' && ! empty($request->selectedSubAdminId)) {
+            $branchId = (int) $request->selectedSubAdminId;
+        } elseif (($user->role ?? '') === 'sub-admin') {
+            $branchId = (int) $user->id;
+        }
+
+        $purchaseInvoice = PurchaseInvoice::where('id', $invoiceId)
+            ->where('branch_id', $branchId)
+            ->where('isDeleted', 0)
+            ->first();
+
+        if (! $purchaseInvoice) {
+            return response()->json([
+                'success' => false,
+                'status'  => false,
+                'message' => 'Material In invoice not found.',
+            ], 404);
+        }
+
+        $materialInApprovalStatus = strtolower((string) ($purchaseInvoice->material_in_approve ?? $purchaseInvoice->status ?? 'pending'));
+        if ($materialInApprovalStatus === 'completed') {
+            return response()->json([
+                'success' => true,
+                'status'  => true,
+                'message' => 'Material In is already approved.',
+            ]);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            $this->applyApprovedPurchaseStock($purchaseInvoice, (int) $user->id);
+
+            $totalPaid = (float) PaymentStore::where('purchase_id', $purchaseInvoice->id)
+                ->where('isDeleted', 0)
+                ->sum('payment_amount');
+
+            $grandTotal = $this->normalizeMoney($purchaseInvoice->grand_total ?? 0);
+            $remainingAmount = max(0, $grandTotal - $totalPaid);
+
+            $purchaseInvoice->update([
+                'material_in_approve' => 'completed',
+                'status' => 'completed',
+                'remaining_amount' => $remainingAmount,
+            ]);
+
+            Purchases::where('invoice_id', $purchaseInvoice->id)
+                ->where('isDeleted', 0)
+                ->update([
+                    'purchase_status' => 'completed',
+                    'updated_at'      => now(),
+                ]);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'status'  => true,
+                'message' => 'Material In approved successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'status'  => false,
+                'message' => 'Approval failed: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
     public function make_payment(Request $request)
     {
         // dd('Payment endpoint hit', $request->all());
@@ -2827,15 +2903,16 @@ class PurchaseController extends Controller
             //     $paymentStatus = 'partial';
             // }
             if ($newRemaining <= 0 && $paymentAmount > 0) {
-                $paymentStatus  = 'completed';
-                $purchaseStatus = 'completed';
+                $paymentStatus = 'completed';
             } elseif ($newRemaining > 0 && $paymentAmount > 0) {
-                $paymentStatus  = 'partially';
-                $purchaseStatus = 'partially';
+                $paymentStatus = 'partially';
             } else {
-                $paymentStatus  = 'pending';
-                $purchaseStatus = 'pending';
+                $paymentStatus = 'pending';
             }
+
+            $purchaseStatus = strtolower((string) ($jobCard->status ?? 'pending')) === 'completed'
+                ? 'completed'
+                : 'pending';
 
             Purchases::where('invoice_id', $jobCard->id)->update([
                 'payment_status'  => $paymentStatus,

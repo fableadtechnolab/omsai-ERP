@@ -1120,7 +1120,7 @@
                                 <th>Date</th>
                                 <th>Vendor Name</th>
                                 <th>Grand Total</th>
-                                {{-- <th>Purchase Status</th> --}}
+                                <th>Material In Status</th>
                                 <th>Payment Status</th>
                                 {{-- <th>Return Status</th> --}}
                                 <th>Action</th>
@@ -1453,6 +1453,7 @@
         let isLoading = false;
         let currentRequest = null;
         let debounceTimer = null;
+        const canApprovePurchase = @json(in_array(auth()->user()->role, ['admin', 'sub-admin']));
 
         function formatCurrency(amount) {
             return parseFloat(amount || 0).toLocaleString('en-IN', {
@@ -1471,6 +1472,17 @@
             let number = parseFloat(value);
 
             return isNaN(number) ? 0 : number;
+        }
+
+        function getMaterialInStatusValue(purchase) {
+            return String((purchase && purchase.material_in_approve) || (purchase && purchase.purchase_status) || (purchase && purchase.status) || 'pending')
+                .trim()
+                .toLowerCase();
+        }
+
+        function getMaterialInStatusLabel(purchase) {
+            return String((purchase && purchase.material_in_approve) || (purchase && purchase.purchase_status) || (purchase && purchase.status) || 'pending')
+                .trim();
         }
 
 
@@ -1496,9 +1508,18 @@
                 </button>`;
             }
 
+            if (canApprovePurchase && getMaterialInStatusValue(purchase) !== 'completed') {
+                actionBtns += `<button type="button" class="btn btn-sm btn-success me-3 approve-purchase-btn" data-id="${purchase.id}">
+                    Approve
+                </button>`;
+            }
+
             // Edit icon button
             @if (app('hasPermission')(3, 'edit'))
-                if (parseFloat(purchase.total_return || 0) === 0) {
+                if (
+                    parseFloat(purchase.total_return || 0) === 0 &&
+                    getMaterialInStatusValue(purchase) !== 'completed'
+                ) {
                     actionBtns += `<a class="btn-icon-mobile btn-edit" href="/edit-purchase/${purchase.id}" title="Edit Purchase">
                         <i class="fas fa-edit"></i>
                     </a>`;
@@ -1541,6 +1562,15 @@
                         <div class="order-detail-row-simple">
                             <span class="order-detail-label-simple">Vendor Name:</span>
                             <span class="order-detail-value-simple">${purchase.vendor_name || 'N/A'}</span>
+                        </div>
+
+                        <div class="order-detail-row-simple">
+                            <span class="order-detail-label-simple">Material In Status:</span>
+                            <span class="order-detail-value-simple">
+                                <span class="mobile-badge ${getMaterialInStatusValue(purchase) === 'completed' ? 'bg-lightgreen' : 'bg-lightred'}">
+                                    ${getMaterialInStatusLabel(purchase)}
+                                </span>
+                            </span>
                         </div>
 
                         <div class="order-detail-row-simple">
@@ -2653,6 +2683,14 @@
                                                                                 </button>
                                                                             `;
                     }
+
+                    if (canApprovePurchase && getMaterialInStatusValue(o) !== 'completed') {
+                        buttons += `
+                                                                                <button type="button" class="btn btn-sm btn-success me-3 approve-purchase-btn" data-id="${o.id}">
+                                                                                    Approve
+                                                                                </button>
+                                                                            `;
+                    }
                     // console.log(o);
 
                     // Other actions (always visible)
@@ -2668,7 +2706,10 @@
                                                                             </a>`;
 
                     @if (app('hasPermission')(3, 'edit'))
-                        if (parseFloat(o.total_return || 0) === 0) {
+                        if (
+                            parseFloat(o.total_return || 0) === 0 &&
+                            getMaterialInStatusValue(o) !== 'completed'
+                        ) {
                             buttons += `
                         <a class="me-3" href="/edit-purchase/${o.id}">
                                 <svg width="16" height="20" viewBox="0 0 16 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2973,6 +3014,8 @@
                                             .created_at),
                                         `<span style="text-transform:capitalize;">${o.vendor_name || ''}</span>`,
                                         formattedAmount,
+                                        badge(getMaterialInStatusLabel(o), 'bg-lightgreen',
+                                            'bg-lightred'),
                                         (parseFloat(o.extra_paid || 0) > 0) ?
                                         `<span class="badges bg-lightred" style="text-transform:capitalize;">Extra Paid: ${currencySymbol}${formatCurrency(o.extra_paid)}</span>` :
                                         badge(o.payment_status, 'bg-lightgreen',
@@ -3042,6 +3085,8 @@
                         }
                     });
                 }
+                // Expose for handlers declared outside this closure
+                window.loadPurchases = loadPurchases;
 
                 // ============================================================
                 // 3. REPLACE updatePaginationUI function:
@@ -3201,6 +3246,62 @@
                         }, 300);
                     });
             });
+
+    $(document).on('click', '.approve-purchase-btn', function() {
+            const purchaseId = $(this).data('id');
+
+            Swal.fire({
+                title: "Approve Material In?",
+                text: "After approval, material quantity will be added to inventory.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: "#28c76f",
+                cancelButtonColor: "#6c757d",
+                confirmButtonText: "Yes, approve it"
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+
+                $.ajax({
+                    url: `/api/purchase_approve/${purchaseId}`,
+                    type: 'POST',
+                    headers: {
+                        "Authorization": "Bearer " + authToken,
+                        'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                    },
+                    data: {
+                        selectedSubAdminId: selectedSubAdminId || null
+                    },
+                    success: function(response) {
+                        if (response.status) {
+                            Swal.fire({
+                                title: "Approved",
+                                text: response.message || "Material In approved successfully.",
+                                icon: "success",
+                                confirmButtonColor: "#28c76f"
+                            });
+                            if (typeof window.loadPurchases === 'function') {
+                                window.loadPurchases(currentPage);
+                            }
+                        } else {
+                            Swal.fire({
+                                title: "Error!",
+                                text: response.message || "Unable to approve Material In.",
+                                icon: "error",
+                                confirmButtonColor: "#ff9f43"
+                            });
+                        }
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            title: "Error!",
+                            text: xhr.responseJSON?.message || "Unable to approve Material In.",
+                            icon: "error",
+                            confirmButtonColor: "#ff9f43"
+                        });
+                    }
+                });
+            });
+        });
 
     $(document).on('click', '.delete-order', function() {
             // var vendorId = $(this).data('id');

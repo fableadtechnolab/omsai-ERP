@@ -55,6 +55,12 @@ class Purchases extends Model
         parent::boot();
 
         static::creating(function ($model) {
+            if (empty($model->purchase_status)) {
+                $model->purchase_status = 'pending';
+            }
+            if (empty($model->payment_status)) {
+                $model->payment_status = 'pending';
+            }
             $model->created_at = Carbon::now('Asia/Kolkata');
             $model->updated_at = Carbon::now('Asia/Kolkata');
         });
@@ -64,3 +70,4 @@ class Purchases extends Model
         });
     }
 }
+    

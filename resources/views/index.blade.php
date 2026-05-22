@@ -1453,32 +1453,249 @@
         <div class="package-tables-section">
             @if ($role === 'staff')
                 <div class="row package-summary-row">
-                    <div class="col-md-6 summary-col">
+                    <div class="col-lg-3 col-sm-6 col-12 summary-col">
                         <div class="package-summary-card active-card">
                             <div class="package-summary-content">
-                                <h4>{{ number_format($activePackagesCount ?? 0, 0) }}</h4>
-                                <h5>Total Active Subscription</h5>
+                                <h4>
+                                    {{ number_format(($staffCanViewMaterialOut ?? false) ? ($totalMaterialOutCount ?? 0) : 0, 0) }}
+                                </h4>
+                                <h5>Total Material Out Records</h5>
                             </div>
                             <div class="package-summary-icon">
-                                <i data-feather="package"></i>
+                                <i data-feather="trending-up"></i>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6 summary-col">
+                    <div class="col-lg-3 col-sm-6 col-12 summary-col">
                         <div class="package-summary-card expired-card">
                             <div class="package-summary-content">
-                                <h4>{{ number_format($expiredPackagesCount ?? 0, 0) }}</h4>
-                                <h5>Total Expired Subscription</h5>
+                                <h4>
+                                    @if ($currencyPosition === 'left'){{ $currencySymbol }}@endif
+                                    {{ number_format(($staffCanViewMaterialIn ?? false) ? ($totalMaterialInAmount ?? 0) : 0, 2) }}
+                                    @if ($currencyPosition === 'right'){{ $currencySymbol }}@endif
+                                </h4>
+                                <h5>Total Material In Amount</h5>
                             </div>
                             <div class="package-summary-icon">
-                                <i data-feather="clock"></i>
+                                <i data-feather="trending-down"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-sm-6 col-12 summary-col">
+                        <div class="package-summary-card active-card">
+                            <div class="package-summary-content">
+                                <h4>{{ number_format($totalAttendanceCount ?? 0, 0) }}</h4>
+                                <h5>Total Attendance</h5>
+                            </div>
+                            <div class="package-summary-icon">
+                                <i data-feather="calendar"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-sm-6 col-12 summary-col">
+                        <div class="package-summary-card expired-card">
+                            <div class="package-summary-content">
+                                <h4>{{ number_format($totalLeaveCount ?? 0, 0) }}</h4>
+                                <h5>Total Leave</h5>
+                            </div>
+                            <div class="package-summary-icon">
+                                <i data-feather="user-x"></i>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                {{-- Staff: Latest Material Out & Latest Material In tables based on permissions --}}
+                @if (($staffCanViewMaterialOut ?? false) || ($staffCanViewMaterialIn ?? false))
+                <div class="row">
+                    @if ($staffCanViewMaterialOut ?? false)
+                    <div class="col-md-6 latest-material-out-card">
+                        <div class="card mb-0">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="card-title mb-0">Latest Material Out</h4>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ route('sales.list', ['entry_type' => 'material']) }}" class="btn btn-sm btn-primary">View All</a>
+                                    </div>
+                                </div>
+                                <div class="table-responsive dataview">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Order No</th>
+                                                <th class="details-column">Details</th>
+                                                <th>Material</th>
+                                                <th>Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse ($latestMaterialOut as $index => $item)
+                                                @php
+                                                    $images = json_decode($item->images, true);
+                                                    $imagePath = !empty($images[0])
+                                                        ? env('ImagePath') . 'storage/' . $images[0]
+                                                        : env('ImagePath') . 'admin/assets/img/product/noimage.png';
+                                                @endphp
+                                                <tr>
+                                                    <td>
+                                                        <span class="mobile-party-name d-md-none">{{ $item->customer_name ?? 'N/A' }}</span>
+                                                        <div style="display:flex;align-items:center;">
+                                                            <a href="/sales-details/{{ $item->order_id }}" class="d-flex align-items-center text-decoration-none">
+                                                                <span class="order-id">{{ $item->order_number ?? 'N/A' }}</span>
+                                                            </a>
+                                                        </div>
+                                                    </td>
+                                                    <td class="details-column">
+                                                        <a href="#staff-matout-{{ $item->order_id ?? $index }}" class="toggle-details" data-bs-toggle="collapse">
+                                                            <i class="fas fa-plus-circle" style="color:#ff9f43;"></i>
+                                                        </a>
+                                                    </td>
+                                                    <td class="productimgname d-none d-md-table-cell">
+                                                        <a href="/product-view/{{ $item->product_id }}" class="product-link">
+                                                            <img src="{{ asset($imagePath) }}" alt="Product Image" style="width:40px;height:40px;object-fit:cover;border-radius:4px;margin-right:10px;flex-shrink:0;">
+                                                            <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
+                                                        </a>
+                                                    </td>
+                                                    <td class="d-none d-md-table-cell">
+                                                        {{ \Carbon\Carbon::parse($item->order_date)->format('d F Y') }}
+                                                    </td>
+                                                </tr>
+                                                <tr class="material-mobile-details-row">
+                                                    <td colspan="4" class="material-mobile-details-cell">
+                                                        <div class="collapse mobile-details-collapse material-mobile-details d-md-none" id="staff-matout-{{ $item->order_id ?? $index }}">
+                                                            <div class="mobile-details-row">
+                                                                <span class="mobile-details-label">Material:</span>
+                                                                <div class="mobile-details-value">
+                                                                    <div class="mobile-product-info">
+                                                                        <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
+                                                                        <img src="{{ asset($imagePath) }}" alt="Product" style="width:30px;height:30px;object-fit:cover;border-radius:4px;">
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="mobile-details-row">
+                                                                <span class="mobile-details-label">Date:</span>
+                                                                <span class="mobile-details-value">{{ \Carbon\Carbon::parse($item->order_date)->format('d F Y') }}</span>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="4" class="text-center text-muted">No Material Out records found</td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+
+                    @if ($staffCanViewMaterialIn ?? false)
+                    <div class="col-md-6">
+                        <div class="card mb-0">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="card-title mb-0">Latest Material In</h4>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ route('purchase.lists') }}" class="btn btn-sm btn-primary">View All</a>
+                                    </div>
+                                </div>
+                                <div class="table-responsive dataview">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Bill No</th>
+                                                <th class="details-column">Details</th>
+                                                <th>Material Name</th>
+                                                <th>Grand Total</th>
+                                                <th>Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse ($latestMaterialIn as $index => $item)
+                                                @php
+                                                    $images = json_decode($item->images, true);
+                                                    $imagePath = !empty($images[0])
+                                                        ? env('ImagePath') . 'storage/' . $images[0]
+                                                        : env('ImagePath') . 'admin/assets/img/product/noimage.png';
+                                                @endphp
+                                                <tr>
+                                                    <td>
+                                                        <span class="mobile-party-name d-md-none">{{ $item->vendor_name ?? 'N/A' }}</span>
+                                                        <div style="display:flex;align-items:center;">
+                                                            <a href="/print-purchase/{{ $item->invoice_id }}" class="d-flex align-items-center text-decoration-none">
+                                                                <span class="order-id">{{ $item->bill_no ?? 'N/A' }}</span>
+                                                            </a>
+                                                        </div>
+                                                    </td>
+                                                    <td class="details-column">
+                                                        <a href="#staff-matin-{{ $item->invoice_id ?? $index }}" class="toggle-details" data-bs-toggle="collapse">
+                                                            <i class="fas fa-plus-circle" style="color:#ff9f43;"></i>
+                                                        </a>
+                                                    </td>
+                                                    <td class="productimgname d-none d-md-table-cell">
+                                                        <a href="/product-view/{{ $item->product_id }}" class="product-link">
+                                                            <img src="{{ asset($imagePath) }}" alt="Product Image" style="width:40px;height:40px;object-fit:cover;border-radius:4px;margin-right:10px;flex-shrink:0;">
+                                                            <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
+                                                        </a>
+                                                    </td>
+                                                    <td class="d-none d-md-table-cell">
+                                                        @if ($currencyPosition === 'left'){{ $currencySymbol }}@endif
+                                                        {{ number_format($item->grand_total ?? 0, 2) }}
+                                                        @if ($currencyPosition === 'right'){{ $currencySymbol }}@endif
+                                                    </td>
+                                                    <td class="d-none d-md-table-cell">
+                                                        {{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y') }}
+                                                    </td>
+                                                </tr>
+                                                <tr class="material-mobile-details-row">
+                                                    <td colspan="5" class="material-mobile-details-cell">
+                                                        <div class="collapse mobile-details-collapse material-mobile-details d-md-none" id="staff-matin-{{ $item->invoice_id ?? $index }}">
+                                                            <div class="mobile-details-row">
+                                                                <span class="mobile-details-label">Material:</span>
+                                                                <div class="mobile-details-value">
+                                                                    <div class="mobile-product-info">
+                                                                        <span class="product-name">{{ $item->product_name ?? 'N/A' }}</span>
+                                                                        <img src="{{ asset($imagePath) }}" alt="Product" style="width:30px;height:30px;object-fit:cover;border-radius:4px;">
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="mobile-details-row">
+                                                                <span class="mobile-details-label">Grand Total:</span>
+                                                                <span class="mobile-details-value">
+                                                                    @if ($currencyPosition === 'left'){{ $currencySymbol }}@endif
+                                                                    {{ number_format($item->grand_total ?? 0, 2) }}
+                                                                    @if ($currencyPosition === 'right'){{ $currencySymbol }}@endif
+                                                                </span>
+                                                            </div>
+                                                            <div class="mobile-details-row">
+                                                                <span class="mobile-details-label">Date:</span>
+                                                                <span class="mobile-details-value">{{ \Carbon\Carbon::parse($item->purchase_date)->format('d F Y') }}</span>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="5" class="text-center text-muted">No Material In records found</td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+                </div>
+                @endif
             @endif
+
+            {{-- Active / Expired Subscriptions tables (non-staff only) --}}
             <div class="row">
-                @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin', 'staff']))
+                @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin']))
                     <div class="col-lg-6">
                         <div class="package-table-card">
                             <div class="package-table-header">
@@ -1557,7 +1774,7 @@
                     </div>
                 @endif
 
-                @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin', 'staff']))
+                @if (in_array($role, ['inventory-manager', 'admin', 'sub-admin']))
                     <div class="col-lg-6">
                         <div class="package-table-card">
                             <div class="package-table-header">
@@ -1660,8 +1877,7 @@
         </div>
 
         @php
-            use Carbon\Carbon;
-            $currentYear = Carbon::now()->year;
+            $currentYear = \Carbon\Carbon::now()->year;
             $previousYear = $currentYear - 1;
         @endphp
 
@@ -1778,7 +1994,7 @@
                                                 </td>
 
                                                 <td class="d-none d-md-table-cell">
-                                                    {{ Carbon::parse($item->order_date)->format('d F Y') }}
+                                                    {{ \Carbon\Carbon::parse($item->order_date)->format('d F Y') }}
                                                 </td>
                                             </tr>
                                             <tr class="material-mobile-details-row">
@@ -1810,7 +2026,7 @@
                                                         <div class="mobile-details-row">
                                                             <span class="mobile-details-label">Package Bill Date:</span>
                                                             <span class="mobile-details-value">
-                                                                {{ Carbon::parse($item->order_date)->format('d F Y') }}
+                                                                {{ \Carbon\Carbon::parse($item->order_date)->format('d F Y') }}
                                                             </span>
                                                         </div>
                                                     </div>

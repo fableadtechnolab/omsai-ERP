@@ -17,7 +17,7 @@ class Order extends Model
         'tds_percentage',
         'tds_amount',
         'user_id',
-        'staff_id',
+        'staff_id', 
         'user_phone',
         'discount',
         'discount_amount',

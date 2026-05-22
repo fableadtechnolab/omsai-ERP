@@ -97,10 +97,6 @@ class LoginController extends Controller
         $redirect = route('auth.dashboard');
         $this->createLoginNotification($user);
 
-        if ($user->role === 'staff') {
-            $redirect = route('auth.profile');
-        }
-
         return response()->json([
             'status'           => true,
             'token'            => $token,
@@ -235,8 +231,6 @@ class LoginController extends Controller
             if ($earlyReturn) {
                 return $earlyReturn;
             }
-
-            $redirect = route('auth.profile');
         }
 
         return response()->json([
