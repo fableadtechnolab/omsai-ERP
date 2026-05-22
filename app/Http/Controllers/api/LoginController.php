@@ -459,16 +459,34 @@ class LoginController extends Controller
     protected function validateFaceLoginLocation(User $staff, float $latitude, float $longitude): ?string
     {
         $settingsBranchId = $staff->branch_id ?: $staff->id;
-        
-        // dd($settingsBranchId);
-        // 1️⃣  Try the staff's own branch settings first
         $setting = Setting::where('branch_id', $settingsBranchId)->first();
 
-        // dd($setting->office_latitude, $setting->office_longitude, $setting);
-        // 2️⃣  If that row exists but has no coordinates, fall back to ANY settings row
-        //     that has valid coordinates (e.g. the main admin's settings row).
-        //     This covers the common case where only the admin has set office lat/lon
-        //     but sub-admin / staff branch rows still have NULL.
+        // 1️⃣  Check if location check is disabled globally for this branch
+        if ($setting && $setting->location_check_enabled == 0) {
+            return null; // Skip location validation completely
+        }
+
+        // 2️⃣ Check if the staff has a specific attendance location assigned
+        if ($staff->attendance_address_id) {
+            $location = \App\Models\AttendanceLocation::find($staff->attendance_address_id);
+            if ($location && $location->latitude && $location->longitude) {
+                $distanceInMeters = $this->calculateDistanceInMeters(
+                    (float) $location->latitude,
+                    (float) $location->longitude,
+                    $latitude,
+                    $longitude
+                );
+
+                $allowedRadius = $location->radius_meters ?: 200;
+
+                if ($distanceInMeters > $allowedRadius) {
+                    return "You are not within office premises. Staff login is only allowed within {$allowedRadius} meters of your assigned location ({$location->label}).";
+                }
+                return null;
+            }
+        }
+
+        // 3️⃣ If no specific location assigned, fall back to branch default settings
         if (
             ! $setting
             || $setting->office_latitude  === null
@@ -484,7 +502,6 @@ class LoginController extends Controller
                 ->first();
         }
 
-        // 3️⃣  No settings with coordinates found anywhere → block login
         if (
             ! $setting
             || $setting->office_latitude  === null
@@ -500,9 +517,7 @@ class LoginController extends Controller
             $longitude
         );
 
-        // dd($distanceInMeters);
-
-        if ($distanceInMeters > 2100) {
+        if ($distanceInMeters > 200) {
             return 'You are not within office premises. Staff login is only allowed within 200 meters of the office location.';
         }
 

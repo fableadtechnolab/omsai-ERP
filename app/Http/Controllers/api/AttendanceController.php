@@ -164,25 +164,72 @@ class AttendanceController extends Controller
         $longitude = $request->input('longitude');
 
         if ($latitude !== null && $longitude !== null) {
-            $settings = \App\Models\Setting::where('branch_id', $user->branch_id)->first();
-            if ($settings && $settings->office_latitude !== null && $settings->office_longitude !== null) {
-                $earthRadius = 6371000;
-                $latFrom = deg2rad((float) $settings->office_latitude);
-                $lonFrom = deg2rad((float) $settings->office_longitude);
-                $latTo   = deg2rad((float) $latitude);
-                $lonTo   = deg2rad((float) $longitude);
-                $latDelta = $latTo - $latFrom;
-                $lonDelta = $lonTo - $lonFrom;
-                $angle = 2 * asin(sqrt(
-                    pow(sin($latDelta / 2), 2) +
-                    cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
-                ));
-                $distanceInMeters = $angle * $earthRadius;
+            $settingsBranchId = $user->branch_id ?: $user->id;
+            $settings = \App\Models\Setting::where('branch_id', $settingsBranchId)->first();
 
-                if ($distanceInMeters > 200) {
-                    return response()->json([
-                        'error' => 'You are not within office premises. Clock-in is only allowed within 200 meters of office location.',
-                    ], 403);
+            // 1️⃣ Skip if location check is disabled
+            if (!($settings && $settings->location_check_enabled == 0)) {
+
+                $checkLatitude = null;
+                $checkLongitude = null;
+                $allowedRadius = 200;
+                $locationLabel = 'the office location';
+
+                // 2️⃣ Check specific attendance location first
+                if ($user->attendance_address_id) {
+                    $location = \App\Models\AttendanceLocation::find($user->attendance_address_id);
+                    if ($location && $location->latitude && $location->longitude) {
+                        $checkLatitude = (float) $location->latitude;
+                        $checkLongitude = (float) $location->longitude;
+                        $allowedRadius = $location->radius_meters ?: 200;
+                        $locationLabel = "your assigned location ({$location->label})";
+                    }
+                }
+
+                // 3️⃣ Fallback to branch settings
+                if ($checkLatitude === null || $checkLongitude === null) {
+                    if (
+                        ! $settings
+                        || $settings->office_latitude  === null
+                        || $settings->office_longitude === null
+                        || (float) $settings->office_latitude  === 0.0
+                        || (float) $settings->office_longitude === 0.0
+                    ) {
+                        $settings = \App\Models\Setting::whereNotNull('office_latitude')
+                            ->whereNotNull('office_longitude')
+                            ->where('office_latitude',  '!=', 0)
+                            ->where('office_longitude', '!=', 0)
+                            ->orderByDesc('id')
+                            ->first();
+                    }
+
+                    if ($settings && $settings->office_latitude !== null && $settings->office_longitude !== null) {
+                        $checkLatitude = (float) $settings->office_latitude;
+                        $checkLongitude = (float) $settings->office_longitude;
+                    }
+                }
+
+                if ($checkLatitude !== null && $checkLongitude !== null) {
+                    $earthRadius = 6371000;
+                    $latFrom = deg2rad($checkLatitude);
+                    $lonFrom = deg2rad($checkLongitude);
+                    $latTo   = deg2rad((float) $latitude);
+                    $lonTo   = deg2rad((float) $longitude);
+                    $latDelta = $latTo - $latFrom;
+                    $lonDelta = $lonTo - $lonFrom;
+                    $angle = 2 * asin(sqrt(
+                        pow(sin($latDelta / 2), 2) +
+                        cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
+                    ));
+                    $distanceInMeters = $angle * $earthRadius;
+
+                    if ($distanceInMeters > $allowedRadius) {
+                        return response()->json([
+                            'error' => "You are not within office premises. Clock-in is only allowed within {$allowedRadius} meters of {$locationLabel}.",
+                        ], 403);
+                    }
+                } else {
+                    return response()->json(['error' => 'Office location is not configured. Please contact admin.'], 403);
                 }
             }
         }

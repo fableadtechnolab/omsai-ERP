@@ -152,12 +152,21 @@
 
                         </div>
                     </div>
+                    <div class="col-lg-3 col-sm-6 col-6">
+                        <div class="form-group">
+                            <label>Attendance Login Address</label>
+                            <select class="form-control" name="attendance_address_id" id="attendance_address_id">
+                                <option value="">Default (Branch Settings)</option>
+                            </select>
+                            <div class="text-danger error-attendance_address_id"></div>
+                            <small class="text-muted">Specific location staff can clock in from.</small>
+                        </div>
+                    </div>
                     <div class="col-lg-4 col-12">
                         <div class="form-group">
                             <label>Address</label>
                             <textarea id="address" name="address" class="form-control" style="height: 105px;"></textarea>
                             <div class="text-danger error-address"></div>
-
                         </div>
                     </div>
                     <div class="col-lg-4">
@@ -397,6 +406,36 @@
                     if (response.status) {
                         let customer = response.customer;
                         currentStaff = customer;
+                        
+                        // Also fetch attendance locations to populate dropdown
+                        let settingsUrl = "/api/general-settings";
+                        if (selectedSubAdminId && selectedSubAdminId !== "null") {
+                            settingsUrl += "?selectedSubAdminId=" + selectedSubAdminId;
+                        }
+                        $.ajax({
+                            url: settingsUrl,
+                            type: "GET",
+                            headers: {
+                                "Authorization": "Bearer " + authToken
+                            },
+                            success: function(settingResponse) {
+                                if (settingResponse.status && settingResponse.attendanceLocations) {
+                                    const $select = $("#attendance_address_id");
+                                    settingResponse.attendanceLocations.forEach(loc => {
+                                        let selected = (customer.attendance_address_id == loc.id) ? "selected" : "";
+                                        let addressText = loc.address ? loc.address : '';
+                                        if (addressText.length > 40) {
+                                            addressText = addressText.substring(0, 40) + '...';
+                                        }
+                                        let displayText = loc.label + (addressText ? ' - ' + addressText : '');
+                                        $select.append(`<option value="${loc.id}" ${selected}>${displayText}</option>`);
+                                    });
+                                    if ($.fn.select2) {
+                                        $select.select2({ width: '100%' });
+                                    }
+                                }
+                            }
+                        });
                         currentStaff.has_face_registered = !!response.has_face_registered;
                         updateFaceRegistrationStatus(response.has_face_registered);
 
@@ -612,6 +651,12 @@
                 formData.append("country", $("#country").val());
                 formData.append("city", $("#city").val());
                 formData.append("address", $("#address").val());
+                
+                const attendanceAddressId = $("#attendance_address_id").val();
+                if (attendanceAddressId) {
+                    formData.append("attendance_address_id", attendanceAddressId);
+                }
+                
                 let permissionType = $('input[name="permission_type"]:checked').val();
 
                 // Append to FormData

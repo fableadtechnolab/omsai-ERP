@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Model;
             'financial_year',
             'tds_apply',
             'cin_number',
+            'location_check_enabled',
             'created_at',
             'updated_at',
         ];
@@ -43,6 +44,7 @@ use Illuminate\Database\Eloquent\Model;
         'send_mail' => 'boolean',
         'financial_year' => 'boolean',
         'tds_apply' => 'boolean',
+        'location_check_enabled' => 'boolean',
     ];
 
     // Automatically append extra fields
