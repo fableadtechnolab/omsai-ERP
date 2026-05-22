@@ -148,9 +148,7 @@ class StaffController extends Controller
         'password' => [
             'required',
             'string',
-            'min:8',
             'max:255',
-            'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).+$/'
         ],
         'city'          => 'nullable|string|max:100',
         'address'       => 'nullable|string|max:500',
@@ -167,11 +165,7 @@ class StaffController extends Controller
         ],
     ];
 
-    $messages = [
-        'password.regex' =>
-        'Password must contain at least one uppercase letter, one lowercase letter, one number and one special character (@$!%*?&).',
-        'password.min' => 'Password must be at least 8 characters.',
-    ];
+    $messages = [];
 
     $validator = Validator::make($request->all(), $rules, $messages);
 
@@ -374,7 +368,7 @@ class StaffController extends Controller
             'country'    => 'nullable|string|max:100',
             'city'       => 'nullable|string|max:100',
             'address'    => 'nullable|string|max:500',
-            'password'   => 'nullable|string|min:8|max:255|regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).+$/',
+            'password'   => 'nullable|string|max:255',
             'avatar'        => [
                 'nullable',
                 'image',      // Ensures it's an image

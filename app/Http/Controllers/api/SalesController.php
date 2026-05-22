@@ -2740,9 +2740,11 @@ public function update_sale(Request $request)
         // Update Order
         $storedPaymentMethod = $isQuotationOrder
             ? 'pending'
-            : ($additionalPaidAmount > 0 ? $paymentMethodForOrder : ($remainingAmount > 0 ? 'pending' : $order->payment_method));
-        $nextPendingDate = null;
-        if (!$isQuotationOrder && $paymentMethodForOrder === 'pending') {
+            : ($additionalPaidAmount > 0 ? $paymentMethodForOrder : $order->payment_method);
+        $nextPendingDate = $order->next_pending_date;
+        if ($isQuotationOrder || $remainingAmount <= 0) {
+            $nextPendingDate = null;
+        } elseif ($paymentMethodForOrder === 'pending') {
             $nextPendingDate = $request->filled('pending_date')
                 ? Carbon::parse($request->pending_date)->format('Y-m-d')
                 : $order->next_pending_date;
