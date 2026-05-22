@@ -23,6 +23,7 @@ class PurchaseInvoice extends Model
         'remaining_amount',
         'gst_option',
         'status',
+        'material_in_approve',
         'purchase_date',
         'remark',
         'taxes',
@@ -59,6 +60,12 @@ class PurchaseInvoice extends Model
         parent::boot();
 
         static::creating(function ($model) {
+            if (empty($model->status)) {
+                $model->status = 'pending';
+            }
+            if (empty($model->material_in_approve)) {
+                $model->material_in_approve = 'pending';
+            }
             $model->created_at = Carbon::now('Asia/Kolkata');
             $model->updated_at = Carbon::now('Asia/Kolkata');
         });

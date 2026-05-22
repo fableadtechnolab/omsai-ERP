@@ -258,6 +258,7 @@ Route::middleware(['auth.api'])->group(function () {
     Route::post('/purchase_delete', [PurchaseController::class, 'purchase_delete'])->name('purchase_delete');
     Route::get('/purchase_get/{id}', [PurchaseController::class, 'showPurchase'])->name('purchase_get');
     Route::post('/purchase_update/{id}', [PurchaseController::class, 'purchase_update'])->name('purchase_update');
+    Route::post('/purchase_approve/{id}', [PurchaseController::class, 'approvePurchase'])->name('purchase_approve');
     Route::get('/purchase-report-data', [PurchaseController::class, 'fetch_purchase_report']);
     Route::post('/make-payment-purchase', [PurchaseController::class, 'make_payment'])->name('make-payment.purchase');
     Route::get('/purchase/payment-history/{id}', [PurchaseController::class, 'getHistory1'])->name('purchase.payment_history');
