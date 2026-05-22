@@ -8,12 +8,17 @@
             .form-group {
                 margin-bottom: 10px !important
             }
+            .image-upload .image-uploads h4 
+            {
+                font-size: 11px;
+            }
         }
 
-     a.btn.back-button {
-    background: #ff9f43;
-    color: #fff;
-}
+        a.btn.back-button {
+            background: #ff9f43;
+            color: #fff;
+        }
+        
 </style>
 <div class="content">
     {{-- <div class="page-header">
@@ -117,7 +122,7 @@
                         </div>
                     </div>
 
-                    <div class="col-lg-3 col-sm-12 col-12">
+                    <div class="col-lg-3 col-sm-12 col-6">
                         <div class="form-group">
                             <label>Address</label>
                             <textarea id="address" name="address" class="form-control"></textarea>
@@ -125,7 +130,7 @@
 
                         </div>
                     </div>
-                    <div class="col-lg-3 col-sm-12 col-12">
+                    <div class="col-lg-3 col-sm-12 col-6">
                         <div class="form-group">
                             <label>Photo</label>
                             <div class="image-upload">
