@@ -6,7 +6,7 @@
 <div class="content">
     <div class="page-header">
         <div class="page-title">
-            <h4>Edit Product Category</h4>
+            <h4>Edit Category</h4>
             <!-- <h6>Edit a product Category</h6> -->
         </div>
     </div>

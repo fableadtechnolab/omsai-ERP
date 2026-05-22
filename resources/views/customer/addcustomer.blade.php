@@ -8,6 +8,10 @@
             .form-group {
                 margin-bottom: 10px !important
             }
+            .image-upload .image-uploads h4 
+            {
+                font-size: 11px;
+            }
         }
 
         a.btn.back-button {
@@ -32,6 +36,7 @@
         #gst_number.loading {
             padding-right: 36px;
         }
+        
     </style>
 <div class="content">
     {{-- <div class="page-header">
@@ -153,7 +158,7 @@
 
 
                         <!-- Address -->
-                        <div class="col-lg-3 col-sm-6 col-12">
+                        <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label>Address</label>
                                 <textarea name="address" id="address" class="form-control"></textarea>
@@ -162,7 +167,7 @@
                         </div>
 
                         <!-- Avatar Upload -->
-                        <div class="col-lg-3 col-sm-6 col-12">
+                        <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">
                                 <label>Photo</label>
                                 <div class="image-upload">
