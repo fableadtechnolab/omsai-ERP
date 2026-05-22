@@ -23,6 +23,16 @@ class SalaryController extends Controller
     {
         return view('salary/salary_list');
     }
+
+    public function mySalary(Request $request)
+    {
+        $user = Auth::user();
+        // Only staff can access their own salary page
+        if ($user->role !== 'staff') {
+            abort(403, 'Unauthorized');
+        }
+        return view('salary/my_salary');
+    }
     public function viewList(Request $request)
     {
         $staffId = $request->input('staff_id');

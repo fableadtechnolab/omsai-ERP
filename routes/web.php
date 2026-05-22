@@ -95,6 +95,8 @@ Route::middleware(['auth:web'])->group(function () {
     Route::get('/staff/check-status', [App\Http\Controllers\api\AttendanceController::class, 'staffCheckStatus'])->name('staff.checkstatus');
     Route::post('/staff/check-in',    [App\Http\Controllers\api\AttendanceController::class, 'staffCheckIn'])->name('staff.checkin');
     Route::post('/staff/check-out',   [App\Http\Controllers\api\AttendanceController::class, 'staffCheckOut'])->name('staff.checkout');
+    // Staff self-service salary page — no auto.permission check needed
+    Route::get('/my-salary', [SalaryController::class, 'mySalary'])->name('salary.my');
 });
 
 Route::middleware(['auth:web', 'auto.permission'])->group(function () {

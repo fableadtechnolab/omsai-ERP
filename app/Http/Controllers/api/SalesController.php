@@ -1534,7 +1534,8 @@ class SalesController extends Controller
                     ->orWhere('total_amount', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($userQuery) use ($search) {
                         $userQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
                     })
                     ->orWhereHas('creator', function ($creatorQuery) use ($search) {
                         $creatorQuery->where('name', 'like', "%{$search}%");

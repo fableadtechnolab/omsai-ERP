@@ -309,6 +309,23 @@ class AuthController extends Controller
         $expiringTomorrowPackagesCount = $expiringSoonData['count'];
         $expiringTomorrowPackages = $expiringSoonData['packages'];
 
+        // ✅ Staff monthly attendance summary (current month)
+        $staffMonthlyPresent = 0;
+        $staffMonthlyLeave   = 0;
+        if ($user->role === 'staff') {
+            $staffMonthlyPresent = \App\Models\Attendance::where('user_id', $user->id)
+                ->whereMonth('date', $currentMonth)
+                ->whereYear('date', Carbon::now()->year)
+                ->whereIn('status', ['P', 'H'])
+                ->count();
+
+            $staffMonthlyLeave = \App\Models\Attendance::where('user_id', $user->id)
+                ->whereMonth('date', $currentMonth)
+                ->whereYear('date', Carbon::now()->year)
+                ->where('status', 'A')
+                ->count();
+        }
+
         // ✅ Branch-specific settings
         $settings         = DB::table('settings')->where('branch_id', $BranchID)->first();
         $currencySymbol   = $settings->currency_symbol ?? '₹';
@@ -341,6 +358,8 @@ class AuthController extends Controller
             'expiredPackagesCount',
             'expiringTomorrowPackages',
             'expiringTomorrowPackagesCount',
+            'staffMonthlyPresent',
+            'staffMonthlyLeave',
         ));
     }
 
