@@ -1285,6 +1285,10 @@
             margin-left: 77px;
         }
     }
+     .package-expiry-modal .modal-dialog {
+        max-width: 600px !important;
+        width: 60vw !important;
+    }
 
     .eye-btn-hader {
         background-color: transparent !important;
@@ -1676,7 +1680,7 @@
         <div class="modal-content">
             <div class="modal-header align-items-start">
                 <div>
-                    <h5 class="modal-title" id="packageExpiryReminderLabel">Subscriptions Expired Soon</h5>
+                    <h5 class="modal-title" id="packageExpiryReminderLabel">Subscriptions Expiring Soon</h5>
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <span class="package-expiry-total">Total: <span id="packageExpiryReminderCount">0</span></span>

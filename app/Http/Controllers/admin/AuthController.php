@@ -316,13 +316,13 @@ class AuthController extends Controller
             $staffMonthlyPresent = \App\Models\Attendance::where('user_id', $user->id)
                 ->whereMonth('date', $currentMonth)
                 ->whereYear('date', Carbon::now()->year)
-                ->whereIn('status', ['P', 'H'])
+                ->whereIn('status', ['P', 'H', 'HP'])
                 ->count();
 
             $staffMonthlyLeave = \App\Models\Attendance::where('user_id', $user->id)
                 ->whereMonth('date', $currentMonth)
                 ->whereYear('date', Carbon::now()->year)
-                ->where('status', 'A')
+                ->whereIn('status', ['A', 'L'])
                 ->count();
         }
 
@@ -439,12 +439,16 @@ class AuthController extends Controller
                     ->get();
             }
 
-            // Staff attendance summary
+            // Staff attendance summary — current month only
             $totalAttendanceCount = Attendance::where('user_id', $user->id)
+                ->whereMonth('date', $currentMonth)
+                ->whereYear('date', Carbon::now()->year)
                 ->whereIn('status', ['P', 'H', 'HP'])
                 ->count();
 
             $totalLeaveCount = Attendance::where('user_id', $user->id)
+                ->whereMonth('date', $currentMonth)
+                ->whereYear('date', Carbon::now()->year)
                 ->whereIn('status', ['A', 'L'])
                 ->count();
         }
