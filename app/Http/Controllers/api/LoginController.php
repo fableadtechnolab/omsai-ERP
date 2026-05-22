@@ -25,131 +25,162 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
-    // dd('asd');
         $request->validate([
-            'email' => 'required|string|email',
-            'password' => 'required|string',
+            'email'     => 'required|string|email',
+            'password'  => 'required|string',
+            'latitude'  => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
         ]);
-        $key = 'login-attempts-' . $request->ip();
+
+        $key   = 'login-attempts-' . $request->ip();
         $force = filter_var($request->input('force', false), FILTER_VALIDATE_BOOLEAN);
+
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return response()->json([
                 'status' => false,
-                'error' => 'Too many login attempts. Please try again after 10 minutes.'
+                'error'  => 'Too many login attempts. Please try again after 10 minutes.',
             ], 429);
         }
-        if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
-            RateLimiter::clear($key); // reset after success
-            $user = Auth::user();
 
-            if ((int) $user->isDeleted === 1) {
+        if (!Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
+            RateLimiter::hit($key, 600);
+            return response()->json(['status' => false, 'error' => 'Login Credential Wrong'], 401);
+        }
+
+        RateLimiter::clear($key);
+        $user = Auth::user();
+
+        if ((int) $user->isDeleted === 1) {
+            Auth::logout();
+            return response()->json([
+                'status' => false,
+                'error'  => 'Your account is inactive, Please contact admin',
+            ], 403);
+        }
+
+        // 🔹 Location validation for staff password login
+        if ($user->role === 'staff') {
+            $latitude  = $request->input('latitude');
+            $longitude = $request->input('longitude');
+
+            if ($latitude === null || $longitude === null) {
                 Auth::logout();
-
                 return response()->json([
-                    'status' => false,
-                    'error' => 'Your account is inactive , Please contact admin',
+                    'status'            => false,
+                    'error'             => 'Location access is required for staff login. Please allow location permission and try again.',
+                    'require_location'  => true,
                 ], 403);
             }
 
-            $token = $user->createToken('LaravelPassportToken')->accessToken;
-
-            // Get permissions
-            $permissions = $user->permissions()->with('module')->get();
-            $formattedPermissions = [];
-            foreach ($permissions as $permission) {
-                $moduleName = $permission->module->module ?? 'Unknown';
-                $formattedPermissions[$moduleName] = [
-                    'id' => $permission->id,
-                    'user_id' => $permission->user_id,
-                    'module_id' => $permission->module_id,
-                    'view' => $permission->view,
-                    'create' => $permission->add,
-                    'update' => $permission->edit,
-                    'delete' => $permission->delete,
-                    'created_at' => $permission->created_at,
-                ];
+            $locationError = $this->validateFaceLoginLocation($user, (float) $latitude, (float) $longitude);
+            if ($locationError) {
+                Auth::logout();
+                return response()->json([
+                    'status' => false,
+                    'error'  => $locationError,
+                ], 403);
             }
-
-            $redirect = route('auth.dashboard');
-
-            // Keep notification logging optional so missing table/config won't block login.
-            $this->createLoginNotification($user);
-
-
-            if ($user->role === 'staff') {
-                $today       = now('Asia/Kolkata')->format('Y-m-d');
-                $currentTime = now('Asia/Kolkata')->format('H:i:s');
-
-                // 🔹 Fetch branch grace period from settings
-                $settings  = Setting::where('branch_id', $user->branch_id)->first();
-                $graceTime = $settings->grace_period ?? '09:45:00';
-
-                // 🔸 Initial status: P (optimistic — recalculated at checkout)
-                // If checked in before grace period → definitely P
-                // If after grace period → P while active, downgraded at checkout if hours < threshold
-                $initStatus = 'P';
-
-                // 🔹 Check if there is already an ACTIVE session via LogAttendance
-                $activeSession = LogAttendance::where('user_id', $user->id)
-                    ->where('check_date', $today)
-                    ->whereNull('checkout_out')
-                    ->first();
-
-                if ($activeSession && !$force) {
-                    // Staff is already checked in — ask confirmation to re-login
-                    return response()->json([
-                        'status'           => true,
-                        'warning'          => true,
-                        'message'          => 'You are already checked in today. Do you want to log in again and start a new session?',
-                        'user'             => $user,
-                        'token'            => $token,
-                        'redirect'         => route('auth.dashboard'),
-                        'permissions'      => $formattedPermissions,
-                        'showAppointments' => false,
-                    ]);
-                }
-
-                // 🔹 Create a new LogAttendance session row
-                LogAttendance::create([
-                    'user_id'      => $user->id,
-                    'check_date'   => $today,
-                    'check_in'     => $currentTime,
-                    'checkout_out' => null,
-                    'branch_id'    => $user->branch_id ?? '0',
-                ]);
-
-                // 🔹 Update the daily Attendance summary row
-                $attendance = Attendance::where('user_id', $user->id)->where('date', $today)->first();
-
-                if (!$attendance) {
-                    // First check-in of the day
-                    Attendance::create([
-                        'user_id'        => $user->id,
-                        'branch_id'      => $user->branch_id ?? '0',
-                        'date'           => $today,
-                        'check_in_time'  => $currentTime,
-                        'check_out_time' => null,
-                        'status'         => $initStatus,   // ✅ Always valid enum 'P'
-                    ]);
-                } else {
-                    // Re-login: clear check_out so the day is open again
-                    $attendance->update(['check_out_time' => null]);
-                }
-
-                $redirect = route('auth.dashboard');
-            }
-
-            return response()->json([
-                'status' => true,
-                'token' => $token,
-                'user' => $user,
-                'redirect' => $redirect,
-                'permissions' => $formattedPermissions,
-                'showAppointments' => ($user->role !== 'staff'),
-            ]);
         }
-        RateLimiter::hit($key, 600);
-        return response()->json(['status' => false, 'error' => 'Login Credential Wrong'], 401);
+
+        $token = $user->createToken('LaravelPassportToken')->accessToken;
+
+        // Get permissions
+        $permissions          = $user->permissions()->with('module')->get();
+        $formattedPermissions = [];
+        foreach ($permissions as $permission) {
+            $moduleName = $permission->module->module ?? 'Unknown';
+            $formattedPermissions[$moduleName] = [
+                'id'         => $permission->id,
+                'user_id'    => $permission->user_id,
+                'module_id'  => $permission->module_id,
+                'view'       => $permission->view,
+                'create'     => $permission->add,
+                'update'     => $permission->edit,
+                'delete'     => $permission->delete,
+                'created_at' => $permission->created_at,
+            ];
+        }
+
+        $redirect = route('auth.dashboard');
+        $this->createLoginNotification($user);
+
+        if ($user->role === 'staff') {
+            $now         = now('Asia/Kolkata');
+            $today       = $now->format('Y-m-d');
+            $currentTime = $now->format('H:i:s');
+
+            // 🔹 Determine initial status based on login time
+            //    >= 14:00 → Half Day immediately
+            //    <= grace  → Full Present
+            //    between   → Present (recalculated at checkout)
+            $settings  = Setting::where('branch_id', $user->branch_id)->first();
+            $graceTime = $settings->grace_period ?? '09:45:00';
+
+            if (\Carbon\Carbon::parse($currentTime)->gte(\Carbon\Carbon::parse('14:00:00'))) {
+                $initStatus = 'H';
+            } else {
+                $initStatus = 'P';
+            }
+
+            // 🔹 Check for an ACTIVE session
+            $activeSession = LogAttendance::where('user_id', $user->id)
+                ->where('check_date', $today)
+                ->whereNull('checkout_out')
+                ->first();
+
+            if ($activeSession && !$force) {
+                return response()->json([
+                    'status'           => true,
+                    'warning'          => true,
+                    'message'          => 'You are already checked in today. Do you want to log in again and start a new session?',
+                    'user'             => $user,
+                    'token'            => $token,
+                    'redirect'         => route('auth.profile'),
+                    'permissions'      => $formattedPermissions,
+                    'showAppointments' => false,
+                ]);
+            }
+
+            // 🔹 Create new LogAttendance session row
+            LogAttendance::create([
+                'user_id'      => $user->id,
+                'check_date'   => $today,
+                'check_in'     => $currentTime,
+                'checkout_out' => null,
+                'branch_id'    => $user->branch_id ?? '0',
+            ]);
+
+            // 🔹 Update the daily Attendance summary row
+            $attendance = Attendance::where('user_id', $user->id)->where('date', $today)->first();
+
+            if (!$attendance) {
+                Attendance::create([
+                    'user_id'        => $user->id,
+                    'branch_id'      => $user->branch_id ?? '0',
+                    'date'           => $today,
+                    'check_in_time'  => $currentTime,
+                    'check_out_time' => null,
+                    'status'         => $initStatus,
+                ]);
+            } else {
+                // Re-login: open the day again, update status if it got worse
+                $attendance->update([
+                    'check_out_time' => null,
+                    'status'         => $initStatus,
+                ]);
+            }
+
+            $redirect = route('auth.profile');
+        }
+
+        return response()->json([
+            'status'           => true,
+            'token'            => $token,
+            'user'             => $user,
+            'redirect'         => $redirect,
+            'permissions'      => $formattedPermissions,
+            'showAppointments' => ($user->role !== 'staff'),
+        ]);
     }
 
     public function faceLogin(Request $request)
@@ -326,13 +357,18 @@ class LoginController extends Controller
             return [null, null];
         }
 
-        // ── Initial status: always 'P' on check-in ─────────────────
-        // Status is RECALCULATED at checkout based on total hours.
-        // Showing 'A' while staff is actively checked-in is misleading.
-        $initStatus = 'P';
+        // ── Determine initial status based on login time ────────────
+        // >= 14:00 → immediately Half Day
+        // else     → Present (may be downgraded at checkout)
+        if ($now->gte($now->copy()->setTimeFromTimeString('14:00:00'))) {
+            $initStatus = 'H';
+            $attendanceLabel = 'Half Day';
+        } else {
+            $initStatus = 'P';
+            $attendanceLabel = 'Present';
+        }
 
         // ── Check for an ACTIVE session via LogAttendance ───────────
-        // (replaces the old Attendance.check_out_time check which broke multi-session)
         $activeSession = LogAttendance::where('user_id', $user->id)
             ->where('check_date', $today)
             ->whereNull('checkout_out')
@@ -371,21 +407,24 @@ class LoginController extends Controller
             ->first();
 
         if (!$attendance) {
-            // First check-in of the day → create with status 'P'
+            // First check-in of the day
             Attendance::create([
                 'user_id'        => $user->id,
                 'branch_id'      => $user->branch_id ?? '0',
                 'date'           => $today,
                 'check_in_time'  => $currentTime,
                 'check_out_time' => null,
-                'status'         => $initStatus,   // ✅ Always valid 'P'
+                'status'         => $initStatus,
             ]);
 
-            $attendanceMessage = "✅ Welcome, {$user->name}! Attendance marked as Present.";
+            $attendanceMessage = "✅ Welcome, {$user->name}! Attendance marked as {$attendanceLabel}.";
         } else {
-            // Re-login / new session: clear check_out so day remains open
-            $attendance->update(['check_out_time' => null]);
-            $attendanceMessage = "✅ Welcome back, {$user->name}! New session started.";
+            // Re-login / new session: update status and clear check_out
+            $attendance->update([
+                'check_out_time' => null,
+                'status'         => $initStatus,
+            ]);
+            $attendanceMessage = "✅ Welcome back, {$user->name}! New session started as {$attendanceLabel}.";
         }
 
         return [null, $attendanceMessage];
@@ -420,15 +459,37 @@ class LoginController extends Controller
     protected function validateFaceLoginLocation(User $staff, float $latitude, float $longitude): ?string
     {
         $settingsBranchId = $staff->branch_id ?: $staff->id;
+        
+        // dd($settingsBranchId);
+        // 1️⃣  Try the staff's own branch settings first
+        $setting = Setting::where('branch_id', $settingsBranchId)->first();
 
-        $setting = Setting::query()
-            ->when($settingsBranchId, function ($query) use ($settingsBranchId) {
-                $query->where('branch_id', $settingsBranchId);
-            })
-            ->orderByDesc('id')
-            ->first();
+        // dd($setting->office_latitude, $setting->office_longitude, $setting);
+        // 2️⃣  If that row exists but has no coordinates, fall back to ANY settings row
+        //     that has valid coordinates (e.g. the main admin's settings row).
+        //     This covers the common case where only the admin has set office lat/lon
+        //     but sub-admin / staff branch rows still have NULL.
+        if (
+            ! $setting
+            || $setting->office_latitude  === null
+            || $setting->office_longitude === null
+            || (float) $setting->office_latitude  === 0.0
+            || (float) $setting->office_longitude === 0.0
+        ) {
+            $setting = Setting::whereNotNull('office_latitude')
+                ->whereNotNull('office_longitude')
+                ->where('office_latitude',  '!=', 0)
+                ->where('office_longitude', '!=', 0)
+                ->orderByDesc('id')
+                ->first();
+        }
 
-        if (!$setting || $setting->office_latitude === null || $setting->office_longitude === null) {
+        // 3️⃣  No settings with coordinates found anywhere → block login
+        if (
+            ! $setting
+            || $setting->office_latitude  === null
+            || $setting->office_longitude === null
+        ) {
             return 'Office location is not configured. Please contact admin.';
         }
 
@@ -439,8 +500,10 @@ class LoginController extends Controller
             $longitude
         );
 
-        if ($distanceInMeters > 100) {
-            return 'You are not within office premises. Face login is only allowed within 100 meters of office location.';
+        // dd($distanceInMeters);
+
+        if ($distanceInMeters > 2100) {
+            return 'You are not within office premises. Staff login is only allowed within 200 meters of the office location.';
         }
 
         return null;

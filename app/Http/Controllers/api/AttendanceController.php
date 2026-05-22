@@ -159,6 +159,34 @@ class AttendanceController extends Controller
         $now         = Carbon::now('Asia/Kolkata');
         $currentTime = $now->format('H:i:s');
 
+        // 🔹 Location validation
+        $latitude  = $request->input('latitude');
+        $longitude = $request->input('longitude');
+
+        if ($latitude !== null && $longitude !== null) {
+            $settings = \App\Models\Setting::where('branch_id', $user->branch_id)->first();
+            if ($settings && $settings->office_latitude !== null && $settings->office_longitude !== null) {
+                $earthRadius = 6371000;
+                $latFrom = deg2rad((float) $settings->office_latitude);
+                $lonFrom = deg2rad((float) $settings->office_longitude);
+                $latTo   = deg2rad((float) $latitude);
+                $lonTo   = deg2rad((float) $longitude);
+                $latDelta = $latTo - $latFrom;
+                $lonDelta = $lonTo - $lonFrom;
+                $angle = 2 * asin(sqrt(
+                    pow(sin($latDelta / 2), 2) +
+                    cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
+                ));
+                $distanceInMeters = $angle * $earthRadius;
+
+                if ($distanceInMeters > 200) {
+                    return response()->json([
+                        'error' => 'You are not within office premises. Clock-in is only allowed within 200 meters of office location.',
+                    ], 403);
+                }
+            }
+        }
+
         // Block if there is already an active (unclosed) session
         $activeSession = \App\Models\LogAttendance::where('user_id', $user->id)
             ->where('check_date', $today)
@@ -169,7 +197,16 @@ class AttendanceController extends Controller
             return response()->json(['error' => 'Already checked in. Please check out first.'], 400);
         }
 
-        // ── Create a new LogAttendance session row ────────────────────────
+        // 🔹 Determine initial status based on check-in time
+        //    >= 14:00 → Half Day immediately
+        //    else     → Present (may be recalculated at checkout)
+        if ($now->gte(Carbon::today('Asia/Kolkata')->setTime(14, 0, 0))) {
+            $initStatus = 'H';
+        } else {
+            $initStatus = 'P';
+        }
+
+        // 🔹 Create a new LogAttendance session row
         \App\Models\LogAttendance::create([
             'user_id'      => $user->id,
             'check_date'   => $today,
@@ -178,11 +215,7 @@ class AttendanceController extends Controller
             'branch_id'    => $user->branch_id ?? 0,
         ]);
 
-        // ── Update daily Attendance summary ───────────────────────────────
-        // Always start as 'P' — will be downgraded to 'HP' or 'A' at checkout
-        // if total worked hours are insufficient (after grace-period check-in)
-        $initStatus = 'P';
-
+        // 🔹 Update daily Attendance summary
         $attendance = Attendance::firstOrCreate(
             ['user_id' => $user->id, 'date' => $today],
             ['branch_id' => $user->branch_id ?? 0, 'status' => 'A']
@@ -192,14 +225,17 @@ class AttendanceController extends Controller
             // First check-in of the day
             $attendance->update(['check_in_time' => $currentTime, 'status' => $initStatus]);
         } else {
-            // Re-check-in after lunch: clear check_out so day is still "open"
-            $attendance->update(['check_out_time' => null]);
+            // Re-check-in after lunch: clear check_out, update status
+            $attendance->update(['check_out_time' => null, 'status' => $initStatus]);
         }
+
+        $statusLabel = $initStatus === 'H' ? 'Half Day' : 'Present';
 
         return response()->json([
             'success'       => true,
-            'message'       => '✅ Checked In at ' . $now->format('h:i A'),
+            'message'       => "✅ Checked In at " . $now->format('h:i A') . " | {$statusLabel}",
             'check_in_time' => $currentTime,
+            'status'        => $initStatus,
         ]);
     }
 
@@ -238,9 +274,16 @@ class AttendanceController extends Controller
         $totalMinutes  = max(0, $firstCheckIn->diffInMinutes($now) - 30);
         $totalHours    = round($totalMinutes / 60, 2);
 
-        // ── Status: grace-period or total-hour based ──────────────────────
-        $graceTime = '09:45:00';
-        if ($firstSession->check_in <= $graceTime) {
+        // ── Status: Carbon-based grace-period or total-hour calculation ──────
+        $graceCarbon    = Carbon::parse($firstSession->check_in)->setDate(
+            (int) $now->format('Y'),
+            (int) $now->format('m'),
+            (int) $now->format('d')
+        );
+        $graceLimitTime = Carbon::today('Asia/Kolkata')->setTime(9, 45, 0);
+
+        if ($graceCarbon->lte($graceLimitTime)) {
+            // Checked in before or at grace time → full Present regardless of hours
             $status = 'P';
         } elseif ($totalHours >= 8) {
             $status = 'P';

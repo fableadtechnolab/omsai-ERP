@@ -239,7 +239,7 @@
 
                 e.preventDefault();
 
-                let email = $("#email").val().trim();
+                let email    = $("#email").val().trim();
                 let password = $("#password").val().trim();
                 $("#emailError, #passwordError, #loginMessage").text("");
 
@@ -253,35 +253,110 @@
                     return;
                 }
 
-                let $submitBtn = $("#loginForm button[type='submit']");
+                let $submitBtn   = $("#loginForm button[type='submit']");
                 let originalText = $submitBtn.html();
                 $submitBtn.html('<span class="spinner-border spinner-border-sm"></span> Logging in...').prop("disabled", true);
 
-                $.ajax({
-                    url: "/",
-                    type: "POST",
-                    dataType: "json",
-                    data: {
-                        email: email,
+                // Helper: do the actual AJAX login with optional lat/lon
+                function doLogin(latitude, longitude) {
+                    let postData = {
+                        email:             email,
+                        password:          password,
                         selectedSubAdminId: selectedSubAdminId,
-                        password: password,
-                        _token: $('meta[name="csrf-token"]').attr('content'),
-                    },
-                    success: function(response) {
-                        if (response.status && response.token) {
-                            persistLoginContext(response);
-                        } else if (response.error) {
-                            $("#loginMessage").text(response.error).css("color", "red");
-                        }
-                    },
-                    error: function(xhr) {
-                        let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || "Login failed.";
-                        $("#loginMessage").text(msg).css("color", "red");
-                    },
-                    complete: function() {
-                        $submitBtn.html(originalText).prop("disabled", false);
+                        _token:            $('meta[name="csrf-token"]').attr('content'),
+                    };
+                    if (latitude !== undefined && longitude !== undefined) {
+                        postData.latitude  = latitude;
+                        postData.longitude = longitude;
                     }
-                });
+
+                    $.ajax({
+                        url:      "/",
+                        type:     "POST",
+                        dataType: "json",
+                        data:     postData,
+                        success: function(response) {
+                            if (response.require_location) {
+                                $("#loginMessage")
+                                    .text('⚠️ Location access is required for staff login. Please allow location and try again.')
+                                    .css("color", "orange");
+                            } else if (response.warning) {
+                                // Already checked-in warning — show SweetAlert confirm
+                                Swal.fire({
+                                    icon:              'warning',
+                                    title:             'Already Checked In',
+                                    text:              response.message,
+                                    showCancelButton:  true,
+                                    confirmButtonText: 'Yes, start new session',
+                                    cancelButtonText:  'Cancel',
+                                }).then((result) => {
+                                    if (result.isConfirmed) {
+                                        doLoginForce(latitude, longitude);
+                                    }
+                                });
+                            } else if (response.status && response.token) {
+                                persistLoginContext(response);
+                            } else if (response.error) {
+                                $("#loginMessage").text(response.error).css("color", "red");
+                            }
+                        },
+                        error: function(xhr) {
+                            let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || "Login failed.";
+                            $("#loginMessage").text(msg).css("color", "red");
+                        },
+                        complete: function() {
+                            $submitBtn.html(originalText).prop("disabled", false);
+                        }
+                    });
+                }
+
+                function doLoginForce(latitude, longitude) {
+                    let postData = {
+                        email:             email,
+                        password:          password,
+                        force:             true,
+                        selectedSubAdminId: selectedSubAdminId,
+                        _token:            $('meta[name="csrf-token"]').attr('content'),
+                    };
+                    if (latitude !== undefined && longitude !== undefined) {
+                        postData.latitude  = latitude;
+                        postData.longitude = longitude;
+                    }
+                    $.ajax({
+                        url:      "/",
+                        type:     "POST",
+                        dataType: "json",
+                        data:     postData,
+                        success: function(response) {
+                            if (response.status && response.token) {
+                                persistLoginContext(response);
+                            } else if (response.error) {
+                                $("#loginMessage").text(response.error).css("color", "red");
+                            }
+                        },
+                        error: function(xhr) {
+                            let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || "Login failed.";
+                            $("#loginMessage").text(msg).css("color", "red");
+                        }
+                    });
+                }
+
+                // Try to get location first; fall back gracefully for non-staff logins
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        function(position) {
+                            doLogin(position.coords.latitude, position.coords.longitude);
+                        },
+                        function(err) {
+                            // Location denied or unavailable — still attempt login;
+                            // server will reject if the account is staff and location is needed
+                            doLogin();
+                        },
+                        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                    );
+                } else {
+                    doLogin();
+                }
             });
 
             $("#faceLoginBtn").on("click", function() {
