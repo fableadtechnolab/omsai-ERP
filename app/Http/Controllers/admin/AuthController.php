@@ -439,12 +439,16 @@ class AuthController extends Controller
                     ->get();
             }
 
-            // Staff attendance summary — current month only
-            $totalAttendanceCount = Attendance::where('user_id', $user->id)
+            // Staff attendance summary — current month only (HP = half day = 0.5)
+            $attendanceRecords = Attendance::where('user_id', $user->id)
                 ->whereMonth('date', $currentMonth)
                 ->whereYear('date', Carbon::now()->year)
                 ->whereIn('status', ['P', 'H', 'HP'])
-                ->count();
+                ->get(['status']);
+
+            $totalAttendanceCount = $attendanceRecords->sum(function ($record) {
+                return in_array($record->status, ['H', 'HP']) ? 0.5 : 1;
+            });
 
             $totalLeaveCount = Attendance::where('user_id', $user->id)
                 ->whereMonth('date', $currentMonth)
