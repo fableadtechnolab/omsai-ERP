@@ -669,6 +669,14 @@
         background: #19bfd3;
     }
 
+    .package-summary-card.attendance-card {
+        background: linear-gradient(135deg, #ff9f43, #e07b00);
+    }
+
+    .package-summary-card.leave-card {
+        background: linear-gradient(135deg, #e74c3c, #c0392b);
+    }
+
     .package-summary-content h4 {
         margin: 0 0 4px;
         font-size: 28px;
@@ -1482,10 +1490,11 @@
                         </div>
                     </div>
                     <div class="col-lg-3 col-sm-6 col-12 summary-col">
-                        <div class="package-summary-card active-card">
+                        <div class="package-summary-card attendance-card">
                             <div class="package-summary-content">
-                                <h4>{{ number_format($totalAttendanceCount ?? 0, 0) }}</h4>
+                                <h4>{{ rtrim(rtrim(number_format($totalAttendanceCount ?? 0, 1), '0'), '.') }}</h4>
                                 <h5>Total Attendance</h5>
+                                <small style="color:rgba(255,255,255,0.8);font-size:11px;">{{ \Carbon\Carbon::now()->format('F Y') }}</small>
                             </div>
                             <div class="package-summary-icon">
                                 <i data-feather="calendar"></i>
@@ -1493,10 +1502,11 @@
                         </div>
                     </div>
                     <div class="col-lg-3 col-sm-6 col-12 summary-col">
-                        <div class="package-summary-card expired-card">
+                        <div class="package-summary-card leave-card">
                             <div class="package-summary-content">
                                 <h4>{{ number_format($totalLeaveCount ?? 0, 0) }}</h4>
                                 <h5>Total Leave</h5>
+                                <small style="color:rgba(255,255,255,0.8);font-size:11px;">{{ \Carbon\Carbon::now()->format('F Y') }}</small>
                             </div>
                             <div class="package-summary-icon">
                                 <i data-feather="user-x"></i>
