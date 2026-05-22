@@ -323,6 +323,8 @@ class AuthController extends Controller
                 ->whereMonth('date', $currentMonth)
                 ->whereYear('date', Carbon::now()->year)
                 ->where('status', 'A')
+                ->count();
+        }
 
         // ✅ Staff-specific: Material Out & Material In data
         $latestMaterialOut      = collect();
