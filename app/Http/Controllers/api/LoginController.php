@@ -58,29 +58,7 @@ class LoginController extends Controller
             ], 403);
         }
 
-        // 🔹 Location validation for staff password login
-        if ($user->role === 'staff') {
-            $latitude  = $request->input('latitude');
-            $longitude = $request->input('longitude');
-
-            if ($latitude === null || $longitude === null) {
-                Auth::logout();
-                return response()->json([
-                    'status'            => false,
-                    'error'             => 'Location access is required for staff login. Please allow location permission and try again.',
-                    'require_location'  => true,
-                ], 403);
-            }
-
-            $locationError = $this->validateFaceLoginLocation($user, (float) $latitude, (float) $longitude);
-            if ($locationError) {
-                Auth::logout();
-                return response()->json([
-                    'status' => false,
-                    'error'  => $locationError,
-                ], 403);
-            }
-        }
+        // Location validation has been moved to manual check-in process.
 
         $token = $user->createToken('LaravelPassportToken')->accessToken;
 
@@ -180,21 +158,7 @@ class LoginController extends Controller
 
         $staff = $bestMatch['user'];
 
-        if ($locationValidation = $this->validateFaceLoginLocation($staff, (float) $request->input('latitude'), (float) $request->input('longitude'))) {
-            $this->logFaceAttempt(
-                $request,
-                $staff,
-                'failed',
-                $bestMatch['distance'],
-                $bestMatch['confidence'],
-                $locationValidation
-            );
-
-            return response()->json([
-                'status' => false,
-                'error' => $locationValidation,
-            ], 403);
-        }
+        // Location validation has been moved to the manual check-in process.
 
         Auth::guard('web')->login($staff, true);
         $request->session()->regenerate();
