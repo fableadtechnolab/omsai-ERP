@@ -1460,7 +1460,7 @@
 
 @php
     $user = auth()->user();
-    $logoRedirectRoute = $user && $user->role === 'staff' ? route('auth.profile') : route('auth.dashboard');
+    $logoRedirectRoute = route('auth.dashboard');
 @endphp
 
 <div class="header">

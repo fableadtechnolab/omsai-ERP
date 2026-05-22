@@ -417,7 +417,6 @@ class SalesController extends Controller
         $currencyPosition = $settings->currency_position ?? 'left';
 
         $productsQuery = Product::with('category', 'unit')
-            ->where('branch_id', $settingsBranchId)
             ->where('isDeleted', 0)
             ->where('status', 'active');
 

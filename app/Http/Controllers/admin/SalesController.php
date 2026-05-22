@@ -125,8 +125,16 @@ class SalesController extends Controller
             ->where('branch_id', $branchIdToUse)
             ->get();
 
+        $resolvedSalesEntryType = $sales->entry_type;
+        if (! in_array($resolvedSalesEntryType, ['material', 'package'], true)) {
+            $resolvedSalesEntryType = $sales->order_items->every(function ($item) {
+                return (int) ($item->product->is_plan ?? 0) === 1;
+            }) ? 'package' : 'material';
+        }
+
         $products = Product::where('status', 'active')
             ->where('isDeleted', 0)
+            ->where('is_plan', $resolvedSalesEntryType === 'package' ? 1 : 0)
             ->get();
 
         $setting = Setting::where('branch_id', $branchIdToUse)->first();
@@ -966,8 +974,7 @@ class SalesController extends Controller
                 ->get();
         }
 
-        $products = Product::where('branch_id', $branchIdToUse)
-            ->where('status', 'active')
+        $products = Product::where('status', 'active')
             ->where('isDeleted', 0)
             ->where('is_plan', 1)
             ->orderBy('name')

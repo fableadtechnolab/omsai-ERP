@@ -3613,9 +3613,10 @@
             }
 
             const resolvedStartDate = normalizedStartDate || getDefaultPackageStartDatePos();
-            const resolvedEndDate = resolvedStartDate
+            const autoResolvedEndDate = resolvedStartDate
                 ? moment(resolvedStartDate, 'YYYY-MM-DD').add(validDurationDays - 1, 'days').format('YYYY-MM-DD')
-                : normalizedEndDate;
+                : '';
+            const resolvedEndDate = normalizedEndDate || autoResolvedEndDate;
 
             return {
                 start_date: resolvedStartDate,
@@ -4341,7 +4342,8 @@
                 }
             }
 
-            function syncPackageDatesFromInputs(targetItemId = null) {
+            function syncPackageDatesFromInputs(targetItemId = null, options = {}) {
+                const forceAutoEndDate = options && options.forceAutoEndDate === true;
                 const selectorSuffix = targetItemId ? `[data-id="${targetItemId}"]` : '';
                 const syncedItemIds = new Set();
 
@@ -4368,8 +4370,9 @@
                     if (startRaw === '' || normalizedStartDate) {
                         item.start_date = normalizedStartDate;
                     }
-                    if (durationDays > 0 && item.start_date) {
+                    if (forceAutoEndDate && durationDays > 0 && item.start_date) {
                         item.end_date = moment(item.start_date, 'YYYY-MM-DD').add(durationDays - 1, 'days').format('YYYY-MM-DD');
+                        $(`.package-end-date[data-id="${itemId}"]`).val(formatPosOrderDateForDisplay(item.end_date));
                     } else if (endRaw === '' || normalizedEndDate) {
                         item.end_date = normalizedEndDate;
                     }
@@ -4628,7 +4631,10 @@
 
             $(document).on("change", ".package-start-date, .package-end-date", function() {
                 const itemId = String($(this).attr('data-id'));
-                syncPackageDatesFromInputs(itemId);
+                const isStartDateInput = $(this).hasClass('package-start-date');
+                syncPackageDatesFromInputs(itemId, {
+                    forceAutoEndDate: isStartDateInput
+                });
                 if (!selectedItems.has(itemId)) return;
 
                 const item = selectedItems.get(itemId);
@@ -4664,7 +4670,10 @@
                 const normalizedDate = normalizeDateInputValue($(this).val());
                 $(this).val(formatPosOrderDateForDisplay(normalizedDate));
                 const itemId = String($(this).attr('data-id') || '');
-                syncPackageDatesFromInputs(itemId);
+                const isStartDateInput = $(this).hasClass('package-start-date');
+                syncPackageDatesFromInputs(itemId, {
+                    forceAutoEndDate: isStartDateInput
+                });
                 if (!itemId || !selectedItems.has(itemId)) {
                     return;
                 }
@@ -6019,7 +6028,8 @@
                         "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr('content')
                     },
                     data: {
-                        query: query
+                        query: query,
+                        entry_type: String($('#order_entry_type').val() || 'material').trim()
                     },
                     dataType: 'json',
                     success: function(data) {

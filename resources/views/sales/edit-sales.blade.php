@@ -768,21 +768,7 @@
                                         ->unique(fn($value) => strtolower($value))
                                         ->values();
 
-                                    $selectedPackageLocations = collect($products ?? [])
-                                        ->filter(function ($product) use ($selectedProductIds) {
-                                            return in_array((string) $product->id, $selectedProductIds, true)
-                                                && (int) ($product->is_plan ?? 0) === 1
-                                                && filled($product->located_in);
-                                        })
-                                        ->map(fn($product) => strtolower(trim((string) $product->located_in)))
-                                        ->filter()
-                                        ->unique()
-                                        ->values();
-
-                                    $selectedPackageLocation = old(
-                                        'product_location_filter',
-                                        $selectedPackageLocations->count() === 1 ? $selectedPackageLocations->first() : '',
-                                    );
+                                    $selectedPackageLocation = old('product_location_filter', '');
                                 @endphp
                                 <div class="material-type-col" id="productLocationFilterEditWrap" style="display: none;">
                                     <div class="mb-0 col-12">
@@ -2284,9 +2270,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             }
 
                             const resolvedStartDate = normalizedStartDate || getDefaultPackageStartDateEdit();
-                            const resolvedEndDate = resolvedStartDate
+                            const autoResolvedEndDate = resolvedStartDate
                                 ? moment(resolvedStartDate, 'YYYY-MM-DD').add(validDurationDays - 1, 'days').format('YYYY-MM-DD')
-                                : normalizedEndDate;
+                                : '';
+                            const resolvedEndDate = normalizedEndDate || autoResolvedEndDate;
 
                             return {
                                 start_date: resolvedStartDate,
