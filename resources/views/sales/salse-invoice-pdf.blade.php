@@ -822,7 +822,7 @@
                         <div class="tiny">A/c No.: {{ $setting->ac_no ?? 'N/A' }}</div>
                         <div class="tiny">Branch/IFSC: {{ $setting->branch ?? 'N/A' }}, {{ $setting->ifsc_code ?? 'N/A' }}</div>
                         @if(!empty($setting->email))
-                            <div class="tiny">UPI Details: {{ $setting->email }}</div>
+                            <!-- <div class="tiny">UPI Details: {{ $setting->email }}</div> -->
                         @endif
                         {{-- @if(!empty($customerUsername))
                             <div class="tiny">Username: {{ $customerUsername }}</div>

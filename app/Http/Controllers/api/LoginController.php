@@ -26,10 +26,8 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email'     => 'required|string|email',
-            'password'  => 'required|string',
-            'latitude'  => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
+            'email'    => 'required|string|email',
+            'password' => 'required|string',
         ]);
 
         $key   = 'login-attempts-' . $request->ip();
@@ -58,22 +56,6 @@ class LoginController extends Controller
             ], 403);
         }
 
-        // 🔹 Location check for staff login — ONLY against assigned AttendanceLocation
-        if ($user->role === 'staff') {
-            $locationError = $this->validateAttendanceLocation(
-                $user,
-                $request->input('latitude'),
-                $request->input('longitude')
-            );
-            if ($locationError) {
-                Auth::logout();
-                return response()->json([
-                    'status'           => false,
-                    'error'            => $locationError,
-                    'require_location' => str_contains($locationError, 'allow location'),
-                ], 403);
-            }
-        }
 
         $token = $user->createToken('LaravelPassportToken')->accessToken;
 
@@ -110,10 +92,10 @@ class LoginController extends Controller
     public function faceLogin(Request $request)
     {
         $request->validate([
-            'face_descriptor' => 'required|array|size:128',
+            'face_descriptor'   => 'required|array|size:128',
             'face_descriptor.*' => 'numeric',
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
+            'latitude'          => 'nullable|numeric|between:-90,90',
+            'longitude'         => 'nullable|numeric|between:-180,180',
         ]);
 
         $key = 'face-login-attempts-' . $request->ip();
@@ -169,26 +151,6 @@ class LoginController extends Controller
 
         $staff = $bestMatch['user'];
 
-        // 🔹 Location check for staff face login — ONLY against assigned AttendanceLocation
-        $locationError = $this->validateAttendanceLocation(
-            $staff,
-            $request->input('latitude') !== null ? (float) $request->input('latitude') : null,
-            $request->input('longitude') !== null ? (float) $request->input('longitude') : null
-        );
-        if ($locationError) {
-            $this->logFaceAttempt(
-                $request,
-                $staff,
-                'failed',
-                $bestMatch['distance'],
-                $bestMatch['confidence'],
-                $locationError
-            );
-            return response()->json([
-                'status' => false,
-                'error'  => $locationError,
-            ], 403);
-        }
 
         Auth::guard('web')->login($staff, true);
         $request->session()->regenerate();
