@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
             'phone',
             'state_code',
             'gst_num',
+            'pan_card',
+            'upi_details',
             'low_stock',
             'address',
             'office_latitude',

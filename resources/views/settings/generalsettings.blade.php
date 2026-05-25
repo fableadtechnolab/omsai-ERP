@@ -118,6 +118,20 @@
                                 </div>
                             </div>
 
+                            <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
+                                    <label>PAN Card Number</label>
+                                    <input type="text" id="pan_card" placeholder="Enter PAN Card Number">
+                                </div>
+                            </div>
+
+                            <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
+                                    <label>UPI Details</label>
+                                    <textarea type="text" id="upi_details" placeholder="Enter UPI Details" class="form-control"></textarea>
+                                </div>
+                            </div>
+
 
 
                             <div class="col-lg-3 col-sm-6 col-6">
@@ -486,6 +500,8 @@
                         $("#branch").val(settings.branch);
                         $("#ac_no").val(settings.ac_no);
                         $("#ifsc_code").val(settings.ifsc_code);
+                        $("#pan_card").val(settings.pan_card);
+                        $("#upi_details").val(settings.upi_details);
                         $("#invoice_size").val(settings.invoice_size || 'big');
                         $("#send_mail").val(
                             settings.send_mail === null || settings.send_mail === undefined
@@ -779,6 +795,8 @@
                     formData.append("branch", $("#branch").val());
                     formData.append("ac_no", $("#ac_no").val());
                     formData.append("ifsc_code", $("#ifsc_code").val());
+                    formData.append("pan_card", $("#pan_card").val());
+                    formData.append("upi_details", $("#upi_details").val());
                     formData.append("currency_position", $("#currency_position").val());
                     formData.append("currency_symbol", $("#currency_symbol").val());
                     formData.append("selectedSubAdminId", selectedSubAdminId);
