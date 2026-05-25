@@ -378,7 +378,21 @@
                                             <div class="product-cell" style="display:flex; align-items:center;">
                                                 <img src="{{ $product['product_image'] }}"
                                                     style="width:40px;height:40px; margin-right:10px;">
-                                                <span>{{ $product['product_name'] }}</span>
+                                                <div>
+                                                    <div>{{ $product['product_name'] }}</div>
+                                                    @php
+                                                        $productSerialNos = $product['serial_no'] ?? [];
+                                                        if (is_string($productSerialNos)) {
+                                                            $productSerialNos = json_decode($productSerialNos, true) ?? [];
+                                                        }
+                                                    @endphp
+                                                    @if (!empty($productSerialNos) && is_array($productSerialNos))
+                                                        <div style="font-size: 12px; color: #555; margin-top: 2px;">
+                                                            <strong>Serial No:</strong>
+                                                            {{ implode(', ', $productSerialNos) }}
+                                                        </div>
+                                                    @endif
+                                                </div>
                                             </div>
                                          </td>
                                         <td class="qty-col" style="padding:10px; ">

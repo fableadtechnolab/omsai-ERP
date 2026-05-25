@@ -526,6 +526,17 @@
                                     width: 100%;
                                 ">
                                     {{ ucfirst($item->product->name ?? 'Product') }}
+                                    @php
+                                        $itemSerialNos = $item->serial_no ?? [];
+                                        if (is_string($itemSerialNos)) {
+                                            $itemSerialNos = json_decode($itemSerialNos, true) ?? [];
+                                        }
+                                    @endphp
+                                    @if(!empty($itemSerialNos) && is_array($itemSerialNos))
+                                        <div style="font-size: 9px; margin-top: 2px;">
+                                            <strong>Serial No:</strong> {{ implode(', ', $itemSerialNos) }}
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                         </table>

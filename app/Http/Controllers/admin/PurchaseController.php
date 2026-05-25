@@ -364,6 +364,7 @@ class PurchaseController extends Controller
                 'product_id'          => $item->item,
                 'product_name'        => $product ? $product->name : 'Unknown Product',
                 'product_image'       => $imagePath,
+                'serial_no'           => $item->serial_no ?? [],
                 'quantity'            => $item->quantity,
                 'price'               => $item->price,
                 'discount_percent'    => $item->discount_percent,
