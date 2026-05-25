@@ -87,6 +87,8 @@ class GeneralSettingController extends Controller
             'branch'            => 'required|string',
             'ac_no'             => 'required|string',
             'ifsc_code'         => 'required|string',
+            'pan_card'          => 'nullable|string',
+            'upi_details'       => 'nullable|string',
             'working_hours'     => 'nullable|numeric|min:0',
             'sunday_off'        => 'nullable|in:yes,no',
             'grace_period'      => 'nullable|numeric|min:0',
@@ -126,6 +128,8 @@ class GeneralSettingController extends Controller
         $settings->branch            = $request->branch;
         $settings->ac_no             = $request->ac_no;
         $settings->ifsc_code         = $request->ifsc_code;
+        $settings->pan_card          = $request->pan_card;
+        $settings->upi_details       = $request->upi_details;
         $settings->working_hours     = $request->working_hours;
         $settings->sunday_off        = $request->sunday_off;
         $settings->grace_period      = $request->grace_period;

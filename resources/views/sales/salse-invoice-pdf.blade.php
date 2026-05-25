@@ -327,7 +327,7 @@
         }
 
         .sign-area {
-            height: 54px;
+            height: 55px;
         }
 
         .footer-note {
@@ -342,6 +342,29 @@
             max-width: 95px;
             max-height: 95px;
         }
+
+        .details-box {
+            border: 1px solid #000;
+            padding: 4px 5px;
+            margin-bottom: 4px;
+        }
+
+        .details-box:last-child {
+            margin-bottom: 0;
+        }
+
+        .details-label {
+            display: block;
+            font-weight: bold;
+            /* margin-bottom: 2px; */
+        }
+
+        .details-separator {
+            border-top: 1px solid #000;
+            margin: 4px -4px 0;
+            padding: 4px 4px 0;
+        }
+
     </style>
 </head>
 <body>
@@ -397,6 +420,7 @@
     $grandTotal = isset($sales->total_amount) ? (float) $sales->total_amount : $calculatedGrandTotal;
 
     $paidAmountValue = (float) ($paidAmount ?? 0);
+    $upiDetails = trim((string) ($setting->upi_details ?? ''));
 
     if (!function_exists('formatInvoiceCurrencyExact')) {
         function formatInvoiceCurrencyExact($amount, $setting)
@@ -605,7 +629,7 @@
                                 <div class="small">{{ $setting->address ?? '' }}</div>
                                 @if(!empty($setting->state_code))
                                     <div class="small">State Name: Gujarat</div>
-                                    <div class="small">State Code: {{ $setting->state_code }}</div>
+                                    <div class="small">PAN: {{ $setting->pan_card ?? '' }}</div>
                                 @endif
                                 @if(!empty($setting->gst_num))
                                     <div class="small">GSTIN/UIN: {{ $setting->gst_num }}</div>
@@ -676,6 +700,7 @@
                     @if(!empty($customerUsername) && strtolower($customerUsername) !== strtolower($customerName))
                         <div class="small">Username: {{ $customerUsername }}</div>
                     @endif
+                    
                 </td>
                 <td style="width:50%;">
                     <div class="small">Installation Address:</div>
@@ -817,16 +842,23 @@
             <tr>
                 @if($showTaxSection)
                     <td style="width:44%;">
-                        <div class="tiny fw-bold">Company's Bank Details:</div>
-                        <div class="tiny">Bank Name: {{ $setting->bank_name ?? 'N/A' }}</div>
-                        <div class="tiny">A/c No.: {{ $setting->ac_no ?? 'N/A' }}</div>
-                        <div class="tiny">Branch/IFSC: {{ $setting->branch ?? 'N/A' }}, {{ $setting->ifsc_code ?? 'N/A' }}</div>
-                        @if(!empty($setting->email))
-                            <!-- <div class="tiny">UPI Details: {{ $setting->email }}</div> -->
-                        @endif
-                        {{-- @if(!empty($customerUsername))
-                            <div class="tiny">Username: {{ $customerUsername }}</div>
-                        @endif --}}
+                        <div class="">
+                            <span class="tiny details-label">Company's Bank Details:</span>
+                            <div class="tiny">Bank Name: {{ $setting->bank_name ?? 'N/A' }}</div>
+                            <div class="tiny">A/c No.: {{ $setting->ac_no ?? 'N/A' }}</div>
+                            <div class="tiny">Branch: {{ $setting->branch ?? 'N/A' }}</div>
+                            <div class="tiny">IFSC Code: {{ $setting->ifsc_code ?? 'N/A' }}</div>
+                        </div>
+                        <div class="details-separator">
+                            <span class="tiny details-label">UPI Details:</span>
+                            <div class="tiny details-preline">
+                                @if($upiDetails !== '')
+                                    {!! nl2br(e($upiDetails)) !!}
+                                @else
+                                    N/A
+                                @endif
+                            </div>
+                        </div>
                     </td>
                     <td style="width:24%;" class="text-center text-middle">
                         @if($qrBase64)
