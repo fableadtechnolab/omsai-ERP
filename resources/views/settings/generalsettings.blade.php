@@ -553,78 +553,254 @@
                 $officeLongitudeField.val(coordinates && coordinates.longitude !== null && coordinates.longitude !== undefined ? coordinates.longitude : '');
             }
 
+            // =========================================================
+            // FREE GEOCODING — ArcGIS + Nominatim + Photon (No API key needed)
+            // =========================================================
+            // ArcGIS (Esri) provides Google Maps-level pinpoint building
+            // accuracy for Indian addresses — 100% free, no key required.
+            // Nominatim & Photon serve as fallbacks.
+            // =========================================================
+
+            /**
+             * Extract a 6-digit Indian pincode from a raw address string.
+             */
+            function extractPincode(raw) {
+                const m = raw.match(/\b(\d{6})\b/);
+                return m ? m[1] : '';
+            }
+
+            /**
+             * Parse an Indian address into building, city, pincode and build
+             * an optimised search query like: "Riddhi Arcade, Bardoli, 394601, India"
+             */
+            function extractTargetQuery(rawAddress) {
+                const raw = rawAddress.trim();
+                const pin = extractPincode(raw);
+                const parts = raw.split(',').map(function(p) { return p.trim(); }).filter(Boolean);
+
+                // Building Name = first text before comma (skip pure numbers like flat/shop no.)
+                let building = parts.length > 0 ? parts[0] : '';
+                if (/^\d[\d\s\/\-]*$/.test(building) && parts.length > 1) {
+                    building = parts[1].trim();
+                }
+                // Clean building: remove leading numbers/floor info
+                building = building.replace(/^\d+[,\s]*/, '').trim();
+
+                // Clean all parts: remove pincode, trailing dashes/hyphens, pure numbers
+                const cleanParts = parts.map(function(p) {
+                    return p.replace(/[-–]?\s*\d{6}\b/, '').replace(/[-–]+\s*$/, '').trim();
+                }).filter(function(p) {
+                    return p && !/^\d[\d\s\/\-]*$/.test(p); // Remove pure number parts
+                });
+
+                // City = typically 2nd-to-last clean part (after removing state)
+                let city = '';
+                if (cleanParts.length >= 3) {
+                    city = cleanParts[cleanParts.length - 2];
+                } else if (cleanParts.length >= 2) {
+                    city = cleanParts[cleanParts.length - 1];
+                }
+
+                // Build query: Building + City + Pincode + India
+                let qParts = [];
+                if (building) qParts.push(building);
+                if (city && city !== building) qParts.push(city);
+                if (pin) qParts.push(pin);
+                qParts.push('India');
+                return qParts.join(', ');
+            }
+
+            // =============================================================
+            //  API FUNCTIONS — all 100% free, no API keys needed
+            // =============================================================
+
+            /** API 1: ArcGIS (Esri) — Google Maps level accuracy, free, no key */
+            function searchArcGIS(q) {
+                return fetch('https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?' +
+                    new URLSearchParams({ singleLine: q, f: 'json', maxLocations: '1' }))
+                .then(function(res) { return res.ok ? res.json() : null; })
+                .then(function(data) {
+                    if (data && data.candidates && data.candidates.length > 0 && data.candidates[0].score >= 80) {
+                        var c = data.candidates[0];
+                        return {
+                            lat: parseFloat(c.location.y).toFixed(7),
+                            lon: parseFloat(c.location.x).toFixed(7),
+                            name: c.address,
+                            via: 'ArcGIS',
+                            score: c.score
+                        };
+                    }
+                    return null;
+                })
+                .catch(function() { return null; });
+            }
+
+            /** API 2: Nominatim — area-level accuracy, free, no key */
+            function searchNominatim(q) {
+                return fetch('https://nominatim.openstreetmap.org/search?' +
+                    new URLSearchParams({ q: q, format: 'json', limit: '1', addressdetails: '0' }),
+                    { headers: { 'Accept-Language': 'en' } })
+                .then(function(res) { return res.ok ? res.json() : null; })
+                .then(function(data) {
+                    if (data && data.length > 0) {
+                        return {
+                            lat: parseFloat(data[0].lat).toFixed(7),
+                            lon: parseFloat(data[0].lon).toFixed(7),
+                            name: data[0].display_name,
+                            via: 'Nominatim'
+                        };
+                    }
+                    return null;
+                })
+                .catch(function() { return null; });
+            }
+
+            /** API 3: Photon (Komoot) — building-level when available, free, no key */
+            function searchPhoton(q) {
+                return fetch('https://photon.komoot.io/api/?' +
+                    new URLSearchParams({ q: q, limit: '1', lang: 'en' }))
+                .then(function(res) { return res.ok ? res.json() : null; })
+                .then(function(data) {
+                    if (data && data.features && data.features.length > 0) {
+                        var props = data.features[0].properties;
+                        var coords = data.features[0].geometry.coordinates;
+                        var nameParts = [];
+                        if (props.name) nameParts.push(props.name);
+                        if (props.city) nameParts.push(props.city);
+                        if (props.state) nameParts.push(props.state);
+                        return {
+                            lat: parseFloat(coords[1]).toFixed(7),
+                            lon: parseFloat(coords[0]).toFixed(7),
+                            name: nameParts.join(', ') || 'Location found',
+                            via: 'Photon'
+                        };
+                    }
+                    return null;
+                })
+                .catch(function() { return null; });
+            }
+
+            // =============================================================
+            //  MULTI-API FALLBACK WATERFALL
+            // =============================================================
+
+            /**
+             * Geocode using multiple free APIs in this priority:
+             *
+             *  1. ArcGIS  (target query)  — building-level accuracy ✅
+             *  2. ArcGIS  (raw address)   — building-level accuracy ✅
+             *  3. Nominatim (target query) — area-level fallback
+             *  4. Photon  (target query)   — area-level fallback
+             *  5. Nominatim (city+pin)     — last resort
+             *
+             * Returns { result: { lat, lon, name, via }, label } or null.
+             */
+            function geocodeWithFallback(rawAddress) {
+                var targetQuery = extractTargetQuery(rawAddress);
+                var raw = rawAddress.trim();
+
+                // Area-level fallback query
+                var pin = extractPincode(raw);
+                var parts = raw.split(',').map(function(p) { return p.trim(); }).filter(Boolean);
+                var cleanParts = parts.map(function(p) {
+                    return p.replace(/[-–]?\s*\d{6}\b/, '').replace(/[-–]+\s*$/, '').trim();
+                }).filter(function(p) { return p && !/^\d[\d\s\/\-]*$/.test(p); });
+                var city = cleanParts.length >= 3 ? cleanParts[cleanParts.length - 2]
+                         : cleanParts.length >= 2 ? cleanParts[cleanParts.length - 1]
+                         : cleanParts[0] || '';
+                var cityPinQuery = [city, pin, 'India'].filter(Boolean).join(', ');
+
+                console.log('[Geocoder] Target query:', targetQuery);
+                console.log('[Geocoder] Raw address:', raw);
+                console.log('[Geocoder] City+Pin fallback:', cityPinQuery);
+
+                return searchArcGIS(targetQuery)
+                    .then(function(res) {
+                        if (res) { console.log('[Geocoder] ✅ ArcGIS(target) hit:', res.lat, res.lon, 'score:', res.score); }
+                        return res || searchArcGIS(raw);
+                    })
+                    .then(function(res) {
+                        if (res && !res.score) { console.log('[Geocoder] ✅ ArcGIS(raw) hit:', res.lat, res.lon); }
+                        return res || searchNominatim(targetQuery);
+                    })
+                    .then(function(res) { return res || searchPhoton(targetQuery); })
+                    .then(function(res) { return res || searchNominatim(cityPinQuery); })
+                    .then(function(res) { return res || searchPhoton(cityPinQuery); })
+                    .then(function(found) {
+                        if (found) {
+                            console.log('[Geocoder] Final result via', found.via, ':', found.lat, found.lon);
+                        }
+                        return found ? { result: found, label: found.via } : null;
+                    });
+            }
+
+            // =========================================================
+            // SHOP ADDRESS — free Nominatim geocoding
+            // =========================================================
+
+            /**
+             * Geocode the Shop Address field via Nominatim (no API key).
+             * Returns a jQuery Deferred so $.when() on form-submit still works.
+             */
             function lookupCoordinatesForAddress(forceLookup = false) {
-                const address = ($addressField.val() || "").trim();
+                const address  = ($addressField.val() || '').trim();
+                const deferred = $.Deferred();
 
                 if (!address) {
                     fillCoordinateFields();
-                    setCoordinateStatus("Enter an address to fetch coordinates.");
-                    lastGeocodedAddress = "";
-                    return $.Deferred().resolve().promise();
+                    setCoordinateStatus('Enter an address to fetch coordinates.');
+                    lastGeocodedAddress = '';
+                    return deferred.resolve().promise();
                 }
 
                 if (!forceLookup && address === lastGeocodedAddress &&
                     $officeLatitudeField.val() && $officeLongitudeField.val()) {
-                    setCoordinateStatus("Coordinates are up to date.", "success");
-                    return $.Deferred().resolve().promise();
+                    setCoordinateStatus('✓ Coordinates are up to date.', 'success');
+                    return deferred.resolve().promise();
                 }
 
-                if (geocodeRequest && geocodeRequest.readyState !== 4) {
-                    geocodeRequest.abort();
-                }
+                setCoordinateStatus('Searching address on OpenStreetMap…');
 
-                setCoordinateStatus("Fetching latest coordinates from the address...");
+                geocodeWithFallback(address)
+                    .then(function(found) {
+                        if (found) {
+                            const lat = parseFloat(found.result.lat).toFixed(7);
+                            const lon = parseFloat(found.result.lon).toFixed(7);
+                            fillCoordinateFields({ latitude: lat, longitude: lon });
+                            lastGeocodedAddress = address;
+                            const via = found.label === 'full address'
+                                ? '' : ' (via ' + found.label + ')';
+                            setCoordinateStatus('✓ Location found' + via + ': ' +
+                                (found.result.name || '').substring(0, 65), 'success');
+                        } else {
+                            fillCoordinateFields();
+                            setCoordinateStatus('⚠ Address not found. Try entering the city and pincode only.', 'danger');
+                        }
+                        deferred.resolve();
+                    })
+                    .catch(function(err) {
+                        console.error('[Nominatim] Shop address error:', err);
+                        fillCoordinateFields();
+                        setCoordinateStatus('⚠ Could not reach geocoding service. Check your internet.', 'danger');
+                        deferred.resolve();
+                    });
 
-                geocodeRequest = $.ajax({
-                    url: "{{ route('general-settings.geocode-address') }}",
-                    type: "POST",
-                    data: {
-                        address: address,
-                        _token: "{{ csrf_token() }}"
-                    },
-                    headers: {
-                        "Authorization": "Bearer " + authToken
-                    }
-                });
-
-                geocodeRequest.done(function(response) {
-                    fillCoordinateFields(response && response.coordinates ? response.coordinates : null);
-                    lastGeocodedAddress = address;
-                    setCoordinateStatus("Latest coordinates fetched successfully.", "success");
-                });
-
-                geocodeRequest.fail(function(xhr, textStatus) {
-                    if (textStatus === "abort") {
-                        return;
-                    }
-
-                    fillCoordinateFields();
-                    setCoordinateStatus(
-                        (xhr.responseJSON && xhr.responseJSON.message) ||
-                        "Unable to fetch coordinates for this address right now.",
-                        "danger"
-                    );
-                });
-
-                return geocodeRequest;
+                return deferred.promise();
             }
 
 
             loadGeneralSettings(); // Load on page load
 
-            $addressField.on("input", function() {
-                setCoordinateStatus("Address changed. Coordinates will refresh automatically.");
-
-                if (geocodeDebounceTimer) {
-                    clearTimeout(geocodeDebounceTimer);
-                }
-
+            $addressField.on('input', function() {
+                setCoordinateStatus('Address changed — coordinates will refresh shortly…');
+                if (geocodeDebounceTimer) clearTimeout(geocodeDebounceTimer);
                 geocodeDebounceTimer = setTimeout(function() {
                     lookupCoordinatesForAddress(true);
                 }, 800);
             });
 
-            $addressField.on("blur", function() {
+            $addressField.on('blur', function() {
+                if (geocodeDebounceTimer) clearTimeout(geocodeDebounceTimer);
                 lookupCoordinatesForAddress(true);
             });
 
@@ -633,36 +809,28 @@
                 if (input.files && input.files[0]) {
                     var reader = new FileReader();
                     reader.onload = function(e) {
-                        $(previewId).attr("src", e.target.result).show();
+                        $(previewId).attr('src', e.target.result).show();
                     };
                     reader.readAsDataURL(input.files[0]);
                 }
             }
 
-            $("#logo").change(function() {
-                previewImage(this, "#logo_preview");
-            });
-
-            $("#favicon").change(function() {
-                previewImage(this, "#favicon_preview");
-            });
-
-            $("#qr_code").change(function() {
-                previewImage(this, "#qr_preview");
-            });
+            $('#logo').change(function()    { previewImage(this, '#logo_preview'); });
+            $('#favicon').change(function() { previewImage(this, '#favicon_preview'); });
+            $('#qr_code').change(function() { previewImage(this, '#qr_preview'); });
 
             // ================== ATTENDANCE LOCATIONS LOGIC ==================
             let locationRowId = 0;
 
             function addAttendanceLocationRow(data = {}) {
                 locationRowId++;
-                const rowId = `loc_row_${locationRowId}`;
-                const idValue = data.id || '';
-                const label = data.label || '';
-                const address = data.address || '';
-                const lat = data.latitude || '';
-                const lon = data.longitude || '';
-                const radius = data.radius_meters || 200;
+                const rowId   = `loc_row_${locationRowId}`;
+                const idValue = data.id            || '';
+                const label   = data.label         || '';
+                const address = data.address       || '';
+                const lat     = data.latitude      || '';
+                const lon     = data.longitude     || '';
+                const radius  = data.radius_meters || 200;
 
                 const rowHtml = `
                     <div class="row align-items-end mb-3 p-3 border rounded attendance-loc-row" id="${rowId}">
@@ -674,14 +842,15 @@
                         <div class="col-lg-3 col-md-8 mb-2">
                             <label>Address</label>
                             <input type="text" class="form-control loc-address" placeholder="Full address" value="${address}">
+                            <small class="loc-geo-status d-block mt-1 text-muted"></small>
                         </div>
                         <div class="col-lg-2 col-md-4 mb-2">
                             <label>Latitude</label>
-                            <input type="text" class="form-control loc-lat" placeholder="21.xxxx" value="${lat}">
+                            <input type="text" class="form-control loc-lat" placeholder="Auto-filled" value="${lat}" readonly>
                         </div>
                         <div class="col-lg-2 col-md-4 mb-2">
                             <label>Longitude</label>
-                            <input type="text" class="form-control loc-lon" placeholder="72.xxxx" value="${lon}">
+                            <input type="text" class="form-control loc-lon" placeholder="Auto-filled" value="${lon}" readonly>
                         </div>
                         <div class="col-lg-2 col-md-2 mb-2">
                             <label>Radius (m)</label>
@@ -692,15 +861,103 @@
                         </div>
                     </div>
                 `;
-                $("#attendanceLocationsContainer").append(rowHtml);
+                $('#attendanceLocationsContainer').append(rowHtml);
             }
 
-            $("#addAttendanceLocationBtn").on("click", function() {
-                addAttendanceLocationRow();
+            $('#addAttendanceLocationBtn').on('click', function() { addAttendanceLocationRow(); });
+
+            $(document).on('click', '.remove-loc-btn', function() {
+                $(this).closest('.attendance-loc-row').remove();
             });
 
-            $(document).on("click", ".remove-loc-btn", function() {
-                $(this).closest(".attendance-loc-row").remove();
+            // =========================================================
+            // ATTENDANCE ROWS — Nominatim geocoding, per-row debounce
+            // =========================================================
+
+            const locGeoTimers = new WeakMap();
+
+            /**
+             * Geocode one attendance row's address via Nominatim (free, no key).
+             * @param {jQuery} $row
+             */
+            function geocodeAttendanceRow($row) {
+                const address = $row.find('.loc-address').val().trim();
+                const $lat    = $row.find('.loc-lat');
+                const $lon    = $row.find('.loc-lon');
+                const $status = $row.find('.loc-geo-status');
+
+                if (!address) {
+                    $lat.val('');
+                    $lon.val('');
+                    $status.removeClass('text-success text-danger')
+                           .addClass('text-muted').text('');
+                    return;
+                }
+
+                $status.removeClass('text-success text-danger')
+                       .addClass('text-muted')
+                       .html('<span class="spinner-border spinner-border-sm me-1" style="width:.75rem;height:.75rem;"></span>Searching address…');
+
+                geocodeWithFallback(address)
+                    .then(function(found) {
+                        if (found) {
+                            $lat.val(parseFloat(found.result.lat).toFixed(7));
+                            $lon.val(parseFloat(found.result.lon).toFixed(7));
+                            const via     = found.label === 'full address' ? '' : ' (via ' + found.label + ')';
+                            const preview = (found.result.name || '').substring(0, 55);
+                            $status.removeClass('text-muted text-danger')
+                                   .addClass('text-success')
+                                   .text('✓ ' + preview + ((found.result.name || '').length > 55 ? '…' : '') + via);
+                        } else {
+                            $lat.val('');
+                            $lon.val('');
+                            $status.removeClass('text-muted text-success')
+                                   .addClass('text-danger')
+                                   .text('⚠ Address not found. Try entering city and pincode only.');
+                        }
+                    })
+                    .catch(function(err) {
+                        $lat.val('');
+                        $lon.val('');
+                        $status.removeClass('text-muted text-success')
+                               .addClass('text-danger')
+                               .text('⚠ Could not reach geocoding service.');
+                        console.error('[Nominatim] Attendance row error:', err);
+                    });
+            }
+
+
+
+            // Event delegation — works for both existing and dynamically added rows
+            $(document).on('input', '.loc-address', function() {
+                const $input = $(this);
+                const $row   = $input.closest('.attendance-loc-row');
+                const $status = $row.find('.loc-geo-status');
+
+                // Immediately show "waiting" feedback
+                $status.removeClass('text-success text-danger')
+                       .addClass('text-muted')
+                       .text('Waiting for you to stop typing…');
+
+                // Clear any pending timer for this row
+                const existingTimer = locGeoTimers.get($row[0]);
+                if (existingTimer) clearTimeout(existingTimer);
+
+                // Set a new 800 ms debounce timer
+                const newTimer = setTimeout(function() {
+                    geocodeAttendanceRow($row);
+                }, 800);
+
+                locGeoTimers.set($row[0], newTimer);
+            });
+
+            // Also geocode on blur so pasting an address and tabbing away triggers it immediately
+            $(document).on('blur', '.loc-address', function() {
+                const $row = $(this).closest('.attendance-loc-row');
+                // Cancel pending debounce and run immediately
+                const existingTimer = locGeoTimers.get($row[0]);
+                if (existingTimer) clearTimeout(existingTimer);
+                geocodeAttendanceRow($row);
             });
 
             // Update General Settings
@@ -831,7 +1088,8 @@
                             });
                         },
                         error: function(xhr) {
-                            Swal.fire("Error!", xhr.responseJSON.message, "error");
+                            const msg = xhr.responseJSON?.message || "Could not connect to the server. Please ensure the local server is running.";
+                            Swal.fire("Error!", msg, "error");
                         },
                         complete: function() {
                             toggleGeneralSettingsBtnLoading(false);
@@ -914,8 +1172,8 @@
                                 }
                             });
                         } else {
-                            Swal.fire("Error!", xhr.responseJSON.message ||
-                                "Something went wrong!", "error");
+                            const msg = xhr.responseJSON?.message || "Could not connect to the server. Please ensure the local server is running.";
+                            Swal.fire("Error!", msg, "error");
                         }
                     },
                 });
