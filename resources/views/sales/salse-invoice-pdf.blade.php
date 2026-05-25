@@ -672,6 +672,12 @@
                             <td class="fw-bold tiny meta-terms-label">Terms of Delivery</td>
                             <td colspan="2" class="tiny meta-terms-value">{{ $sales->payment_terms ?? '' }}</td>
                         </tr>
+                        @if(!empty(trim((string) ($sales->remarks ?? ''))))
+                            <tr class="meta-terms-row no-bottom-border">
+                                <td class="fw-bold tiny meta-terms-label">Remarks</td>
+                                <td colspan="2" class="tiny meta-terms-value">{{ $sales->remarks }}</td>
+                            </tr>
+                        @endif
                         <tr class="meta-spacer-row">
                             <td colspan="3">&nbsp;</td>
                         </tr>

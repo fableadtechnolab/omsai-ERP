@@ -559,6 +559,8 @@
                         const totalSummaryLabel = isPackageView ? 'Total (Subscription)' : 'Total (Material)';
                         const startDateLabel = isPackageView ? ' Start Date' : 'Start Date';
                         const endDateLabel = isPackageView ? ' End Date' : 'End Date';
+                        const orderRemarks = String(sale.remarks || '').trim();
+                        const formattedOrderRemarks = orderRemarks.replace(/\n/g, '<br>');
                         const itemNameColumnLabel = hasPackageItems && !hasMaterialItems
                             ? 'Package Name'
                             : (hasMaterialItems && !hasPackageItems ? 'Material Name' : 'Item Name');
@@ -708,6 +710,12 @@
                                                                 </tr>
                                                             ` : ''}
                                                         `}
+                                                        ${orderRemarks ? `
+                                                            <tr>
+                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">Remarks</td>
+                                                                <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;">${formattedOrderRemarks}</td>
+                                                            </tr>
+                                                        ` : ''}
                                                     </table>
                                                 </td>
                                             </tr>

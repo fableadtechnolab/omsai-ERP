@@ -19,6 +19,7 @@ class OrderItem extends Model
         'price',
         'discount_percentage',
         'discount_amount',
+        'serial_no',
         'quantity',
         'start_date',
         'end_date',
@@ -32,6 +33,7 @@ class OrderItem extends Model
 
     protected $casts = [
         'product_gst_details' => 'array',
+        'serial_no' => 'array',
         'quantity' => 'decimal:2',
     ];
 

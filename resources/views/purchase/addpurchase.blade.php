@@ -293,7 +293,7 @@
                 padding: 16px 14px 14px;
             }
 
-            .form-row.purchase-product-row > div:nth-child(8) {
+            .form-row.purchase-product-row > div:nth-child(9) {
                 display: flex;
                 justify-content: flex-end;
             }
@@ -339,11 +339,11 @@
                 grid-template-columns: repeat(4, minmax(0, 1fr));
             }
 
-            .form-row.purchase-product-row > div:nth-child(7) {
+            .form-row.purchase-product-row > div:nth-child(8) {
                 grid-column: span 2;
             }
 
-            .form-row.purchase-product-row > div:nth-child(8) {
+            .form-row.purchase-product-row > div:nth-child(9) {
                 grid-column: 4;
             }
 
@@ -472,7 +472,16 @@
                             <span class="error text-danger product-error"></span>
                         </div>
                     </div>
-                    <div class="col-lg-2 col-sm-12 col-6">
+                    <div class="col-lg-2 col-sm-12 col-12">
+                        <div class="form-group">
+                            <label>Serial No</label>
+                            <div class="serial-no-container">
+                                <small class="text-muted">Enter quantity to add serial numbers.</small>
+                            </div>
+                            <span class="error text-danger serial-error"></span>
+                        </div>
+                    </div>
+                    <div class="col-lg-1 col-sm-12 col-6">
                         <div class="form-group">
                             <label>Material Price</label>
                             <input type="text" name="price[]" class="form-control price-input" placeholder="Enter Price"
@@ -508,7 +517,7 @@
                             <span class="error text-danger"></span>
                         </div>
                     </div>
-                    <div class="col-lg-2 col-sm-12 col-12">
+                    <div class="col-lg-1 col-sm-12 col-12">
                         <div class="form-group">
                             <label>Total Amount</label>
                             <input type="text" name="total[]" class="form-control total-input" placeholder="0"
@@ -1967,6 +1976,56 @@
                 return lastThree + '.' + decPart;
             }
 
+            function escapeHtml(value) {
+                return String(value ?? "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function parseSerialNumbers(value) {
+                if (!value) return [];
+                if (Array.isArray(value)) {
+                    return value.map(v => String(v).trim()).filter(v => v !== "");
+                }
+                if (typeof value === "string") {
+                    try {
+                        const parsed = JSON.parse(value);
+                        if (Array.isArray(parsed)) {
+                            return parsed.map(v => String(v).trim()).filter(v => v !== "");
+                        }
+                    } catch (e) {}
+                    return value.split(",").map(v => v.trim()).filter(v => v !== "");
+                }
+                return [];
+            }
+
+            function updateSerialNoInputsForRow($row, preferredValues = null) {
+                const qtyRaw = parseFloat($row.find(".quantity-input").val());
+                const serialCount = Number.isFinite(qtyRaw) ? Math.max(0, Math.floor(qtyRaw)) : 0;
+                const $container = $row.find(".serial-no-container");
+
+                const values = Array.isArray(preferredValues)
+                    ? preferredValues
+                    : $container.find(".serial-no-input").map(function() {
+                        return $(this).val();
+                    }).get();
+
+                if (serialCount === 0) {
+                    $container.html('<small class="text-muted">Enter quantity to add serial numbers.</small>');
+                    return;
+                }
+
+                let html = "";
+                for (let i = 0; i < serialCount; i++) {
+                    const currentValue = values[i] ? escapeHtml(values[i]) : "";
+                    html += `<input type="text" class="form-control serial-no-input mb-1" placeholder="Serial No ${i + 1}" value="${currentValue}">`;
+                }
+                $container.html(html);
+            }
+
             function validateFullPayment() {
                 const payable = parseIndianNumber($("#grand-total").text());
                 const cash = parseIndianNumber($("#cash_amount_input").val());
@@ -1994,6 +2053,14 @@
             $("#cash_amount_input, #upi_amount_input").on("input", function() {
                 validateFullPayment();
             });
+
+            $(".form-row").each(function() {
+                updateSerialNoInputsForRow($(this));
+            });
+
+            $(document).on("input change", ".quantity-input", function() {
+                updateSerialNoInputsForRow($(this).closest(".form-row"));
+            });
             // Add new form row dynamically
             $(document).on("click", ".add-row", function() {
                 const categoryOptions = buildCategoryOptions();
@@ -2020,7 +2087,16 @@
                                                         <span class="error text-danger product-error"></span>
                                                     </div>
                                                 </div>
-                                                <div class="col-lg-2 col-sm-12 col-6">
+                                                <div class="col-lg-2 col-sm-12 col-12">
+                                                    <div class="form-group">
+                                                        <label>Serial No</label>
+                                                        <div class="serial-no-container">
+                                                            <small class="text-muted">Enter quantity to add serial numbers.</small>
+                                                        </div>
+                                                        <span class="error text-danger serial-error"></span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-lg-1 col-sm-12 col-6">
                                                     <div class="form-group">
                                                         <label>Material Price</label>
                                                         <input type="text"  inputmode="decimal" name="price[]" class="form-control price-input" placeholder="Enter Price" min="0" oninput="this.value = this.value < 0 ? 0 : this.value">
@@ -2048,7 +2124,7 @@
                                                         <span class="error text-danger"></span>
                                                     </div>
                                                 </div>
-                                                <div class="col-lg-2 col-sm-12 col-12">
+                                                <div class="col-lg-1 col-sm-12 col-12">
                                                     <div class="form-group">
                                                         <label>Total Amount</label>
                                                         <input type="text" name="total[]" class="form-control total-input" placeholder="0" readonly>
@@ -2065,6 +2141,7 @@
                 newRow.find(".select2, .category-select").select2({
                     tags: true
                 });
+                updateSerialNoInputsForRow(newRow);
 
                 // Scroll to the new row
                 newRow[0].scrollIntoView({
@@ -2530,11 +2607,16 @@
                     let finalRowTotal = totalWithGst - itemDiscountAmount;
 
                     if (productId) {
+                        const serialNos = $(this).find(".serial-no-input").map(function() {
+                            return $(this).val().trim();
+                        }).get().filter(value => value !== "");
+
                         products.push({
                             id: productId,
                             category_id: categoryId,
                             price: price,
                             quantity: quantity,
+                            serial_no: serialNos,
                             discount_percent: discountPercent,
                             discount_amount: itemDiscountAmount,
                             total: finalRowTotal,
@@ -2748,6 +2830,19 @@
                         quantityInput.closest(".form-group").find(".error").text(
                             "Valid quantity is required.");
                         isValid = false;
+                    }
+                    const serialInputs = $(this).find(".serial-no-input");
+                    if (serialInputs.length > 0) {
+                        let hasBlankSerial = false;
+                        serialInputs.each(function() {
+                            if ($(this).val().trim() === "") {
+                                hasBlankSerial = true;
+                            }
+                        });
+                        if (hasBlankSerial) {
+                            $(this).find(".serial-error").text("Please enter all serial numbers.");
+                            isValid = false;
+                        }
                     }
                     if (discountInput.val().trim() !== "" && (parseFloat(discountInput.val()) < 0 ||
                             parseFloat(discountInput.val()) > 100)) {

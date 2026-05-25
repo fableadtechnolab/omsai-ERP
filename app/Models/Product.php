@@ -18,6 +18,7 @@ class Product extends Model
         'SKU',
         'hsn_code',
         'barcode',
+        'serial_no',
         'description',
         'price',
         'images',
@@ -43,6 +44,7 @@ class Product extends Model
 
     protected $casts = [
         'quantity' => 'decimal:2',
+        'serial_no' => 'array',
     ];
 
     // Relationship with Category

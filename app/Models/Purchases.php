@@ -12,6 +12,7 @@ class Purchases extends Model
     protected $fillable = [
         'branch_id',
         'item',
+        'serial_no',
         'quantity',
         'product_gst_details',
         'product_gst_total',
@@ -31,6 +32,7 @@ class Purchases extends Model
 
     protected $casts = [
         'product_gst_details' => 'array',
+        'serial_no' => 'array',
     ];
     public function product()
     {

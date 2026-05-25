@@ -145,6 +145,58 @@ class PurchaseController extends Controller
         }
     }
 
+    private function syncProductSerialNumbersFromPurchases(array $productIds): void
+    {
+        $productIds = array_values(array_unique(array_filter(array_map(function ($id) {
+            return is_numeric($id) ? (int) $id : null;
+        }, $productIds))));
+
+        if (empty($productIds)) {
+            return;
+        }
+
+        $rows = Purchases::whereIn('item', $productIds)
+            ->where('isDeleted', 0)
+            ->get(['item', 'serial_no']);
+
+        $serialsByProduct = [];
+        foreach ($productIds as $productId) {
+            $serialsByProduct[$productId] = [];
+        }
+
+        foreach ($rows as $row) {
+            $productId = (int) $row->item;
+            if (! isset($serialsByProduct[$productId])) {
+                $serialsByProduct[$productId] = [];
+            }
+
+            $serialNumbers = is_array($row->serial_no)
+                ? $row->serial_no
+                : json_decode((string) $row->serial_no, true);
+
+            if (! is_array($serialNumbers)) {
+                continue;
+            }
+
+            foreach ($serialNumbers as $serial) {
+                $serial = trim((string) $serial);
+                if ($serial === '') {
+                    continue;
+                }
+                if (! in_array($serial, $serialsByProduct[$productId], true)) {
+                    $serialsByProduct[$productId][] = $serial;
+                }
+            }
+        }
+
+        $products = Product::whereIn('id', $productIds)->get();
+        foreach ($products as $product) {
+            $product->update([
+                'serial_no' => $serialsByProduct[(int) $product->id] ?? [],
+            ]);
+        }
+    }
+
 
     public function purchase_order(Request $request)
     {
@@ -184,6 +236,8 @@ class PurchaseController extends Controller
             'products.*.category_id' => 'required',
             'products.*.price'       => 'required|numeric|min:0',
             'products.*.quantity'    => 'required|numeric|min:1',
+            'products.*.serial_no'   => 'nullable|array',
+            'products.*.serial_no.*' => 'nullable|string',
             'products.*.discount_percent' => 'nullable|numeric|min:0|max:100',
             'products.*.discount_amount'  => 'nullable|numeric|min:0',
             'products.*.total'       => 'required|numeric|min:0',
@@ -307,6 +361,9 @@ class PurchaseController extends Controller
                     'product_id'       => $product_id,
                     'price'            => $product['price'],
                     'quantity'         => $product['quantity'],
+                    'serial_no'        => array_values(array_filter((array) ($product['serial_no'] ?? []), function ($value) {
+                        return trim((string) $value) !== '';
+                    })),
                     'discount_percent' => $product['discount_percent'] ?? 0,
                     'discount_amount'  => $product['discount_amount'] ?? 0,
                     'total'            => $product['total'],
@@ -433,6 +490,7 @@ class PurchaseController extends Controller
                     'invoice_id'          => $purchaseInvoice->id,
                     'item'                => $product_id,
                     'quantity'            => $quantity,
+                    'serial_no'           => json_encode($item['serial_no'] ?? []),
                     'price'               => $price,
                     'discount_percent'    => $item['discount_percent'] ?? 0,
                     'discount_amount'     => $item['discount_amount'] ?? 0,
@@ -454,6 +512,10 @@ class PurchaseController extends Controller
             if (! empty($purchasesData)) {
                 Purchases::insert($purchasesData);
             }
+
+            // Sync consolidated serial numbers into products table.
+            $this->syncProductSerialNumbersFromPurchases(array_column($processedProducts, 'product_id'));
+
             // Auto-apply stock for admin/sub-admin created purchases.
             if ($materialInApproveStatus === 'completed') {
                 $this->applyApprovedPurchaseStock($purchaseInvoice, (int) $userId);
@@ -1127,6 +1189,7 @@ class PurchaseController extends Controller
                     DB::raw("GROUP_CONCAT(purchases.quantity ORDER BY purchases.id SEPARATOR ', ') as product_quantities"),
                     DB::raw("GROUP_CONCAT(COALESCE(purchases.discount_percent, 0) ORDER BY purchases.id SEPARATOR ', ') as discount_percents"),
                     DB::raw("GROUP_CONCAT(COALESCE(purchases.discount_amount, 0) ORDER BY purchases.id SEPARATOR ', ') as discount_amounts"),
+                    DB::raw("GROUP_CONCAT(COALESCE(purchases.serial_no, '[]') ORDER BY purchases.id SEPARATOR '|||') as product_serial_nos"),
                     DB::raw("GROUP_CONCAT(products.category_id ORDER BY purchases.id SEPARATOR ', ') as category_ids"),
                     DB::raw("GROUP_CONCAT(categories.name ORDER BY purchases.id SEPARATOR ', ') as category_names"),
                     DB::raw("GROUP_CONCAT(products.images ORDER BY purchases.id SEPARATOR ', ') as product_images"),
@@ -1672,6 +1735,8 @@ class PurchaseController extends Controller
             'products.*.category_id' => 'required',
             'products.*.price'       => 'required|numeric|min:0',
             'products.*.quantity'    => 'required|numeric|min:1',
+            'products.*.serial_no'   => 'nullable|array',
+            'products.*.serial_no.*' => 'nullable|string',
             'products.*.total'       => 'required|numeric|min:0',
             'payment_mode'           => 'nullable|string',
             'paid_type'              => 'nullable|string|in:full,partial',
@@ -1691,15 +1756,6 @@ class PurchaseController extends Controller
             $purchaseInvoice = PurchaseInvoice::find($invoice_id);
             if (! $purchaseInvoice) {
                 return response()->json(['success' => false, 'message' => 'Invoice not found'], 404);
-            }
-
-            $alreadyApproved = strtolower((string) ($purchaseInvoice->material_in_approve ?? $purchaseInvoice->status ?? 'pending')) === 'completed';
-
-            if ($alreadyApproved) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Approved Material In cannot be edited.',
-                ], 422);
             }
 
             $purchaseDate = $request->filled('purchase_date')
@@ -1794,6 +1850,9 @@ class PurchaseController extends Controller
                     ['invoice_id' => $invoice_id, 'item' => $product_id],
                     [
                         'quantity'            => $product['quantity'],
+                        'serial_no'           => array_values(array_filter((array) ($product['serial_no'] ?? []), function ($value) {
+                            return trim((string) $value) !== '';
+                        })),
                         'price'               => $product['price'],
                         'discount_percent'    => $product['discount_percent'] ?? 0,
                         'discount_amount'     => $product['discount_amount'] ?? 0,
@@ -1812,6 +1871,9 @@ class PurchaseController extends Controller
                     'product_id'       => $product_id,
                     'price'            => $product['price'],
                     'quantity'         => $product['quantity'],
+                    'serial_no'        => array_values(array_filter((array) ($product['serial_no'] ?? []), function ($value) {
+                        return trim((string) $value) !== '';
+                    })),
                     'discount_percent' => $product['discount_percent'] ?? 0,
                     'discount_amount'  => $product['discount_amount'] ?? 0,
                     'total'            => $product['total'],
@@ -1824,6 +1886,9 @@ class PurchaseController extends Controller
             Purchases::where('invoice_id', $invoice_id)
                 ->whereNotIn('item', $newProductIds)
                 ->delete();
+
+            $oldProductIds = $oldPurchases->pluck('item')->all();
+            $this->syncProductSerialNumbersFromPurchases(array_merge($newProductIds, $oldProductIds));
 
             /* ===============================
         4️⃣ PAYMENT HANDLING LOGIC

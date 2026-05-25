@@ -600,6 +600,8 @@
                         let hasPlanDates = items.some(item => item.start_date || item.end_date);
                         const hasPackageItems = items.some(item => Number(item?.product?.is_plan ?? 0) === 1);
                         const hasMaterialItems = items.some(item => Number(item?.product?.is_plan ?? 0) !== 1);
+                        const orderRemarks = String(sale.remarks || '').trim();
+                        const formattedOrderRemarks = orderRemarks.replace(/\n/g, '<br>');
                         const itemNameColumnLabel = hasPackageItems && !hasMaterialItems
                             ? 'Package Name'
                             : (hasMaterialItems && !hasPackageItems ? 'Material Name' : 'Item Name');
@@ -780,7 +782,7 @@
                                                                                                                                         </td>
                                                                                                                                     </tr>
 
-                                                                                                                                    ${isFullyReturned ? `
+                                                                                                                                   ${isFullyReturned ? `
                                                                     <tr>
                                                                         <td style="padding: 2px 0; font-size: 14px; color: red;">
                                                                             Order Status
@@ -791,6 +793,16 @@
                                                                     </tr>
                                                                 ` : ''}
                                                                                                                                 `}
+                                                            ${orderRemarks ? `
+                                                                <tr>
+                                                                    <td style="padding: 2px 0; font-size: 14px; font-weight: 400; border: none;">
+                                                                        Remarks
+                                                                    </td>
+                                                                    <td style="padding: 2px 0; font-size: 14px; font-weight: 400; text-align: right; border: none;">
+                                                                        ${formattedOrderRemarks}
+                                                                    </td>
+                                                                </tr>
+                                                            ` : ''}
 
                                                         </table>
                                                                     </td>
