@@ -78,6 +78,7 @@ class GeneralSettingController extends Controller
             'address'           => 'required|string',
             'office_latitude'   => 'nullable',
             'office_longitude'  => 'nullable',
+            'office_radius'     => 'nullable|numeric|min:0',
             'currency_symbol'   => 'required|string',
             'currency_position' => 'required|string',
             'logo'              => 'nullable|image|mimes:jpeg,png,jpg,webp',
@@ -122,6 +123,7 @@ class GeneralSettingController extends Controller
         $settings->phone             = $request->phone;
         $settings->state_code        = $request->state_code;
         $settings->address           = $request->address;
+        $settings->office_radius     = $request->has('office_radius') ? (int) $request->office_radius : 200;
         $settings->currency_position = $request->currency_position;
         $settings->currency_symbol   = $request->currency_symbol;
         $settings->bank_name         = $request->bank_name;
@@ -184,6 +186,19 @@ class GeneralSettingController extends Controller
 
         // ✅ FIX: Save exactly once.
         $settings->save();
+
+        // ✅ Automatically sync Shop Address to Attendance Locations
+        $mainLocation = \App\Models\AttendanceLocation::where('branch_id', $selectedSubAdminId)->first();
+        if (!$mainLocation) {
+            $mainLocation = new \App\Models\AttendanceLocation();
+            $mainLocation->branch_id = $selectedSubAdminId;
+        }
+        $mainLocation->label = $settings->name ?: 'Main Branch';
+        $mainLocation->address = $settings->address;
+        $mainLocation->latitude = $settings->office_latitude;
+        $mainLocation->longitude = $settings->office_longitude;
+        $mainLocation->radius_meters = $settings->office_radius ?: 200;
+        $mainLocation->save();
 
         return response()->json([
             'status'   => true,

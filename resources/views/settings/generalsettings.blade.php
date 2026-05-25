@@ -183,23 +183,7 @@
                                 </div>
                             </div>
 
-                            <!-- <div class="col-lg-3 col-sm-6 col-6">
-                                <div class="form-group">
-                                    <label>Office Latitude</label>
-                                    <input type="number" id="office_latitude" class="form-control"
-                                        placeholder="Auto-fetched from address" step="0.0000001" min="-90" max="90" readonly>
-                                    <small class="text-muted">Required for face login location check.</small>
-                                </div>
-                            </div> -->
 
-                            <!-- <div class="col-lg-3 col-sm-6 col-6">
-                                <div class="form-group">
-                                    <label>Office Longitude</label>
-                                    <input type="number" id="office_longitude" class="form-control"
-                                        placeholder="Auto-fetched from address" step="0.0000001" min="-180" max="180" readonly>
-                                    <small class="text-muted">Required for face login location check.</small>
-                                </div>
-                            </div> -->
                             <div class="col-lg-3 col-sm-6 col-6">
                                 <div class="form-group">
                                     <label>Shop Logo</label>
@@ -292,6 +276,30 @@
                                 </div>
                             </div>
 
+                            <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
+                                    <label>Office Latitude</label>
+                                    <input type="text" id="office_latitude" class="form-control"
+                                        placeholder="Auto-fetched" readonly>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
+                                    <label>Office Longitude</label>
+                                    <input type="text" id="office_longitude" class="form-control"
+                                        placeholder="Auto-fetched" readonly>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-3 col-sm-6 col-6">
+                                <div class="form-group">
+                                    <label>Radius (m)</label>
+                                    <input type="number" id="office_radius" class="form-control"
+                                        placeholder="e.g. 200" min="0">
+                                </div>
+                            </div>
+
                             <div class="col-lg-12">
                                 <a href="javascript:void(0);" class="btn btn-submit me-2"
                                     id="btn-setting-submit">Submit</a>
@@ -379,16 +387,16 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-12 mt-4">
+                            <!-- <div class="col-lg-12 mt-4">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <h5>Attendance Login Addresses</h5>
                                     <button type="button" class="btn btn-primary btn-sm" id="addAttendanceLocationBtn">+ Add Location</button>
                                 </div>
                                 <hr>
                                 <div id="attendanceLocationsContainer">
-                                    <!-- Dynamic rows will be added here -->
+                                   Dynamic rows will be added here
                                 </div>
-                            </div>
+                            </div> -->
 
                             <div class="col-lg-12 mt-3">
                                 <a href="javascript:void(0);" class="btn btn-submit me-2" id="saveCompanyRules">Save
@@ -495,6 +503,7 @@
                         $addressField.val(settings.address);
                         $officeLatitudeField.val(settings.office_latitude ?? '');
                         $officeLongitudeField.val(settings.office_longitude ?? '');
+                        $("#office_radius").val(settings.office_radius ?? '200');
                         lastGeocodedAddress = (settings.address || '').trim();
                         $("#bank_name").val(settings.bank_name);
                         $("#branch").val(settings.branch);
@@ -1048,6 +1057,7 @@
                     formData.append("address", $addressField.val());
                     formData.append("office_latitude", $officeLatitudeField.val());
                     formData.append("office_longitude", $officeLongitudeField.val());
+                    formData.append("office_radius", $("#office_radius").val());
                     formData.append("bank_name", $("#bank_name").val());
                     formData.append("branch", $("#branch").val());
                     formData.append("ac_no", $("#ac_no").val());

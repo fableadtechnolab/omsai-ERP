@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
             'address',
             'office_latitude',
             'office_longitude',
+            'office_radius',
             'logo',
             'currency_position',
             'currency_symbol',
