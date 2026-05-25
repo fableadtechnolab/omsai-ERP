@@ -113,6 +113,7 @@
                     @if(auth()->user()->role !== 'staff')
                         <th class="staff-edit-head text-white">Edit</th>
                     @endif
+                    <th class="text-white" style="min-width: 80px;">Total OT</th>
 
                     @for ($i = 1; $i <= $daysInMonth; $i++)
                         <th class="text-white">{{ $i }}</th>
@@ -138,6 +139,18 @@
                                 </button>
                             </td>
                         @endif
+                        @php
+                            $totalOtForMonth = 0;
+                            for ($j = 1; $j <= $daysInMonth; $j++) {
+                                $d = $year . '-' . $month . '-' . str_pad($j, 2, '0', STR_PAD_LEFT);
+                                $k = $staff->id . '_' . $d;
+                                $att = $attendances[$k][0] ?? null;
+                                if ($att && $att->overtime_hours > 0) {
+                                    $totalOtForMonth += $att->overtime_hours;
+                                }
+                            }
+                        @endphp
+                        <td class="text-center fw-bold text-primary">{{ $totalOtForMonth > 0 ? $totalOtForMonth . 'h' : '-' }}</td>
                         @for ($i = 1; $i <= $daysInMonth; $i++)
                             @php
                                 $date = $year . '-' . $month . '-' . str_pad($i, 2, '0', STR_PAD_LEFT);
@@ -159,7 +172,8 @@
                                 data-checkin="{{ $attendance->check_in_time ?? '' }}"
                                 data-checkout="{{ $attendance->check_out_time ?? '' }}"
                                 data-reason="{{ $attendance->reason ?? '' }}"
-                                data-extraday="{{ $attendance->extraday ?? '0' }}" style="cursor:pointer;">
+                                data-extraday="{{ $attendance->extraday ?? '0' }}"
+                                data-overtime="{{ $attendance->overtime_hours ?? '0' }}" style="cursor:pointer;">
                                 @if ($displayStatus == 'P' || $displayStatus == '2P')
                                     <strong class="text-success">{{ $displayStatus }}</strong>
                                 @elseif ($displayStatus == 'H')
@@ -225,6 +239,10 @@
                                 <option value="1">Yes</option>
                             </select>
                             <div class="text-danger" id="error_extraday"></div>
+                        </div>
+                        <div class="mb-2" id="overtime-field" style="display: none;">
+                            <label>Overtime Hours</label>
+                            <input type="text" class="form-control" id="overtime_display" readonly style="background-color: #e9ecef;">
                         </div>
                         <div class="mb-2">
                             <label>Reason</label>
@@ -561,6 +579,14 @@
                 $('#check_out_time').val($(this).data('checkout'));
                 $('#reason').val($(this).data('reason'));
                 $('#extraday').val($(this).data('extraday'));
+                
+                const overtime = parseFloat($(this).data('overtime')) || 0;
+                $('#overtime_display').val(overtime + ' hrs');
+                if (overtime > 0) {
+                    $('#overtime-field').show();
+                } else {
+                    $('#overtime-field').hide();
+                }
 
                 toggleAttendanceFields(status);
 

@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\Model;
             'tds_apply',
             'cin_number',
             'location_check_enabled',
+            'overtime_after_hours',
             'created_at',
             'updated_at',
         ];

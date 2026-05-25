@@ -19,7 +19,8 @@ class Attendance extends Model
         'status',
         'reason',
         'description',
-        'extraday'
+        'extraday',
+        'overtime_hours'
     ];
 
     public function user()

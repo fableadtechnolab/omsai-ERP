@@ -308,12 +308,23 @@ class AttendanceController extends Controller
             $status = 'A';
         }
 
+        // ── Calculate Overtime ────────────────────────────────────────────
+        $setting = \App\Models\Setting::where('branch_id', $user->branch_id ?? 0)->first();
+        // Fallback to 9 if not set (8 hour shift + 1 hour grace)
+        $overtimeAfter = $setting && $setting->overtime_after_hours ? (float) $setting->overtime_after_hours : 9;
+        
+        $overtimeHours = 0;
+        if ($totalHours > $overtimeAfter) {
+            $overtimeHours = round($totalHours - $overtimeAfter, 2);
+        }
+
         // ── Update Attendance summary ─────────────────────────────────────
         $attendance = Attendance::where('user_id', $user->id)->where('date', $today)->first();
         if ($attendance) {
             $attendance->update([
                 'check_out_time' => $currentTime,
                 'work_hours'     => $totalHours,
+                'overtime_hours' => $overtimeHours,
                 'status'         => $status,
             ]);
         }
