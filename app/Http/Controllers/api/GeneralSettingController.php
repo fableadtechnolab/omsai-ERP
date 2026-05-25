@@ -256,6 +256,7 @@ class GeneralSettingController extends Controller
             'close_time'             => 'required|date_format:H:i',
             'location_check_enabled' => 'nullable|boolean',
             'attendance_locations'   => 'nullable|string', // Will be JSON string
+            'overtime_after_hours'   => 'nullable|numeric|min:0',
         ]);
 
         if ($validator->fails()) {
@@ -284,6 +285,7 @@ class GeneralSettingController extends Controller
             'open_time'              => $request->open_time,
             'close_time'             => $request->close_time,
             'location_check_enabled' => $request->boolean('location_check_enabled'),
+            'overtime_after_hours'   => $request->overtime_after_hours,
         ]);
 
         // 🔹 Update Attendance Locations
