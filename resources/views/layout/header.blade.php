@@ -2086,38 +2086,41 @@
                         }
                     }
                 );
-            });});
+            });
 
             // ── Check Out click ────────────────────────────────────────────
             btnOuts.forEach(function(btn) {
                 btn.addEventListener('click', function() {
                     btnOuts.forEach(function(b) { b.disabled = true; });
                     fetch("{{ route('staff.checkout') }}", {
-                    method: 'POST',
-                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
-                    credentials: 'same-origin'
-                })
-                .then(function(r) { return r.json(); })
-                .then(function(data) {
-                    if (data.success) {
-                        Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
-                            window.location.reload();
-                        });
-                        // After checkout → show Check In again (multi-session support)
-                        showCheckIn();
-                    } else {
-                        Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check Out failed.', showConfirmButton:false, timer:3000 });
-                    }
-                })
-                .catch(function() {
-                    Swal.fire({ toast:true, position:'top', icon:'error', title:'Check Out failed. Please try again.', showConfirmButton:false, timer:3000 });
-                })
-                .finally(function() { 
-                    btnOuts.forEach(function(b) { b.disabled = false; }); 
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
+                        credentials: 'same-origin'
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (data.success) {
+                            Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
+                                window.location.reload();
+                            });
+                            // After checkout → show Check In again (multi-session support)
+                            showCheckIn();
+                        } else {
+                            Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check Out failed.', showConfirmButton:false, timer:3000 });
+                        }
+                    })
+                    .catch(function() {
+                        Swal.fire({ toast:true, position:'top', icon:'error', title:'Check Out failed. Please try again.', showConfirmButton:false, timer:3000 });
+                    })
+                    .finally(function() { 
+                        btnOuts.forEach(function(b) { b.disabled = false; }); 
+                    });
                 });
             });
 
         })();
+    </script>
+
     <script>
         // // ==================== SEARCH FUNCTIONALITY ====================
         // document.addEventListener('DOMContentLoaded', function() {
