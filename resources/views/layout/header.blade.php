@@ -1887,13 +1887,87 @@
 
             fetchStatus();
 
+            // ── Haversine distance calculation (frontend) ─────────────────
+            function calculateDistance(lat1, lon1, lat2, lon2) {
+                lat1 = parseFloat(lat1);
+                lon1 = parseFloat(lon1);
+                lat2 = parseFloat(lat2);
+                lon2 = parseFloat(lon2);
+
+                var R = 6371000; // Earth radius in METERS
+                var dLat = (lat2 - lat1) * Math.PI / 180;
+                var dLon = (lon2 - lon1) * Math.PI / 180;
+                var a =
+                    Math.sin(dLat/2) * Math.sin(dLat/2) +
+                    Math.cos(lat1 * Math.PI/180) *
+                    Math.cos(lat2 * Math.PI/180) *
+                    Math.sin(dLon/2) * Math.sin(dLon/2);
+                var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                return R * c; // Returns distance in METERS
+            }
+
+            // ── Get accurate GPS location with retry ──────────────────────
+            function getAccurateLocation(successCallback, errorCallback) {
+                if (!navigator.geolocation) {
+                    errorCallback('Geolocation not supported on this device.');
+                    return;
+                }
+
+                var attempts = 0;
+                var maxAttempts = 2;
+
+                function tryGetLocation() {
+                    attempts++;
+                    console.log('[CheckIn] GPS attempt ' + attempts + '/' + maxAttempts);
+
+                    navigator.geolocation.getCurrentPosition(
+                        function(position) {
+                            var accuracy = position.coords.accuracy;
+                            console.log('[CheckIn] GPS success — accuracy: ' + accuracy + 'm');
+
+                            // If accuracy is very poor (>1000m) and we have retries left, try again
+                            if (accuracy > 1000 && attempts < maxAttempts) {
+                                console.log('[CheckIn] Accuracy too low (' + accuracy + 'm), retrying...');
+                                setTimeout(tryGetLocation, 1500);
+                                return;
+                            }
+
+                            successCallback(
+                                position.coords.latitude,
+                                position.coords.longitude,
+                                accuracy
+                            );
+                        },
+                        function(error) {
+                            console.warn('[CheckIn] GPS error (attempt ' + attempts + '):', error.code, error.message);
+
+                            // If timeout and we have retries left, try once more with longer timeout
+                            if (error.code === 3 && attempts < maxAttempts) {
+                                console.log('[CheckIn] Timeout — retrying with longer timeout...');
+                                setTimeout(tryGetLocation, 500);
+                                return;
+                            }
+
+                            errorCallback(error);
+                        },
+                        {
+                            enableHighAccuracy: true,  // FORCE real GPS hardware
+                            timeout: 15000,            // Wait 15 seconds for GPS lock
+                            maximumAge: 0              // NO cached location — always fresh
+                        }
+                    );
+                }
+
+                tryGetLocation();
+            }
+
             // ── Check In click ─────────────────────────────────────────────
             // Location is fetched INSIDE the click handler (user gesture) — required by iOS Safari.
             $btnIn.addEventListener('click', function() {
                 $btnIn.disabled = true;
-                $btnIn.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Getting location...';
+                $btnIn.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Getting GPS location...';
 
-                // Helper: perform the actual check-in POST with optional lat/lon
+                // Helper: perform the actual check-in POST with lat/lon
                 function doCheckIn(latitude, longitude) {
                     var body = {};
                     if (latitude !== undefined && longitude !== undefined) {
@@ -1920,7 +1994,16 @@
                             });
                             showCheckOut();
                         } else {
-                            Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:5000 });
+                            // Show detailed error with server debug info if available
+                            var errorMsg = data.error || 'Check In failed.';
+                            if (data.debug) {
+                                var d = data.debug;
+                                errorMsg += '\n\n🔍 Server Debug:\n' +
+                                    'Office: ' + d.office_lat + ', ' + d.office_lon + '\n' +
+                                    'Browser: ' + d.browser_lat + ', ' + d.browser_lon + '\n' +
+                                    'Distance: ' + d.distance_m + 'm | Allowed: ' + d.allowed_m + 'm';
+                            }
+                            Swal.fire({ icon:'error', title: 'Check-In Failed', text: errorMsg, confirmButtonColor: '#ff9f43' });
                         }
                     })
                     .catch(function() {
@@ -1932,40 +2015,69 @@
                     });
                 }
 
-                // Try to get GPS location (called inside user click — required for iOS Safari)
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        function(position) {
-                            doCheckIn(position.coords.latitude, position.coords.longitude);
-                        },
-                        function(err) {
-                            // Location denied or unavailable — still attempt; server will reject if location is required
-                            console.warn('[CheckIn] Geolocation error:', err.code, err.message);
-                            if (err.code === 1) {
-                                // PERMISSION_DENIED — show friendly message
-                                Swal.fire({
-                                    icon: 'warning',
-                                    title: 'Location Access Required',
-                                    html: 'Please allow location access in your browser settings and try again.<br><br><small>On iPhone: Settings → Safari → Location → Allow</small>',
-                                    confirmButtonText: 'OK'
-                                });
+                // Use the accurate location getter
+                getAccurateLocation(
+                    function(userLat, userLong, accuracy) {
+                        // 🔍 DEBUG: Calculate distance on frontend to verify
+                        // Office coordinates from settings (for debug display only)
+                        var officeLat = 21.193114;
+                        var officeLon = 72.798946;
+                        var distance = Math.round(calculateDistance(userLat, userLong, officeLat, officeLon));
+
+                        // 🔍 DEBUG ALERT — Remove this block once location is confirmed working
+                        Swal.fire({
+                            icon: 'info',
+                            title: '📍 GPS Debug Info',
+                            html:
+                                '<div style="text-align:left; font-size:14px; line-height:1.8;">' +
+                                '<b>Your GPS:</b><br>' +
+                                'LAT = ' + userLat.toFixed(7) + '<br>' +
+                                'LONG = ' + userLong.toFixed(7) + '<br>' +
+                                'Accuracy = <b>' + Math.round(accuracy) + 'm</b><br><br>' +
+                                '<b>Office GPS:</b><br>' +
+                                'LAT = ' + officeLat + '<br>' +
+                                'LONG = ' + officeLon + '<br><br>' +
+                                '<b>Distance to office = <span style="color:' + (distance <= 500 ? 'green' : 'red') + ';">' + distance + 'm</span></b>' +
+                                '</div>',
+                            confirmButtonText: 'Continue Check-In',
+                            confirmButtonColor: '#ff9f43',
+                            showCancelButton: true,
+                            cancelButtonText: 'Cancel'
+                        }).then(function(result) {
+                            if (result.isConfirmed) {
+                                doCheckIn(userLat, userLong);
+                            } else {
                                 $btnIn.disabled = false;
                                 $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
-                            } else {
-                                // Timeout or unavailable — try without location (server decides)
-                                doCheckIn();
                             }
-                        },
-                        {
-                            enableHighAccuracy: true,
-                            timeout: 10000,   // 10s — mobile GPS timeout adjusted
-                            maximumAge: 0     // Always get fresh location, never cached
+                        });
+                    },
+                    function(error) {
+                        console.warn('[CheckIn] Geolocation error:', error);
+
+                        if (error && error.code === 1) {
+                            // PERMISSION_DENIED — show friendly message
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Location Access Required',
+                                html: 'Please allow location access in your browser settings and try again.<br><br><small>On iPhone: Settings → Safari → Location → Allow</small>',
+                                confirmButtonText: 'OK'
+                            });
+                            $btnIn.disabled = false;
+                            $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                        } else {
+                            // Timeout or unavailable — try without location (server decides)
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'GPS Unavailable',
+                                text: 'Could not get GPS location. Trying check-in without location...',
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                            doCheckIn();
                         }
-                    );
-                } else {
-                    // Geolocation not supported (HTTP?) — try anyway
-                    doCheckIn();
-                }
+                    }
+                );
             });
 
             // ── Check Out click ────────────────────────────────────────────

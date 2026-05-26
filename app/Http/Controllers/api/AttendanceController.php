@@ -225,6 +225,14 @@ class AttendanceController extends Controller
                     $distanceRounded = round($distanceInMeters);
                     return response()->json([
                         'error' => "You are not within office premises. Check-in is only allowed within {$allowedRadius} meters of {$locationLabel}. (Current distance: {$distanceRounded}m)",
+                        'debug' => [
+                            'office_lat'   => $latFrom,
+                            'office_lon'   => $lonFrom,
+                            'browser_lat'  => $latTo,
+                            'browser_lon'  => $lonTo,
+                            'distance_m'   => $distanceRounded,
+                            'allowed_m'    => $allowedRadius,
+                        ],
                     ], 403);
                 }
             }
