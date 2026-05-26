@@ -305,15 +305,33 @@ class AttendanceController extends Controller
         // Close this session
         $activeSession->update(['checkout_out' => $currentTime]);
 
-        // ── Total hours: FIRST check-in of day → NOW, minus 30-min lunch ──
+        // ── Calculate Overtime and required hours ─────────────────────────────────
+        $setting = \App\Models\Setting::where('branch_id', $user->branch_id ?? 0)->first();
+        
+        // Parse required working hours from settings (default 8)
+        $requiredHours = 8;
+        if ($setting && $setting->working_hours) {
+            $whParts = explode(':', $setting->working_hours);
+            $requiredHours = (float)$whParts[0] + ((float)($whParts[1] ?? 0) / 60);
+        }
+
+        // ── Total hours: FIRST check-in of day → NOW ──
         $firstSession = \App\Models\LogAttendance::where('user_id', $user->id)
             ->where('check_date', $today)
             ->oldest('id')
             ->first();
 
         $firstCheckIn  = Carbon::parse($firstSession->check_in);
-        $totalMinutes  = max(0, $firstCheckIn->diffInMinutes($now) - 30);
-        $totalHours    = round($totalMinutes / 60, 2);
+        // User expects raw diff to count towards working hours (e.g. 12:30 to 8:30 = 8 hours)
+        // If you want to deduct lunch, you can, but for status check we should use the raw duration
+        // or ensure that if raw duration >= required hours, they get Present.
+        $rawMinutes    = max(0, $firstCheckIn->diffInMinutes($now));
+        
+        // If company wants to deduct lunch, they usually do it from work_hours, but let's 
+        // calculate work hours properly. If rawMinutes > requiredHours + lunch, maybe? 
+        // For now, let's keep work_hours as raw duration or user preferred 8 hours.
+        // As per request: 12:30 to 8:30 is 8 hours complete. So no forced 30 min deduction.
+        $totalHours    = round($rawMinutes / 60, 2);
 
         // ── Status: Carbon-based grace-period or total-hour calculation ──────
         $graceCarbon    = Carbon::parse($firstSession->check_in)->setDate(
@@ -326,18 +344,16 @@ class AttendanceController extends Controller
         if ($graceCarbon->lte($graceLimitTime)) {
             // Checked in before or at grace time → full Present regardless of hours
             $status = 'P';
-        } elseif ($totalHours >= 8) {
+        } elseif ($totalHours >= $requiredHours) {
             $status = 'P';
-        } elseif ($totalHours >= 4) {
+        } elseif ($totalHours >= ($requiredHours / 2)) {
             $status = 'HP';
         } else {
             $status = 'A';
         }
 
-        // ── Calculate Overtime ────────────────────────────────────────────
-        $setting = \App\Models\Setting::where('branch_id', $user->branch_id ?? 0)->first();
         // Fallback to 9 if not set (8 hour shift + 1 hour grace)
-        $overtimeAfter = $setting && $setting->overtime_after_hours ? (float) $setting->overtime_after_hours : 9;
+        $overtimeAfter = $setting && $setting->overtime_after_hours ? (float) $setting->overtime_after_hours : $requiredHours;
         
         $overtimeHours = 0;
         if ($totalHours > $overtimeAfter) {
