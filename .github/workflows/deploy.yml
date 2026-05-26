@@ -39,14 +39,8 @@ jobs:
           rm -f ./build_output/.gitignore
           rm -f ./build_output/.gitattributes
 
-      - name: Debug secrets (for troubleshooting only, remove in production)
-        run: |
-          echo "Host: ${{ secrets.FTP_HOST }}"  
-          echo "Username: ${{ secrets.FTP_USERNAME }}"
-          echo "Password is set: ${{ secrets.FTP_PASSWORD != '' }}"
-
       - name: Deploy to cPanel via FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
+        uses: SamKirkland/FTP-Deploy-Action@master
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USERNAME }}
