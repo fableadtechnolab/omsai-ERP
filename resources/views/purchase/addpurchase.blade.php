@@ -166,6 +166,54 @@
             color: #6c757d;
         }
 
+        .serial-no-container .serial-no-input-wrapper {
+            display: none;
+        }
+
+        .serial-no-container {
+            display: flex;
+            flex-direction: column;
+            /* gap: 0.35rem; */
+        }
+
+        .serial-no-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            /* gap: 8px; */
+            margin-bottom: 6px;
+        }
+
+        .serial-no-header label {
+            margin-bottom: 0;
+        }
+
+        .serial-no-container .serial-no-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border: 1px solid #ff9f43;
+            border-radius: 4px;
+            background: #fff7ef;
+            color: #ff9f43;
+            font-size: 12px;
+            line-height: 1;
+        }
+
+        .serial-no-container .serial-no-action-btn:hover,
+        .serial-no-container .serial-no-action-btn:focus {
+            background: #ff9f43;
+            color: #fff;
+        }
+
+        .serial-no-container .serial-no-summary {
+            display: block;
+            min-height: 48px;
+        }
+
         @media screen and (max-width: 768px) {
             .purchase-header {
                 display: flex;
@@ -472,16 +520,23 @@
                             <span class="error text-danger product-error"></span>
                         </div>
                     </div>
-                    <div class="col-lg-2 col-sm-12 col-12">
+                    <div class="col-lg-1 col-sm-12 col-6">
                         <div class="form-group">
-                            <label>Serial No</label>
                             <div class="serial-no-container">
-                                <small class="text-muted">Enter quantity to add serial numbers.</small>
+                                <div class="serial-no-header">
+                                    <label>Serial No</label>
+                                    <button type="button" class="serial-no-action-btn d-none"
+                                        title="Add Serial Numbers" aria-label="Add Serial Numbers">
+                                        <i class="fa fa-pencil"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted serial-no-summary">Enter quantity to add serial numbers.</small>
+                                <div class="serial-no-input-wrapper d-none"></div>
                             </div>
                             <span class="error text-danger serial-error"></span>
                         </div>
                     </div>
-                    <div class="col-lg-1 col-sm-12 col-6">
+                    <div class="col-lg-2 col-sm-12 col-6">
                         <div class="form-group">
                             <label>Material Price</label>
                             <input type="text" name="price[]" class="form-control price-input" placeholder="Enter Price"
@@ -494,8 +549,8 @@
                         <div class="form-group">
                             <label>Qty</label>
                             <input type="text" name="quantity[]" class="form-control quantity-input"
-                                placeholder="Qty" value="0" min="0" step="0.01" inputmode="decimal"
-                                oninput="this.value = this.value < 0 ? 0 : this.value">
+                                placeholder="Qty" value="0" min="0" max="50" step="0.01" inputmode="decimal"
+                                oninput="this.value = this.value < 0 ? 0 : (this.value > 50 ? 50 : this.value)">
                             <span class="error text-danger"></span>
                         </div>
                     </div>
@@ -519,7 +574,7 @@
                     </div>
                     <div class="col-lg-1 col-sm-12 col-12">
                         <div class="form-group">
-                            <label>Total Amount</label>
+                            <label>Total Amt</label>
                             <input type="text" name="total[]" class="form-control total-input" placeholder="0"
                                 readonly>
                         </div>
@@ -2002,29 +2057,180 @@
                 return [];
             }
 
+            const MAX_SERIAL_QTY = 50;
+            let activeSerialModalRow = null;
+
+            function setSerialActionButtonState($button, hasSerials) {
+                const actionLabel = hasSerials ? "Update Serial Numbers" : "Add Serial Numbers";
+                $button.attr({
+                    title: actionLabel,
+                    "aria-label": actionLabel
+                });
+            }
+
             function updateSerialNoInputsForRow($row, preferredValues = null) {
                 const qtyRaw = parseFloat($row.find(".quantity-input").val());
-                const serialCount = Number.isFinite(qtyRaw) ? Math.max(0, Math.floor(qtyRaw)) : 0;
+                const requestedQty = Number.isFinite(qtyRaw) ? Math.max(0, Math.floor(qtyRaw)) : 0;
+                const serialCount = Math.min(requestedQty, MAX_SERIAL_QTY);
                 const $container = $row.find(".serial-no-container");
+                const $actionBtn = $container.find(".serial-no-action-btn");
+                const $summary = $container.find(".serial-no-summary");
+                const $inputWrapper = $container.find(".serial-no-input-wrapper");
 
                 const values = Array.isArray(preferredValues)
                     ? preferredValues
-                    : $container.find(".serial-no-input").map(function() {
+                    : $inputWrapper.find(".serial-no-input").map(function() {
                         return $(this).val();
                     }).get();
 
                 if (serialCount === 0) {
-                    $container.html('<small class="text-muted">Enter quantity to add serial numbers.</small>');
+                    $actionBtn.addClass("d-none");
+                    setSerialActionButtonState($actionBtn, false);
+                    $summary.text("Enter quantity to add serial numbers.");
+                    $inputWrapper.empty().addClass("d-none");
                     return;
                 }
 
-                let html = "";
-                for (let i = 0; i < serialCount; i++) {
-                    const currentValue = values[i] ? escapeHtml(values[i]) : "";
-                    html += `<input type="text" class="form-control serial-no-input mb-1" placeholder="Serial No ${i + 1}" value="${currentValue}">`;
+                if (requestedQty > MAX_SERIAL_QTY) {
+                    $summary.text(`Quantity capped at ${MAX_SERIAL_QTY}. Enter serials for ${MAX_SERIAL_QTY}.`);
                 }
-                $container.html(html);
+
+                const hiddenCount = Array.isArray(preferredValues) ? values.length : serialCount;
+                let html = "";
+                let filledCount = 0;
+                for (let i = 0; i < hiddenCount; i++) {
+                    const currentValue = values[i] ? String(values[i]).trim() : "";
+                    if (currentValue !== "") {
+                        filledCount += 1;
+                    }
+                    html += `<input type="hidden" class="serial-no-input" value="${escapeHtml(currentValue)}">`;
+                }
+
+                $inputWrapper.html(html).removeClass("d-none");
+                $actionBtn.removeClass("d-none");
+                setSerialActionButtonState($actionBtn, filledCount > 0);
+                $summary.text(`${filledCount}/${serialCount} serial number${serialCount === 1 ? "" : "s"} added`);
             }
+
+            function buildSerialInputRow(index, value = "") {
+                return `
+                    <div class="row mb-2 serial-input-row">
+                        <div class="col-10">
+                            <label class="form-label">Serial No ${index + 1}</label>
+                            <input type="text" class="form-control modal-serial-input" data-index="${index}" value="${escapeHtml(value)}" placeholder="Serial No ${index + 1}">
+                        </div>
+                        <div class="col-2 d-flex align-items-end">
+                            <button type="button" class="btn btn-outline-danger  w-100 remove-serial-row-btn" title="Remove this serial">–</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function refreshSerialModalRows() {
+                const serialCount = parseInt($("#serialNumberModal").data("serial-count"), 10) || 0;
+                const $rows = $("#serialNumberModal .serial-input-row");
+                $rows.each(function(index) {
+                    $(this).find(".form-label").text(`Serial No ${index + 1}`);
+                    $(this).find(".modal-serial-input").attr("data-index", index).attr("placeholder", `Serial No ${index + 1}`);
+                });
+                const filledCount = $rows.find(".modal-serial-input").filter(function() {
+                    return $(this).val().trim() !== "";
+                }).length;
+                $("#serialNumberModal .serial-count-text").text(`${filledCount} of ${serialCount} serials added`);
+                $("#serialNumberModal .add-serial-input-btn").toggleClass("d-none", $rows.length >= serialCount);
+                $rows.find(".remove-serial-row-btn").toggleClass("d-none", $rows.length <= 1);
+            }
+
+            function openSerialModalForRow($row) {
+                activeSerialModalRow = $row;
+                const qtyRaw = parseFloat($row.find(".quantity-input").val());
+                const requestedQty = Number.isFinite(qtyRaw) ? Math.max(0, Math.floor(qtyRaw)) : 0;
+                const serialCount = Math.min(requestedQty, MAX_SERIAL_QTY);
+                const $modalBody = $("#serialNumberModal .serial-number-list");
+                const currentValues = $row.find(".serial-no-input").map(function() {
+                    return $(this).val();
+                }).get();
+
+                $modalBody.empty();
+                $("#serialNumberModal").data("serial-count", serialCount);
+                $("#serialNumberModal .serial-count-text").text(`0 of ${serialCount} serials added`);
+
+                if (serialCount === 0) {
+                    $modalBody.append('<p class="text-muted">Enter quantity first, then add serial numbers.</p>');
+                    $("#serialNumberModal .add-serial-input-btn").addClass("d-none");
+                } else {
+                    const rowsToShow = serialCount;
+                    for (let i = 0; i < rowsToShow; i++) {
+                        const value = currentValues[i] ? currentValues[i] : "";
+                        $modalBody.append(buildSerialInputRow(i, value));
+                    }
+                    refreshSerialModalRows();
+                }
+
+                if (requestedQty > MAX_SERIAL_QTY) {
+                    $("#serialNumberModal .serial-warning").removeClass("d-none").text(`Quantity capped at ${MAX_SERIAL_QTY}. Please use ${MAX_SERIAL_QTY} serials.`);
+                } else {
+                    $("#serialNumberModal .serial-warning").addClass("d-none");
+                }
+
+                $("#serialNumberModal").modal("show");
+            }
+
+            $(document).on("click", "#saveSerialNumbersBtn", function() {
+                if (!activeSerialModalRow) return;
+
+                const serialCount = parseInt($("#serialNumberModal").data("serial-count"), 10) || 0;
+                const serialInputs = $("#serialNumberModal .modal-serial-input");
+                const values = [];
+                let hasBlank = false;
+
+                serialInputs.each(function() {
+                    const value = $(this).val().trim();
+                    values.push(value);
+                    if (value === "") {
+                        hasBlank = true;
+                    }
+                });
+
+                if (serialInputs.length !== serialCount) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Missing serials',
+                        text: `Please add ${serialCount} serial numbers before saving. You have entered ${serialInputs.length}.`,
+                    });
+                    return;
+                }
+
+                // if (hasBlank) {
+                //     Swal.fire({
+                //         icon: 'warning',
+                //         title: 'Incomplete serials',
+                //         text: 'Please enter all serial numbers before saving.',
+                //     });
+                //     return;
+                // }
+
+                updateSerialNoInputsForRow(activeSerialModalRow, values);
+                $("#serialNumberModal").modal("hide");
+            });
+
+            $(document).on("click", "#serialNumberModal .add-serial-input-btn", function() {
+                const serialCount = parseInt($("#serialNumberModal").data("serial-count"), 10) || 0;
+                const $modalBody = $("#serialNumberModal .serial-number-list");
+                const currentCount = $modalBody.find(".serial-input-row").length;
+
+                if (currentCount >= serialCount) {
+                    return;
+                }
+
+                $modalBody.append(buildSerialInputRow(currentCount, ""));
+                refreshSerialModalRows();
+            });
+
+            $(document).on("click", "#serialNumberModal .remove-serial-row-btn", function() {
+                $(this).closest(".serial-input-row").remove();
+                refreshSerialModalRows();
+            });
 
             function validateFullPayment() {
                 const payable = parseIndianNumber($("#grand-total").text());
@@ -2058,8 +2264,16 @@
                 updateSerialNoInputsForRow($(this));
             });
 
-            $(document).on("input change", ".quantity-input", function() {
+            $(document).on("input", ".quantity-input", function() {
                 updateSerialNoInputsForRow($(this).closest(".form-row"));
+            });
+
+            $(document).on("change", ".quantity-input", function() {
+                updateSerialNoInputsForRow($(this).closest(".form-row"));
+            });
+
+            $(document).on("click", ".serial-no-action-btn", function() {
+                openSerialModalForRow($(this).closest(".form-row"));
             });
             // Add new form row dynamically
             $(document).on("click", ".add-row", function() {
@@ -2087,16 +2301,22 @@
                                                         <span class="error text-danger product-error"></span>
                                                     </div>
                                                 </div>
-                                                <div class="col-lg-2 col-sm-12 col-12">
+                                                <div class="col-lg-1 col-sm-12 col-6">
                                                     <div class="form-group">
-                                                        <label>Serial No</label>
                                                         <div class="serial-no-container">
-                                                            <small class="text-muted">Enter quantity to add serial numbers.</small>
+                                                            <div class="serial-no-header">
+                                                                <label>Serial No</label>
+                                                                <button type="button" class="serial-no-action-btn d-none" title="Add Serial Numbers" aria-label="Add Serial Numbers">
+                                                                    <i class="fa fa-pencil"></i>
+                                                                </button>
+                                                            </div>
+                                                            <small class="text-muted serial-no-summary">Enter quantity to add serial numbers.</small>
+                                                            <div class="serial-no-input-wrapper d-none"></div>
                                                         </div>
                                                         <span class="error text-danger serial-error"></span>
                                                     </div>
                                                 </div>
-                                                <div class="col-lg-1 col-sm-12 col-6">
+                                                <div class="col-lg-2 col-sm-12 col-6">
                                                     <div class="form-group">
                                                         <label>Material Price</label>
                                                         <input type="text"  inputmode="decimal" name="price[]" class="form-control price-input" placeholder="Enter Price" min="0" oninput="this.value = this.value < 0 ? 0 : this.value">
@@ -2106,7 +2326,7 @@
                                                 <div class="col-lg-1 col-sm-12 col-6">
                                                     <div class="form-group">
                                                         <label>Quantity</label>
-                                                        <input type="text" name="quantity[]" class="form-control quantity-input" placeholder="Qty" value="0" min="0" step="0.01" inputmode="decimal" oninput="this.value = this.value < 0 ? 0 : this.value">
+                                                        <input type="text" name="quantity[]" class="form-control quantity-input" placeholder="Qty" value="0" min="0" max="50" step="0.01" inputmode="decimal" oninput="this.value = this.value < 0 ? 0 : (this.value > 50 ? 50 : this.value)">
                                                         <span class="error text-danger"></span>
                                                     </div>
                                                 </div>
@@ -2126,7 +2346,7 @@
                                                 </div>
                                                 <div class="col-lg-1 col-sm-12 col-12">
                                                     <div class="form-group">
-                                                        <label>Total Amount</label>
+                                                        <label>Total Amt</label>
                                                         <input type="text" name="total[]" class="form-control total-input" placeholder="0" readonly>
                                                     </div>
                                                 </div>
@@ -2832,6 +3052,9 @@
                         isValid = false;
                     }
                     const serialInputs = $(this).find(".serial-no-input");
+                    const quantity = parseFloat(quantityInput.val()) || 0;
+                    const expectedSerialCount = Math.min(Math.max(Math.floor(quantity), 0), MAX_SERIAL_QTY);
+
                     if (serialInputs.length > 0) {
                         let hasBlankSerial = false;
                         serialInputs.each(function() {
@@ -2839,11 +3062,17 @@
                                 hasBlankSerial = true;
                             }
                         });
-                        if (hasBlankSerial) {
-                            $(this).find(".serial-error").text("Please enter all serial numbers.");
-                            isValid = false;
-                        }
+                        // if (hasBlankSerial) {
+                        //     // quantityInput.closest('.form-group').find('.error').text("Please enter all serial numbers.");
+                        //     isValid = false;
+                        // }
                     }
+
+                    if (expectedSerialCount > 0 && serialInputs.length !== expectedSerialCount) {
+                        quantityInput.closest('.form-group').find('.error').text(`Please add ${expectedSerialCount} serial numbers for this row.`);
+                        isValid = false;
+                    }
+
                     if (discountInput.val().trim() !== "" && (parseFloat(discountInput.val()) < 0 ||
                             parseFloat(discountInput.val()) > 100)) {
                         discountInput.closest(".form-group").find(".error").text(
@@ -3212,4 +3441,27 @@
             }
         });
     </script>
+
+    <div class="modal fade" id="serialNumberModal" tabindex="-1" aria-labelledby="serialNumberModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="serialNumberModalLabel">Enter Serial Numbers</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">x</button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <button type="button" class="btn btn-outline-primary btn-sm add-serial-input-btn">+ Add Serial</button>
+                        <span class="serial-count-text text-muted"></span>
+                    </div>
+                    <div class="alert alert-warning py-2 mb-3 serial-warning d-none" role="alert"></div>
+                    <div class="serial-number-list"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveSerialNumbersBtn">Save Serial Numbers</button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endpush

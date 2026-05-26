@@ -1517,8 +1517,7 @@
             // Edit icon button
             @if (app('hasPermission')(3, 'edit'))
                 if (
-                    parseFloat(purchase.total_return || 0) === 0 &&
-                    getMaterialInStatusValue(purchase) !== 'completed'
+                    parseFloat(purchase.total_return || 0) === 0 
                 ) {
                     actionBtns += `<a class="btn-icon-mobile btn-edit" href="/edit-purchase/${purchase.id}" title="Edit Purchase">
                         <i class="fas fa-edit"></i>
@@ -2707,8 +2706,7 @@
 
                     @if (app('hasPermission')(3, 'edit'))
                         if (
-                            parseFloat(o.total_return || 0) === 0 &&
-                            getMaterialInStatusValue(o) !== 'completed'
+                            parseFloat(o.total_return || 0) === 0
                         ) {
                             buttons += `
                         <a class="me-3" href="/edit-purchase/${o.id}">
