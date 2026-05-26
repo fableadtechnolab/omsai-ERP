@@ -48,6 +48,17 @@ class AttendanceController extends Controller
             $userId = (int) $request->input('selectedSubAdminId');
         }
 
+        $parseTimeStr = function($timeStr) {
+            if (empty($timeStr)) return null;
+            if (preg_match('/(\d+)h\s*(\d+)m/', $timeStr, $matches)) {
+                return sprintf('%02d:%02d:00', $matches[1], $matches[2]);
+            }
+            return null;
+        };
+
+        $durationTime = $parseTimeStr($request->duration);
+        $overtimeTime = $parseTimeStr($request->overtime);
+
         Attendance::updateOrCreate(
             ['user_id' => $request->user_id, 'date' => $request->date],
             [
@@ -57,6 +68,8 @@ class AttendanceController extends Controller
                 'check_out_time' => $request->check_out_time,
                 'reason' => $request->reason,
                 'extraday' => $request->extraday,
+                'duration' => $durationTime,
+                'overtime' => $overtimeTime,
             ]
         );
 
@@ -105,6 +118,17 @@ class AttendanceController extends Controller
             ], 422);
         }
 
+        $parseTimeStr = function($timeStr) {
+            if (empty($timeStr)) return null;
+            if (preg_match('/(\d+)h\s*(\d+)m/', $timeStr, $matches)) {
+                return sprintf('%02d:%02d:00', $matches[1], $matches[2]);
+            }
+            return null;
+        };
+
+        $durationTime = $parseTimeStr($request->duration);
+        $overtimeTime = $parseTimeStr($request->overtime);
+
         for ($date = clone $startDate; $date->lte($endDate); $date->addDay()) {
             $currentDate = $date->toDateString();
             foreach ($staffIds as $staffId) {
@@ -117,6 +141,8 @@ class AttendanceController extends Controller
                         'check_out_time' => $request->check_out_time,
                         'reason' => $request->reason,
                         'extraday' => $request->extraday,
+                        'duration' => $durationTime,
+                        'overtime' => $overtimeTime,
                     ]
                 );
             }
@@ -336,6 +362,175 @@ class AttendanceController extends Controller
             'message'     => "✅ Checked Out | {$totalHours} hrs | {$statusLabel}",
             'status'      => $status,
             'total_hours' => $totalHours,
+        ]);
+    }
+
+    // =========================================================
+    // MANAGE ATTENDANCE — Summary Table (Page 2)
+    // GET /api/attendance/summary?month=5&year=2026
+    // =========================================================
+    public function summary(Request $request)
+    {
+        $user    = Auth::guard('api')->user();
+        $role    = $user->role;
+        $branchId = $user->id;
+
+        $selectedSubAdminId = $request->query('selectedSubAdminId');
+        if ($role === 'admin' && !empty($selectedSubAdminId) && is_numeric($selectedSubAdminId)) {
+            $branchId = (int) $selectedSubAdminId;
+        }
+
+        $month = (int) $request->query('month', date('n'));
+        $year  = (int) $request->query('year',  date('Y'));
+
+        $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endDate   = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+        $totalDaysInMonth = $startDate->daysInMonth;
+
+        // Get all staff for this branch
+        $staffList = User::where('role', 'staff')
+            ->where('isDeleted', 0)
+            ->where('branch_id', $branchId)
+            ->get(['id', 'name', 'profile_image']);
+
+        $imagePath = env('ImagePath', '/');
+
+        $summary = [];
+        foreach ($staffList as $staff) {
+            $attendances = Attendance::where('user_id', $staff->id)
+                ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+                ->get();
+
+            $presentDays  = 0;
+            $absentDays   = 0;
+            $leaveDays    = 0;
+            $totalWorkMin = 0;
+            $totalOtMin   = 0;
+            $totalLateMin = 0;
+
+            foreach ($attendances as $att) {
+                $status = $att->status ?? 'A';
+                if ($status === 'P')       $presentDays += 1;
+                elseif ($status === 'H')   $presentDays += 0.5;
+                elseif ($status === 'A')   $absentDays  += 1;
+
+                $wh = (float) ($att->work_hours ?? 0);
+                $totalWorkMin += (int) round($wh * 60);
+
+                $ot = (float) ($att->overtime_hours ?? 0);
+                $totalOtMin += (int) round($ot * 60);
+
+                // late_hours column may not exist — default 0
+                $lh = (float) ($att->late_hours ?? 0);
+                $totalLateMin += (int) round($lh * 60);
+            }
+
+            $fmt = fn(int $m) => ($m >= 60 ? floor($m / 60) . 'h ' . ($m % 60) . 'm' : '0h ' . $m . 'm');
+
+            $photoUrl = $staff->profile_image
+                ? url($imagePath . 'storage/' . $staff->profile_image)
+                : url($imagePath . 'admin/assets/img/profiles/avatar-01.jpg');
+
+            $summary[] = [
+                'id'           => $staff->id,
+                'name'         => ucwords($staff->name),
+                'photo'        => $photoUrl,
+                'total_days'   => $totalDaysInMonth,
+                'present_days' => $presentDays,
+                'work_hours'   => $fmt($totalWorkMin),
+                'overtime'     => $fmt($totalOtMin),
+                'late_hours'   => $fmt($totalLateMin),
+                'leaves'       => $leaveDays,
+                'absent'       => $absentDays,
+            ];
+        }
+
+        return response()->json([
+            'status'  => true,
+            'summary' => $summary,
+            'month'   => $month,
+            'year'    => $year,
+        ]);
+    }
+
+    // =========================================================
+    // MANAGE ATTENDANCE — Employee Check-in History (Page 3)
+    // GET /api/attendance/employee-history/{id}?month=5&year=2026
+    // =========================================================
+    public function employeeHistory(Request $request, $employee_id)
+    {
+        $user     = Auth::guard('api')->user();
+        $role     = $user->role;
+        $branchId = $user->id;
+
+        $selectedSubAdminId = $request->query('selectedSubAdminId');
+        if ($role === 'admin' && !empty($selectedSubAdminId) && is_numeric($selectedSubAdminId)) {
+            $branchId = (int) $selectedSubAdminId;
+        }
+
+        $month = (int) $request->query('month', date('n'));
+        $year  = (int) $request->query('year',  date('Y'));
+
+        $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endDate   = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+
+        $employee = User::find($employee_id);
+        if (!$employee) {
+            return response()->json(['status' => false, 'message' => 'Employee not found.'], 404);
+        }
+
+        // Build a full calendar of days; show all days including week-off / absent
+        $records = [];
+        $allAttendances = Attendance::where('user_id', $employee_id)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->get()
+            ->keyBy('date');
+
+        for ($day = clone $startDate; $day->lte($endDate); $day->addDay()) {
+            $dateStr = $day->toDateString();
+            $att     = $allAttendances->get($dateStr);
+            $status  = $att->status ?? null;
+
+            // Determine display status label
+            $isSunday = $day->dayOfWeek === Carbon::SUNDAY;
+            $isFuture = $day->isAfter(Carbon::today());
+
+            if ($isSunday && !$att)       $statusLabel = 'Week Off';
+            elseif (!$att && $isFuture)   $statusLabel = '-';
+            elseif (!$att)                $statusLabel = 'absent';
+            elseif ($status === 'P')      $statusLabel = 'present';
+            elseif ($status === 'H')      $statusLabel = 'Half Day';
+            elseif ($status === 'A')      $statusLabel = 'absent';
+            else                          $statusLabel = $status ?? '-';
+
+            $wh = ($att && $att->work_hours > 0)
+                ? ((int) floor($att->work_hours) . 'h ' . (int) round(fmod($att->work_hours, 1) * 60) . 'm')
+                : '-';
+            $ot = ($att && $att->overtime_hours > 0)
+                ? ((int) floor($att->overtime_hours) . 'h ' . (int) round(fmod($att->overtime_hours, 1) * 60) . 'm')
+                : '-';
+            $late = ($att && isset($att->late_hours) && $att->late_hours > 0)
+                ? ((int) floor($att->late_hours) . 'h ' . (int) round(fmod($att->late_hours, 1) * 60) . 'm')
+                : '-';
+
+            $records[] = [
+                'date'      => $day->format('M d, Y'),
+                'check_in'  => $att->check_in_time  ?? '-',
+                'check_out' => $att->check_out_time ?? '-',
+                'work_hours'=> $wh,
+                'overtime'  => $ot,
+                'late'      => $late,
+                'status'    => $statusLabel,
+            ];
+        }
+
+        // Reverse so most recent day is first
+        $records = array_reverse($records);
+
+        return response()->json([
+            'status'   => true,
+            'employee' => ucwords($employee->name),
+            'records'  => $records,
         ]);
     }
 }

@@ -52,17 +52,118 @@
     color: #6c757d;
     font-size: 14px;
 }
+
+/* ============================================================
+   MANAGE ATTENDANCE — Summary Table & History Rows
+   ============================================================ */
+#manageAttendanceModal .modal-dialog { max-width: 96vw; }
+
+.att-summary-table thead th {
+    background-color: #1b2850;
+    color: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+    vertical-align: middle;
+    padding: 10px 12px;
+}
+.att-summary-table tbody td {
+    vertical-align: middle;
+    padding: 10px 12px;
+    font-size: 13px;
+}
+.att-summary-table tbody tr:hover { background-color: #f8f9ff; }
+
+.emp-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 8px;
+}
+
+.btn-view-history {
+    background: #17a2b8;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .2s;
+}
+.btn-view-history:hover { background: #138496; color: #fff; }
+.btn-view-history.active { background: #e67e22; }
+
+.history-expand-row td {
+    padding: 0 !important;
+    background: #f4f7fb;
+    border-top: none !important;
+}
+.history-expand-inner {
+    padding: 16px 24px;
+    border-left: 4px solid #17a2b8;
+}
+.history-expand-inner h6 {
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #1b2850;
+    font-size: 13px;
+}
+
+.att-history-table thead th {
+    background-color: #1b2850;
+    color: #fff;
+    font-size: 11px;
+    white-space: nowrap;
+    padding: 8px 10px;
+    vertical-align: middle;
+}
+.att-history-table tbody td {
+    font-size: 12px;
+    padding: 7px 10px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+.att-history-table tbody tr:nth-child(even) { background: #edf1f7; }
+
+.status-present  { color: #27ae60; font-weight: 600; }
+.status-absent   { color: #e74c3c; font-weight: 600; }
+.status-weekoff  { color: #7f8c8d; font-weight: 600; }
+.status-halfday  { color: #f39c12; font-weight: 600; }
+
+.ma-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ma-filter-bar select { min-width: 90px; font-size: 13px; }
+.btn-all-attendance {
+    background: #ff6b35;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .2s;
+}
+.btn-all-attendance:hover { background: #e55a25; }
     </style>
     <div class="content">
         <div class="page-header">
             <div class="page-title">
                 <h4>All Attendance</h4>
             </div>
-            <div class="page-btn">
+            <div class="page-btn d-flex gap-2">
                 @if(auth()->user()->role !== 'staff')
                 <a href="javascript:void(0);" class="btn btn-added" id="addAllBtn">
                     <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" class="me-1" alt="img">
                     Add All Attendance
+                </a>
+                <a href="{{ route('attendance.manage') }}" class="btn btn-primary" style="background:#e74c3c;border-color:#e74c3c;">
+                    <i class="fa fa-chart-bar me-1"></i> Manage Attendance
                 </a>
                 @endif
             </div>
@@ -211,43 +312,55 @@
                     <div class="modal-body">
                         <input type="hidden" name="user_id" id="user_id">
                         <input type="hidden" name="date" id="date">
-                        <div class="mb-2">
-                            <label>Status</label>
-                            <select class="form-select" name="status" id="status">
-                                <option value="P">Present</option>
-                                <option value="H">Half Day</option>
-                                <option value="A">Absent</option>
-                            </select>
-                            <div class="text-danger" id="error_status"></div>
+                        
+                        <div class="row">
+                            <!-- Row 1: Status | Extra Day -->
+                            <div class="col-md-6 mb-3">
+                                <label>Status</label>
+                                <select class="form-select" name="status" id="status">
+                                    <option value="P">Present</option>
+                                    <option value="H">Half Day</option>
+                                    <option value="A">Absent</option>
+                                </select>
+                                <div class="text-danger" id="error_status"></div>
+                            </div>
+                            <div class="col-md-6 mb-3" id="extraday-field" style="display: none;">
+                                <label>Extra Day</label>
+                                <select class="form-select" name="extraday" id="extraday">
+                                    <option value="0">No</option>
+                                    <option value="1">Yes</option>
+                                </select>
+                                <div class="text-danger" id="error_extraday"></div>
+                            </div>
 
-                        </div>
-                        <div class="mb-2">
-                            <label>Check-In Time</label>
-                            <input type="time" class="form-control" name="check_in_time" id="check_in_time">
-                            <div class="text-danger" id="error_check_in_time"></div>
+                            <!-- Row 2: Check-In Time | Check-Out Time -->
+                            <div class="col-md-6 mb-3">
+                                <label>Check-In Time</label>
+                                <input type="time" class="form-control" name="check_in_time" id="check_in_time">
+                                <div class="text-danger" id="error_check_in_time"></div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>Check-Out Time</label>
+                                <input type="time" class="form-control" name="check_out_time" id="check_out_time">
+                                <div class="text-danger" id="error_check_out_time"></div>
+                            </div>
 
-                        </div>
-                        <div class="mb-2">
-                            <label>Check-Out Time</label>
-                            <input type="time" class="form-control" name="check_out_time" id="check_out_time">
-                            <div class="text-danger" id="error_check_out_time"></div>
-                        </div>
-                        <div class="mb-2" id="extraday-field" style="display: none;">
-                            <label>Extra Day</label>
-                            <select class="form-select" name="extraday" id="extraday">
-                                <option value="0">No</option>
-                                <option value="1">Yes</option>
-                            </select>
-                            <div class="text-danger" id="error_extraday"></div>
-                        </div>
-                        <div class="mb-2" id="overtime-field" style="display: none;">
-                            <label>Overtime Hours</label>
-                            <input type="text" class="form-control" id="overtime_display" readonly style="background-color: #e9ecef;">
-                        </div>
-                        <div class="mb-2">
-                            <label>Reason</label>
-                            <textarea class="form-control" name="reason" id="reason"></textarea>
-                            <div class="text-danger" id="error_reason"></div>
+                            <!-- Row 3: Duration | Overtime -->
+                            <div class="col-md-6 mb-3">
+                                <label>Duration</label>
+                                <input type="text" class="form-control bg-light" name="duration" id="duration_display" readonly placeholder="0h 0m">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>Overtime</label>
+                                <input type="text" class="form-control bg-light" name="overtime" id="overtime_display" readonly placeholder="0h 0m">
+                            </div>
+
+                            <!-- Row 4: Reason -->
+                            <div class="col-md-12 mb-3">
+                                <label>Reason</label>
+                                <textarea class="form-control" name="reason" id="reason" rows="2"></textarea>
+                                <div class="text-danger" id="error_reason"></div>
+                            </div>
                         </div>
                     </div>
                     {{-- <div style="padding: 1rem;">
@@ -351,11 +464,82 @@
         </div>
     </div>
     @endif
+
+    {{-- ============================================================
+         MANAGE ATTENDANCE MODAL (Page 2 + 3)
+         ============================================================ --}}
+    <div class="modal fade" id="manageAttendanceModal" tabindex="-1" aria-labelledby="manageAttendanceModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header py-2 px-3" style="background:#1b2850;">
+                    <h5 class="modal-title text-white mb-0" id="manageAttendanceModalLabel">
+                        <i class="fa fa-users me-2"></i>Employee Attendance Summary
+                    </h5>
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        <div class="ma-filter-bar">
+                            <select id="ma-month" class="form-select form-select-sm">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                            <select id="ma-year" class="form-select form-select-sm">
+                                @for ($y = date('Y'); $y >= date('Y') - 3; $y--)
+                                    <option value="{{ $y }}">{{ $y }}</option>
+                                @endfor
+                            </select>
+                            <button type="button" class="btn-all-attendance" id="ma-apply-filter">Apply</button>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-0">
+                    <div id="ma-summary-loading" class="text-center py-5 d-none">
+                        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                        <p class="mt-2 text-muted">Loading attendance data…</p>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0 att-summary-table" id="ma-summary-table">
+                            <thead>
+                                <tr>
+                                    <th>EMPLOYEE</th>
+                                    <th>TOTAL DAYS</th>
+                                    <th>PRESENT DAYS</th>
+                                    <th>WORK HOURS</th>
+                                    <th>OVERTIME</th>
+                                    <th>LATE HOURS</th>
+                                    <th>LEAVES</th>
+                                    <th>ABSENT</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ma-summary-tbody">
+                                <tr><td colspan="9" class="text-center text-muted py-4">Click "Apply" to load attendance data.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
 @endsection
 
 @push('js')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        @php
+            $setting = \App\Models\Setting::first();
+            // Fallback to 09:00 if not set
+            $working_hours = $setting && $setting->working_hours ? $setting->working_hours : '09:00';
+        @endphp
+        var companyWorkingHours = '{{ $working_hours }}';
+
         $(document).ready(function() {
             const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
             // console.log(selectedSubAdminId);
@@ -414,6 +598,46 @@
             $('#select-date, #searchStaff').on('change input', function() {
                 fetchAttendanceData();
             });
+
+            // Auto calculate duration and overtime
+            function calculateDurationOvertime() {
+                var checkIn = $('#check_in_time').val();
+                var checkOut = $('#check_out_time').val();
+                
+                if (checkIn && checkOut) {
+                    var inTime = new Date("1970-01-01T" + checkIn + "Z");
+                    var outTime = new Date("1970-01-01T" + checkOut + "Z");
+                    
+                    if (outTime < inTime) {
+                        outTime.setDate(outTime.getDate() + 1); // Cross midnight
+                    }
+                    
+                    var diffMs = outTime - inTime;
+                    var diffHrs = diffMs / 3600000;
+                    
+                    var durH = Math.floor(diffHrs);
+                    var durM = Math.round((diffHrs - durH) * 60);
+                    $('#duration_display').val(durH + 'h ' + durM + 'm');
+                    
+                    // Parse company working hours
+                    var whParts = companyWorkingHours.split(':');
+                    var whHrs = parseFloat(whParts[0]) + (parseFloat(whParts[1] || 0) / 60);
+                    
+                    if (diffHrs > whHrs) {
+                        var otHrs = diffHrs - whHrs;
+                        var oH = Math.floor(otHrs);
+                        var oM = Math.round((otHrs - oH) * 60);
+                        $('#overtime_display').val(oH + 'h ' + oM + 'm');
+                    } else {
+                        $('#overtime_display').val('0h 0m');
+                    }
+                } else {
+                    $('#duration_display').val('');
+                    $('#overtime_display').val('');
+                }
+            }
+            
+            $('#check_in_time, #check_out_time').on('change', calculateDurationOvertime);
 
             $('#addAllBtn').on('click', function() {
                 $('#bulk_user_id').val('');
@@ -579,14 +803,6 @@
                 $('#check_out_time').val($(this).data('checkout'));
                 $('#reason').val($(this).data('reason'));
                 $('#extraday').val($(this).data('extraday'));
-                
-                const overtime = parseFloat($(this).data('overtime')) || 0;
-                $('#overtime_display').val(overtime + ' hrs');
-                if (overtime > 0) {
-                    $('#overtime-field').show();
-                } else {
-                    $('#overtime-field').hide();
-                }
 
                 toggleAttendanceFields(status);
 
@@ -604,6 +820,9 @@
 
                 $('#attendanceForm .text-danger').html('');
                 $('#attendanceModal').modal('show');
+                
+                // Calculate duration and overtime based on loaded times
+                calculateDurationOvertime();
             });
 
             // Submit attendance form
@@ -695,5 +914,187 @@ $('#attendanceModal').on('hidden.bs.modal', function () {
     saveSpinner.addClass('d-none');
 });
         });
+    </script>
+
+    <script>
+    /* ============================================================
+       MANAGE ATTENDANCE — jQuery + AJAX (Pages 2 & 3)
+       ============================================================ */
+    $(document).ready(function() {
+        const authToken = localStorage.getItem('authToken');
+        const selectedSubAdminId = localStorage.getItem('selectedSubAdminId');
+        const apiBase = '{{ url("/api") }}';
+
+        // Pre-select current month/year
+        const now = new Date();
+        $('#ma-month').val(now.getMonth() + 1);
+        $('#ma-year').val(now.getFullYear());
+
+        // Open modal + auto-load on button click
+        $('#manageAttendanceBtn').on('click', function() {
+            $('#manageAttendanceModal').modal('show');
+            loadSummary();
+        });
+
+        // Apply filter
+        $('#ma-apply-filter').on('click', function() {
+            loadSummary();
+        });
+
+        /* --------------------------------------------------------
+           LOAD SUMMARY TABLE (Page 2)
+           -------------------------------------------------------- */
+        function loadSummary() {
+            const month = $('#ma-month').val();
+            const year  = $('#ma-year').val();
+
+            $('#ma-summary-loading').removeClass('d-none');
+            $('#ma-summary-tbody').html('<tr><td colspan="9" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</td></tr>');
+
+            $.ajax({
+                url: apiBase + '/attendance/summary',
+                method: 'GET',
+                headers: { 'Authorization': 'Bearer ' + authToken },
+                data: { month: month, year: year, selectedSubAdminId: selectedSubAdminId },
+                success: function(res) {
+                    $('#ma-summary-loading').addClass('d-none');
+                    if (!res.status || !res.summary || res.summary.length === 0) {
+                        $('#ma-summary-tbody').html('<tr><td colspan="9" class="text-center text-muted py-4">No staff found for this period.</td></tr>');
+                        return;
+                    }
+                    let html = '';
+                    res.summary.forEach(function(emp) {
+                        html += `
+                            <tr class="emp-summary-row" data-emp-id="${emp.id}" data-emp-name="${emp.name}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img src="${emp.photo}" alt="${emp.name}" class="emp-avatar"
+                                             onerror="this.src='{{ url(env('ImagePath') . 'admin/assets/img/profiles/avatar-01.jpg') }}'">
+                                        <span class="fw-semibold">${emp.name}</span>
+                                    </div>
+                                </td>
+                                <td>${emp.total_days}</td>
+                                <td>${emp.present_days}</td>
+                                <td>${emp.work_hours}</td>
+                                <td>${emp.overtime}</td>
+                                <td>${emp.late_hours}</td>
+                                <td>${emp.leaves}</td>
+                                <td>${emp.absent}</td>
+                                <td>
+                                    <button class="btn-view-history" data-emp-id="${emp.id}" data-emp-name="${emp.name}">
+                                        View History
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="history-expand-row d-none" id="history-row-${emp.id}">
+                                <td colspan="9">
+                                    <div class="history-expand-inner">
+                                        <h6><i class="fa fa-history me-1"></i>Check-in History for ${emp.name}</h6>
+                                        <div id="history-content-${emp.id}" class="text-center py-3">
+                                            <span class="spinner-border spinner-border-sm me-2"></span>Loading…
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>`;
+                    });
+                    $('#ma-summary-tbody').html(html);
+                },
+                error: function(xhr) {
+                    $('#ma-summary-loading').addClass('d-none');
+                    $('#ma-summary-tbody').html('<tr><td colspan="9" class="text-center text-danger py-4">Failed to load data. Please try again.</td></tr>');
+                }
+            });
+        }
+
+        /* --------------------------------------------------------
+           VIEW HISTORY — Expandable Row (Page 3)
+           -------------------------------------------------------- */
+        $(document).on('click', '.btn-view-history', function() {
+            const empId   = $(this).data('emp-id');
+            const empName = $(this).data('emp-name');
+            const $histRow = $('#history-row-' + empId);
+
+            // Toggle
+            if (!$histRow.hasClass('d-none')) {
+                $histRow.addClass('d-none');
+                $(this).removeClass('active').text('View History');
+                return;
+            }
+
+            // Hide all other history rows first
+            $('.history-expand-row').addClass('d-none');
+            $('.btn-view-history').removeClass('active').text('View History');
+
+            // Show this row
+            $histRow.removeClass('d-none');
+            $(this).addClass('active').text('Hide History');
+
+            const month = $('#ma-month').val();
+            const year  = $('#ma-year').val();
+            const $container = $('#history-content-' + empId);
+
+            $container.html('<div class="text-center py-3"><span class="spinner-border spinner-border-sm me-2"></span>Loading history…</div>');
+
+            $.ajax({
+                url: apiBase + '/attendance/employee-history/' + empId,
+                method: 'GET',
+                headers: { 'Authorization': 'Bearer ' + authToken },
+                data: { month: month, year: year, selectedSubAdminId: selectedSubAdminId },
+                success: function(res) {
+                    if (!res.status || !res.records || res.records.length === 0) {
+                        $container.html('<p class="text-muted">No attendance records found for this period.</p>');
+                        return;
+                    }
+
+                    let rows = '';
+                    res.records.forEach(function(r) {
+                        let statusClass = 'text-muted';
+                        let statusText  = r.status;
+                        if (r.status === 'present')  { statusClass = 'status-present'; statusText = 'present'; }
+                        if (r.status === 'absent')   { statusClass = 'status-absent';  statusText = 'absent'; }
+                        if (r.status === 'Week Off') { statusClass = 'status-weekoff'; statusText = 'Week Off'; }
+                        if (r.status === 'Half Day') { statusClass = 'status-halfday'; statusText = 'Half Day'; }
+
+                        rows += `<tr>
+                            <td>${r.date}</td>
+                            <td>${r.check_in}</td>
+                            <td>${r.check_out}</td>
+                            <td>${r.work_hours}</td>
+                            <td>${r.overtime}</td>
+                            <td>${r.late}</td>
+                            <td class="${statusClass}">${statusText}</td>
+                        </tr>`;
+                    });
+
+                    $container.html(`
+                        <div class="table-responsive">
+                            <table class="table table-bordered mb-0 att-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>DATE</th>
+                                        <th>CHECK IN</th>
+                                        <th>CHECK OUT</th>
+                                        <th>WORK HOURS</th>
+                                        <th>OVERTIME</th>
+                                        <th>LATE</th>
+                                        <th>STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>`);
+                },
+                error: function() {
+                    $container.html('<p class="text-danger">Failed to load history. Please try again.</p>');
+                }
+            });
+        });
+
+        // Close history rows when modal closes
+        $('#manageAttendanceModal').on('hidden.bs.modal', function() {
+            $('.history-expand-row').addClass('d-none');
+            $('.btn-view-history').removeClass('active').text('View History');
+        });
+    });
     </script>
 @endpush
