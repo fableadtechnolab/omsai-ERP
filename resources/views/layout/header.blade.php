@@ -1958,7 +1958,7 @@
                         },
                         {
                             enableHighAccuracy: true,
-                            timeout: 20000,   // 20s — mobile GPS can be slow
+                            timeout: 10000,   // 10s — mobile GPS timeout adjusted
                             maximumAge: 0     // Always get fresh location, never cached
                         }
                     );

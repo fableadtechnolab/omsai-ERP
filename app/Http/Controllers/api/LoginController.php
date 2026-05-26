@@ -322,20 +322,21 @@ class LoginController extends Controller
     ): float {
         $earthRadius = 6371000;
 
-        $latFrom = deg2rad($officeLatitude);
-        $lonFrom = deg2rad($officeLongitude);
-        $latTo = deg2rad($employeeLatitude);
-        $lonTo = deg2rad($employeeLongitude);
+        $latFrom = (float) $officeLatitude;
+        $lonFrom = (float) $officeLongitude;
+        $latTo   = (float) $employeeLatitude;
+        $lonTo   = (float) $employeeLongitude;
 
-        $latDelta = $latTo - $latFrom;
-        $lonDelta = $lonTo - $lonFrom;
+        $dLat = deg2rad($latTo - $latFrom);
+        $dLon = deg2rad($lonTo - $lonFrom);
 
-        $angle = 2 * asin(sqrt(
-            pow(sin($latDelta / 2), 2) +
-            cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
-        ));
+        $a = sin($dLat/2) * sin($dLat/2) +
+             cos(deg2rad($latFrom)) * cos(deg2rad($latTo)) *
+             sin($dLon/2) * sin($dLon/2);
 
-        return $angle * $earthRadius;
+        $c = 2 * atan2(sqrt($a), sqrt(1-$a));
+
+        return $earthRadius * $c;
     }
 
     protected function faceRecognition(): FaceRecognitionService
