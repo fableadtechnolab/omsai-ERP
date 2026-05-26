@@ -2087,6 +2087,8 @@
                     }
                 );
             });
+        });
+
 
             // ── Check Out click ────────────────────────────────────────────
             btnOuts.forEach(function(btn) {
