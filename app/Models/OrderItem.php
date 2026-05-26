@@ -33,7 +33,6 @@ class OrderItem extends Model
 
     protected $casts = [
         'product_gst_details' => 'array',
-        'serial_no' => 'array',
         'quantity' => 'decimal:2',
     ];
 

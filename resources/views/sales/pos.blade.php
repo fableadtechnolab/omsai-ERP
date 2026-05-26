@@ -2665,7 +2665,7 @@
             try {
                 const product = await fetchProductByBarcode(decodedText);
                 if (product) {
-                    addProductToCart(product);
+                    await addProductToCart(product);
                 }
             } catch (error) {
                 console.log(error);
@@ -2884,7 +2884,7 @@
                 $('#manualBarcodeInput').val('');
 
                 if (product) {
-                    addProductToCart(product);
+                    await addProductToCart(product);
                 } else {
                     Swal.fire({
                         icon: 'error',
@@ -2906,8 +2906,10 @@
 
         function fetchProductByBarcode(barcode) {
             return new Promise((resolve, reject) => {
+                const entryType = String($('#order_entry_type').val() || 'material').trim();
                 $.ajax({
-                    url: '/api/product-by-barcode/' + encodeURIComponent(barcode),
+                    url: '/api/product-by-barcode/' + encodeURIComponent(barcode) + '?entry_type=' +
+                        encodeURIComponent(entryType),
                     type: 'GET',
                     headers: {
                         "Authorization": "Bearer " + authToken,
@@ -2928,6 +2930,83 @@
                 new URLSearchParams(window.location.search).get('sale_type') === 'quotation';
         }
 
+        function normalizeSerialNoValue(value) {
+            const normalized = String(value ?? '').trim();
+            return normalized === '' ? null : normalized;
+        }
+
+        function getAvailableSerialsFromProduct(product) {
+            const directSerials = Array.isArray(product?.available_serial_numbers) ? product.available_serial_numbers : [];
+            return directSerials
+                .map(normalizeSerialNoValue)
+                .filter((serial) => serial !== null);
+        }
+
+        function fetchAvailableSerialsByProduct(productId, options = {}) {
+            const entryType = String(options.entryType || $('#order_entry_type').val() || 'material').trim();
+            const orderId = options.orderId ? `&order_id=${encodeURIComponent(options.orderId)}` : '';
+            return new Promise((resolve) => {
+                $.ajax({
+                    url: `/api/products/${encodeURIComponent(productId)}/available-serials?entry_type=${encodeURIComponent(entryType)}${orderId}`,
+                    type: 'GET',
+                    headers: {
+                        "Authorization": "Bearer " + authToken,
+                        "X-CSRF-TOKEN": $('meta[name=\"csrf-token\"]').attr('content')
+                    },
+                    success: function(response) {
+                        const serials = Array.isArray(response?.serial_numbers) ? response.serial_numbers : [];
+                        resolve(serials.map(normalizeSerialNoValue).filter((serial) => serial !== null));
+                    },
+                    error: function() {
+                        resolve([]);
+                    }
+                });
+            });
+        }
+
+        function promptSerialSelection(productName, serialNumbers, preselectedSerial = null) {
+            return new Promise((resolve) => {
+                const optionsHtml = serialNumbers
+                    .map((serial) => `<option value=\"${String(serial).replace(/\"/g, '&quot;')}\">${serial}</option>`)
+                    .join('');
+
+                Swal.fire({
+                    title: `Select Serial Number`,
+                    html: `
+                        <div class=\"text-start\">
+                            <div class=\"mb-2 fw-semibold\">${productName}</div>
+                            <select id=\"posSerialSelectionInput\" class=\"form-control\" style=\"width:100%\">
+                                <option value=\"\">Select serial number</option>
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonText: 'Add',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonColor: '#ff9f43',
+                    didOpen: function() {
+                        const $serialSelect = $('#posSerialSelectionInput');
+                        // Use native select - no Select2, so placeholder option shows properly
+
+                        const selectedValue = normalizeSerialNoValue(preselectedSerial);
+                        if (selectedValue) {
+                            $serialSelect.val(selectedValue);
+                        }
+                    },
+                    preConfirm: function() {
+                        // Serial number is optional - return null if not selected
+                        return normalizeSerialNoValue($('#posSerialSelectionInput').val());
+                    }
+                }).then((result) => {
+                    resolve({
+                        confirmed: !!result.isConfirmed,
+                        serialNo: result.isConfirmed ? normalizeSerialNoValue(result.value) : null
+                    });
+                });
+            });
+        }
+
         /**
          * Add product to cart (works for both barcode and manual search)
          * FIX: Ensure product ID is stored as a string so that Map keys match
@@ -2936,7 +3015,14 @@
          * Add product to cart (works for barcode scan, manual entry, or any product source)
          * @param {Object} product - Product object from API or search
          */
-        function addProductToCart(product) {
+
+        // Utility helpers defined at script scope so they are accessible from
+        // addProductToCart (which is also at script scope, outside document.ready).
+        function parseItemPriceValue(price) {
+            return parseFloat(String(price).replace(/[^0-9.-]+/g, "")) || 0;
+        }
+
+        async function addProductToCart(product) {
             // ----------------------------------------------------------------------
             // 1. Convert ID to both string (Map key) and number (DOM targeting)
             //    Trim any whitespace to avoid mismatches
@@ -2968,7 +3054,9 @@
                 try {
                     let cleanImage = product.image.replace(/\\/g, '').replace(/^"(.*)"$/, '$1');
                     let basePath = '{{ env('ImagePath') }}';
-                    if (cleanImage.startsWith('[')) {
+                    if (/^https?:\/\//i.test(cleanImage) || cleanImage.startsWith('/')) {
+                        productImage = cleanImage;
+                    } else if (cleanImage.startsWith('[')) {
                         let imagesArray = JSON.parse(cleanImage);
                         if (Array.isArray(imagesArray) && imagesArray.length > 0) {
                             productImage = `${basePath}/storage/${imagesArray[0]}`;
@@ -3043,8 +3131,34 @@
             }
 
             if (isPackageProduct && !canAddPackageProduct(numericId, productName)) {
-                return;
+                return false;
             }
+
+            // Determine if this product has serial numbers defined.
+            // A product only goes through serial-selection when it is a material
+            // entry AND the product actually has serial numbers configured.
+            // Products without serial numbers are added via the normal flow.
+            let availableSerialNumbers = getAvailableSerialsFromProduct(product);
+            let selectedSerialNo = normalizeSerialNoValue(product.serial_no_selected);
+
+            // Pre-fetch serials from the API only when the product already has
+            // some serial data attached (i.e. the API returned available_serial_numbers).
+            // This avoids a blocking API call for products that have no serials at all.
+            const productHasSerialsDefined = isMaterialEntryModeEnabled() && !isPackageProduct && availableSerialNumbers.length > 0;
+
+            if (isMaterialEntryModeEnabled() && !isPackageProduct && !availableSerialNumbers.length) {
+                // Try fetching from API to confirm whether this product has serials
+                const fetched = await fetchAvailableSerialsByProduct(numericId, {
+                    entryType: $('#order_entry_type').val() || 'material'
+                });
+                if (fetched.length) {
+                    availableSerialNumbers = fetched;
+                }
+            }
+
+            // requiresSerialSelection is true only when the product actually has
+            // serial numbers available (either from the catalog response or the API).
+            const requiresSerialSelection = isMaterialEntryModeEnabled() && !isPackageProduct && availableSerialNumbers.length > 0;
 
             // ----------------------------------------------------------------------
             // 8. Check if product already exists in cart (use string ID as key)
@@ -3057,7 +3171,7 @@
                         title: 'Package Already Added',
                         text: 'Package quantity is limited to 1.'
                     });
-                    return;
+                    return false;
                 }
                 const nextQuantity = parseQuantityValue(item.quantity) + 1;
 
@@ -3081,7 +3195,15 @@
                     });
                 }
 
-                return;
+                return true;
+            }
+
+            if (requiresSerialSelection) {
+                const serialSelection = await promptSerialSelection(productName, availableSerialNumbers, selectedSerialNo);
+                if (!serialSelection?.confirmed) {
+                    return false;
+                }
+                selectedSerialNo = serialSelection.serialNo;
             }
 
             // ----------------------------------------------------------------------
@@ -3101,6 +3223,8 @@
                 plan_duration_days: packageDurationDays,
                 gst_option: gstOption,
                 product_gst: productGst,
+                serial_no: selectedSerialNo,
+                available_serial_numbers: availableSerialNumbers,
                 start_date: packageDates.start_date,
                 end_date: packageDates.end_date,
                 discount_percentage: 0,
@@ -3111,6 +3235,7 @@
             // 10. Refresh the cart UI
             // ----------------------------------------------------------------------
             updateTotalItems();
+            return true;
         }
 
         let deviceScanPollTimer = null;
@@ -3150,7 +3275,7 @@
                 try {
                     const product = await fetchProductByBarcode(barcode);
                     if (product) {
-                        addProductToCart(product);
+                        await addProductToCart(product);
                     }
                 } catch (error) {
                     console.warn('Failed to process mobile scan:', barcode, error);
@@ -4117,6 +4242,9 @@
                 return parseFloat(String(price).replace(/[^0-9.-]+/g, "")) || 0;
             }
 
+            // Share price parser across script blocks (addProductToCart is defined at script scope).
+            window.parseItemPriceValue = parseItemPriceValue;
+
             function parseQuantityValue(quantity) {
                 const parsedQuantity = parseFloat(String(quantity).replace(/[^0-9.-]+/g, ""));
                 return Number.isFinite(parsedQuantity) ? parsedQuantity : 0;
@@ -4507,6 +4635,16 @@
                                                             <input type="text" name="quantity" value="${formatQuantityValue(item.quantity)}" class="quantity-field" data-id="${item.id}" data-stock="${item.stock}" inputmode="decimal" style="width: 50px;">
                                                             <input type="button" value="+" class="button-plus inc button" data-id="${item.id}">
                                                         </div>
+                                                        ${isMaterialEntryModeEnabled() && !isPackageItem && (item.available_serial_numbers || []).length > 0 ? `
+                                                        <div class="mt-2 w-100">
+                                                            <label class="mb-1" style="font-size: 11px; font-weight: 600; color: #374151;">Serial No</label>
+                                                            <select class="form-control serial-number-select" data-id="${item.id}" style="width: 100%;">
+                                                                <option value="">Select serial number</option>
+                                                                ${(item.available_serial_numbers || []).map(serialNo => `
+                                                                    <option value="${serialNo}" ${String(item.serial_no || '') === String(serialNo) ? 'selected' : ''}>${serialNo}</option>
+                                                                `).join('')}
+                                                            </select>
+                                                        </div>` : ''}
                                                         ${!isMaterialEntryModeEnabled() ? `
                                                         <div style="font-size: 14px; color: #333; margin-bottom: 5px; margin-top:5px;">
                                                             <input
@@ -4597,9 +4735,20 @@
                     $("#posPackageDateSectionContent").html(packageDateSectionHtml);
                     $("#posPackageDateSection").toggle(packageDateSectionHtml.trim().length > 0);
                     initPackageDatePickersPos();
+                    initCartSerialSelectors();
                 } catch (e) {
                     console.error("Error in renderSelectedItems:", e);
                 }
+            }
+
+            function initCartSerialSelectors() {
+                // Use native select - no Select2, so placeholder option shows properly
+                $('.serial-number-select').each(function() {
+                    const $select = $(this);
+                    if ($select.hasClass('select2-hidden-accessible')) {
+                        $select.select2('destroy');
+                    }
+                });
             }
 
             // Product Discount Percentage
@@ -4756,117 +4905,38 @@
                     return symbol + formattedAmount;
                 }
             }
-            $(document).on("click", ".productset", function() {
+            $(document).on("click", ".productset", async function() {
                 var $product = $(this);
-                var productIdNum = $product.data("id");
-                var productIdStr = String(productIdNum);
-                var productName = $product.find("h4").text().trim();
-                var productPrice = $product.find(".productsetcontent h6").text().trim();
-                var categoryId = $product.find(".productsetcontent h1").text().trim();
-                var productImage = $product.find("img").attr("src");
-                var $checkIcon = $product.find(".check-product i");
-                var productStock = parseQuantityValue($product.data("stock"));
-                var isPlan = String($product.data("is-plan") ?? '0');
-                var isPackageProduct = isPackagePlan(isPlan);
-                var gstOption = $product.data("gst-option") || "without_gst";
-                var packageDurationDays = getPackageDurationDays($product.data("plan-duration-days"));
-                var packageDates = isPackageProduct
-                    ? resolvePackageDatesByDuration(packageDurationDays, $product.data("start-date"), $product.data("end-date"))
-                    : {
-                        start_date: normalizeDateInputValue($product.data("start-date")),
-                        end_date: normalizeDateInputValue($product.data("end-date"))
-                    };
-
-                if (!isPackageProduct && !isQuotationModeEnabled() && productStock <= 0) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Out of Stock',
-                        text: 'This Material is currently out of stock.'
-                    });
-                    return;
-                }
-
-                if (isPackageProduct && !canAddPackageProduct(productIdNum, productName)) {
-                    return;
-                }
-
-                // Get product GST data and parse it
                 var productGst = $product.data("product-gst");
                 if (productGst && productGst !== "null") {
                     try {
                         productGst = JSON.parse(productGst);
                     } catch (e) {
-                        productGst = productGst;
+                        // keep original value
                     }
                 } else {
                     productGst = null;
                 }
 
-                // Check if product already exists in cart
-                if (selectedItems.has(productIdStr)) {
-                    let item = selectedItems.get(productIdStr);
-                    if (isPackagePlan(item.is_plan)) {
-                        Swal.fire({
-                            icon: 'info',
-                            title: 'Package Already Added',
-                            text: 'Package quantity is limited to 1.'
-                        });
-                        return;
-                    }
-                    const nextQuantity = parseQuantityValue(item.quantity) + 1;
-
-                    if (isQuotationModeEnabled() || nextQuantity <= parseQuantityValue(item.stock)) {
-                        item.quantity = nextQuantity;
-
-                        // Recalculate discount
-                        let baseAmount = getItemBaseAmount(item);
-                        if (item.discount_percentage > 0) {
-                            item.discount_amount = (baseAmount * item.discount_percentage) / 100;
-                        }
-
-                        selectedItems.set(productIdStr, item);
-                        updateTotalItems();
-                    } else {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Stock Limit',
-                            text: 'Cannot add more than available stock (' + item.stock + ')'
-                        });
-                    }
-                    return;
-                }
-
-                // var uniqueId = productId;
-                selectedItems.set(productIdStr, {
-                    id: productIdStr,
-                    productId: productIdNum,
-                    categoryId: categoryId,
-                    name: productName,
-                    price: productPrice,
-                    image: productImage,
-                    code: "PT001",
-                    quantity: 1,
-                    stock: productStock,
-                    is_plan: isPlan,
-                    plan_duration_days: packageDurationDays,
-                    gst_option: gstOption,
+                const productData = {
+                    id: $product.data("id"),
+                    name: $product.find("h4").text().trim(),
+                    price: parseItemPriceValue($product.find(".productsetcontent h6").text().trim()),
+                    quantity: parseQuantityValue($product.data("stock")),
+                    image: $product.find("img").attr("src"),
+                    category_id: $product.find(".productsetcontent h1").text().trim(),
+                    gst_option: $product.data("gst-option") || "without_gst",
                     product_gst: productGst,
-                    start_date: packageDates.start_date,
-                    end_date: packageDates.end_date,
-                    discount_percentage: 0,
-                    discount_amount: 0
-                });
+                    is_plan: String($product.data("is-plan") ?? '0'),
+                    plan_duration_days: getPackageDurationDays($product.data("plan-duration-days")),
+                    start_date: normalizeDateInputValue($product.data("start-date")),
+                    end_date: normalizeDateInputValue($product.data("end-date")),
+                    available_serial_numbers: Array.isArray($product.data("available-serials")) ?
+                        $product.data("available-serials") : []
+                };
 
-                // console.log("Selected item with GST:", {
-                //     name: productName,
-                //     gst_option: gstOption,
-                //     product_gst: productGst
-                // });
-
-                if ($checkIcon.length) {
-                    $checkIcon.addClass("selected");
-                }
-                updateTotalItems();
+                await addProductToCart(productData);
+                $('#searchResults1').hide();
             });
 
             function getItemBaseAmount(item) {
@@ -4918,7 +4988,6 @@
                     });
                     return;
                 }
-
                 const nextQuantity = parseQuantityValue(item.quantity) + 1;
 
                 if (!isQuotationModeEnabled() && nextQuantity > parseQuantityValue(item.stock)) {
@@ -4992,6 +5061,34 @@
                 $(this).val(formatQuantityValue(newQty));
 
                 updateTotalItems();
+            });
+
+            $(document).on("change", ".serial-number-select", function() {
+                const itemId = String($(this).attr('data-id') || '');
+                if (!itemId || !selectedItems.has(itemId)) {
+                    return;
+                }
+
+                const selectedSerial = normalizeSerialNoValue($(this).val());
+                const duplicateItem = Array.from(selectedItems.entries()).find(([mapItemId, mapItem]) =>
+                    mapItemId !== itemId &&
+                    normalizeSerialNoValue(mapItem?.serial_no) !== null &&
+                    String(mapItem.serial_no).toLowerCase() === String(selectedSerial || '').toLowerCase()
+                );
+
+                if (duplicateItem) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Duplicate Serial',
+                        text: 'This serial is already selected in cart.'
+                    });
+                    $(this).val('').trigger('change.select2');
+                    return;
+                }
+
+                const item = selectedItems.get(itemId);
+                item.serial_no = selectedSerial;
+                selectedItems.set(itemId, item);
             });
 
             $(document).on("click", ".button-minus", function() {
@@ -5275,6 +5372,10 @@
                     isValid = false;
                 }
 
+                if (isMaterialMode) {
+                    // Serial number selection is optional - null is submitted if not selected
+                }
+
                 // if (subtotal <= 0) {
                 //     $(".total-value").append("<span class='error_total' style='color:red; display:block;'>Please select at least one product</span>");
                 //     isValid = false;
@@ -5337,6 +5438,7 @@
                     orderItems.push({
                         product_id: item.productId,
                         quantity: item.quantity,
+                        serial_no: normalizeSerialNoValue(item.serial_no),
                         categoryId: item.categoryId,
                         price: price,
                         start_date: normalizeDateInputValue(item.start_date),
@@ -5637,7 +5739,8 @@
                 const selectedLocation = String($productLocationFilter.val() || '').trim().toLowerCase();
                 const requestData = {
                     search: searchTerm,
-                    selectedSubAdminId: selectedSubAdminId
+                    selectedSubAdminId: selectedSubAdminId,
+                    entry_type: String($('#order_entry_type').val() || 'material').trim()
                 };
 
                 if (selectedType === '0' || selectedType === '1') {
@@ -5776,6 +5879,7 @@
 
                         let displayPrice = formatCurrency(product.price || 0, currencySymbol, currencyPosition);
                         const isPackageProduct = isPackagePlan(product.is_plan);
+                        const availableSerialsJson = JSON.stringify(product.available_serial_numbers || []).replace(/'/g, "&#39;");
                         let outOfStockBadge = '';
                         let disabledClass = '';
                         let addButtonDisabled = '';
@@ -5812,6 +5916,7 @@
                          data-end-date="${normalizeDateInputValue(product.end_date)}"
                          data-gst-option="${gstOption}"
                          data-product-gst='${JSON.stringify(productGst).replace(/'/g, "&#39;")}'
+                         data-available-serials='${availableSerialsJson}'
                          style="position: relative;">
                         ${outOfStockBadge}
                         <div class="productsetimg">
@@ -6075,7 +6180,8 @@
                                         data-end-date="${normalizeDateInputValue(product.end_date)}"
                                         data-category="${product.category_id ?? 0}"
                                         data-gst-option="${product.gst_option || 'without_gst'}"
-                                        data-product-gst='${product.product_gst || ''}'>+ Add</button>
+                                        data-product-gst='${product.product_gst || ''}'
+                                        data-available-serials='${JSON.stringify(product.available_serial_numbers || []).replace(/'/g, "&#39;")}'>+ Add</button>
                                 </div>
                             `);
                             });
@@ -6102,39 +6208,10 @@
                     $resultBox.hide().empty();
                 });
 
-            $(document).on("click", ".add-product", function() {
+            $(document).on("click", ".add-product", async function() {
                 const $btn = $(this);
-                const productIdNum = $btn.data("id"); // number
-                const productIdStr = String(productIdNum); // string key
-                const productName = $btn.data("name");
-                const productPrice = $btn.data("price");
-                const productImage = $btn.data("image");
-                const productStock = parseQuantityValue($btn.data("stock"));
-                const isPlan = String($btn.data("is-plan") ?? 0);
-                const isPackageProduct = isPackagePlan(isPlan);
-                const packageDurationDays = getPackageDurationDays($btn.data("plan-duration-days"));
-                const packageDates = isPackageProduct
-                    ? resolvePackageDatesByDuration(packageDurationDays, $btn.data("start-date"), $btn.data("end-date"))
-                    : {
-                        start_date: normalizeDateInputValue($btn.data("start-date")),
-                        end_date: normalizeDateInputValue($btn.data("end-date"))
-                    };
-                const categoryId = $btn.data("category");
-                const gstOptionItem = $btn.data("gst-option") || "without_gst";
+                const productIdNum = $btn.data("id");
                 let productGst = $btn.data("product-gst") || null;
-
-                if (!isPackageProduct && !isQuotationModeEnabled() && productStock <= 0) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Out of Stock',
-                        text: 'This product is currently out of stock.'
-                    });
-                    return;
-                }
-
-                if (isPackageProduct && !canAddPackageProduct(productIdNum, productName)) {
-                    return;
-                }
 
                 if (productGst && productGst !== "null" && typeof productGst === 'string' && productGst
                     .startsWith('[')) {
@@ -6145,56 +6222,23 @@
                     }
                 }
 
-                if (!selectedItems.has(productIdStr)) {
-                    selectedItems.set(productIdStr, {
-                        id: productIdStr,
-                        productId: productIdNum,
-                        categoryId: categoryId,
-                        name: productName,
-                        price: productPrice,
-                        image: productImage,
-                        code: "PT001",
-                        quantity: 1,
-                        stock: productStock,
-                        is_plan: isPlan,
-                        plan_duration_days: packageDurationDays,
-                        gst_option: gstOptionItem,
-                        product_gst: productGst,
-                        start_date: packageDates.start_date,
-                        end_date: packageDates.end_date,
-                        discount_percentage: 0,
-                        discount_percentage: 0,
-                        discount_amount: 0
-                    });
-                    $btn.prop("disabled", true).text("Added");
-                    updateTotalItems();
-                } else {
-                    let item = selectedItems.get(productIdStr);
-                    if (isPackagePlan(item.is_plan)) {
-                        Swal.fire({
-                            icon: 'info',
-                            title: 'Package Already Added',
-                            text: 'Package quantity is limited to 1.'
-                        });
-                        return;
-                    }
+                const productData = {
+                    id: productIdNum,
+                    name: $btn.data("name"),
+                    price: parseFloat($btn.data("price")) || 0,
+                    image: $btn.data("image"),
+                    quantity: parseQuantityValue($btn.data("stock")),
+                    is_plan: String($btn.data("is-plan") ?? 0),
+                    plan_duration_days: getPackageDurationDays($btn.data("plan-duration-days")),
+                    start_date: normalizeDateInputValue($btn.data("start-date")),
+                    end_date: normalizeDateInputValue($btn.data("end-date")),
+                    category_id: $btn.data("category"),
+                    gst_option: $btn.data("gst-option") || "without_gst",
+                    product_gst: productGst,
+                    available_serial_numbers: Array.isArray($btn.data("available-serials")) ? $btn.data("available-serials") : []
+                };
 
-                    const nextQuantity = parseQuantityValue(item.quantity) + 1;
-
-                    if (isQuotationModeEnabled() || nextQuantity <= parseQuantityValue(item.stock)) {
-                        item.quantity = nextQuantity;
-                        selectedItems.set(productIdStr, item);
-                        updateTotalItems();
-                    } else {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Stock Limit',
-                            text: 'Cannot add more than available stock (' + item.stock + ')',
-                            confirmButtonColor: '#3085d6',
-                            confirmButtonText: 'OK'
-                        });
-                    }
-                }
+                await addProductToCart(productData);
             });
 
             function syncQuotationMode(isChecked) {

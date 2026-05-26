@@ -149,6 +149,195 @@ class SalesController extends Controller
         return $isQuotation ? ('Q-' . $nextSequence) : (string) $nextSequence;
     }
 
+    private function isMaterialSerialEntryType(?string $entryType): bool
+    {
+        return strtolower(trim((string) $entryType)) === 'material';
+    }
+
+    private function normalizeSerialNumberValue($value): ?string
+    {
+        $serial = trim((string) $value);
+        return $serial === '' ? null : $serial;
+    }
+
+    private function decodeSerialNumberList($rawSerialNumbers): array
+    {
+        $decodedList = [];
+
+        if (is_array($rawSerialNumbers)) {
+            $decodedList = $rawSerialNumbers;
+        } elseif (is_string($rawSerialNumbers) && trim($rawSerialNumbers) !== '') {
+            $json = json_decode($rawSerialNumbers, true);
+            if (is_array($json)) {
+                $decodedList = $json;
+            } else {
+                $decodedList = preg_split('/\s*,\s*/', trim($rawSerialNumbers));
+            }
+        }
+
+        $normalized = [];
+        foreach ((array) $decodedList as $value) {
+            $serial = $this->normalizeSerialNumberValue($value);
+            if ($serial !== null) {
+                $normalized[] = $serial;
+            }
+        }
+
+        return array_values(array_unique($normalized));
+    }
+
+    private function getUsedSerialNumbersMap(array $productIds, ?int $excludeOrderId = null): array
+    {
+        $productIds = array_values(array_unique(array_map('intval', $productIds)));
+        if (empty($productIds)) {
+            return [];
+        }
+
+        $query = DB::table('order_items as oi')
+            ->join('orders as o', 'o.id', '=', 'oi.order_id')
+            ->whereIn('oi.product_id', $productIds)
+            ->where('o.entry_type', 'material')
+            ->where('o.isDeleted', '!=', 1)
+            ->where('oi.isDeleted', '!=', 1)
+            ->where(function ($q) {
+                $q->whereNull('o.quotation_status')
+                    ->orWhere('o.quotation_status', '!=', 'quotation');
+            })
+            ->whereNotNull('oi.serial_no')
+            ->where('oi.serial_no', '!=', '');
+
+        if (!empty($excludeOrderId)) {
+            $query->where('oi.order_id', '!=', (int) $excludeOrderId);
+        }
+
+        $rows = $query
+            ->select('oi.product_id', 'oi.serial_no')
+            ->get();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $productId = (int) ($row->product_id ?? 0);
+            if ($productId <= 0) {
+                continue;
+            }
+
+            $serialValues = $this->decodeSerialNumberList($row->serial_no);
+            if (empty($serialValues)) {
+                $singleSerial = $this->normalizeSerialNumberValue($row->serial_no);
+                if ($singleSerial !== null) {
+                    $serialValues = [$singleSerial];
+                }
+            }
+
+            foreach ($serialValues as $serialValue) {
+                $map[$productId][strtolower($serialValue)] = $serialValue;
+            }
+        }
+
+        foreach ($map as $productId => $serialSet) {
+            $map[$productId] = array_values($serialSet);
+        }
+
+        return $map;
+    }
+
+    private function getAvailableSerialNumbersForProduct(Product $product, array $usedSerials = []): array
+    {
+        $allSerials = $this->decodeSerialNumberList($product->serial_no);
+        if (empty($allSerials)) {
+            return [];
+        }
+
+        $usedLookup = [];
+        foreach ($usedSerials as $usedSerial) {
+            $normalized = $this->normalizeSerialNumberValue($usedSerial);
+            if ($normalized !== null) {
+                $usedLookup[strtolower($normalized)] = true;
+            }
+        }
+
+        $available = [];
+        foreach ($allSerials as $serial) {
+            if (!isset($usedLookup[strtolower($serial)])) {
+                $available[] = $serial;
+            }
+        }
+
+        return array_values(array_unique($available));
+    }
+
+    private function validateMaterialItemSerials(array $items, $productsById, ?int $excludeOrderId = null): array
+    {
+        $productIds = [];
+        foreach ($items as $item) {
+            $productId = (int) ($item['product_id'] ?? 0);
+            $quantity = (float) ($item['quantity'] ?? 0);
+            if ($productId > 0 && $quantity > 0) {
+                $productIds[] = $productId;
+            }
+        }
+
+        $usedSerialMap = $this->getUsedSerialNumbersMap($productIds, $excludeOrderId);
+        $errors = [];
+        $requestSerialSet = [];
+
+        foreach ($items as $index => $item) {
+            $productId = (int) ($item['product_id'] ?? 0);
+            $quantity = (float) ($item['quantity'] ?? 0);
+
+            if ($productId <= 0 || $quantity <= 0) {
+                continue;
+            }
+
+            $product = $productsById->get($productId);
+            if (!$product) {
+                $errors[] = "Invalid product in row " . ($index + 1) . ".";
+                continue;
+            }
+
+            if ((int) ($product->is_plan ?? 0) === 1) {
+                continue;
+            }
+
+            // Determine if this product has serial numbers defined.
+            // Products without serial numbers skip all serial validation and
+            // follow the normal (non-serial) add-to-cart flow.
+            $allSerials = $this->decodeSerialNumberList($product->serial_no);
+            $productHasSerialsDefined = !empty($allSerials);
+
+            if (!$productHasSerialsDefined) {
+                // No serial numbers on this product — skip serial validation entirely.
+                continue;
+            }
+
+            $selectedSerial = $this->normalizeSerialNumberValue($item['serial_no'] ?? null);
+            if ($selectedSerial === null) {
+                // Serial number selection is optional. If none is selected,
+                // allow the row and persist NULL in order_items.serial_no.
+                continue;
+            }
+
+            $availableSerials = $this->getAvailableSerialNumbersForProduct(
+                $product,
+                $usedSerialMap[$productId] ?? []
+            );
+
+            if (!in_array($selectedSerial, $availableSerials, true)) {
+                $errors[] = "Serial number '{$selectedSerial}' is not available for material '{$product->name}'.";
+                continue;
+            }
+
+            $serialKey = strtolower($selectedSerial);
+            if (isset($requestSerialSet[$serialKey])) {
+                $errors[] = "Serial number '{$selectedSerial}' is selected multiple times in the same order.";
+            } else {
+                $requestSerialSet[$serialKey] = true;
+            }
+        }
+
+        return $errors;
+    }
+
     public function getHistory($order_id)
     {
         $history = PaymentStore::where('order_id', $order_id)
@@ -411,6 +600,8 @@ class SalesController extends Controller
         $user = Auth::guard('api')->user();
         $selectedSubAdminID = $request->query('selectedSubAdminId');
         $settingsBranchId = $this->resolveSalesSettingsBranchId($user, $selectedSubAdminID);
+        $entryType = strtolower(trim((string) $request->query('entry_type', 'material')));
+        $materialSerialMode = $this->isMaterialSerialEntryType($entryType);
 
         $settings = DB::table('settings')->where('branch_id', $settingsBranchId)->first();
         $currencySymbol = $settings->currency_symbol ?? 'â‚¹';
@@ -436,13 +627,18 @@ class SalesController extends Controller
 
         $search = trim((string) $request->query('search', ''));
         if ($search !== '') {
-            $productsQuery->where(function ($query) use ($search) {
+            $productsQuery->where(function ($query) use ($search, $materialSerialMode) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('SKU', 'like', "%{$search}%")
                     ->orWhere('barcode', 'like', "%{$search}%")
+                    ->orWhere('serial_no', 'like', "%{$search}%")
                     ->orWhereHas('category', function ($categoryQuery) use ($search) {
                         $categoryQuery->where('name', 'like', "%{$search}%");
-                });
+                    });
+
+                if ($materialSerialMode) {
+                    $query->orWhere('serial_no', 'like', '%"' . addcslashes($search, '"\\') . '"%');
+                }
             });
         }
 
@@ -453,78 +649,157 @@ class SalesController extends Controller
         }
 
         $products = $productsQuery->get();
+        $usedSerialMap = [];
+
+        if ($materialSerialMode) {
+            $usedSerialMap = $this->getUsedSerialNumbersMap(
+                $products->pluck('id')->map(fn($id) => (int) $id)->all()
+            );
+        }
+
+        $mappedProducts = $products->map(function ($product) use ($materialSerialMode, $usedSerialMap) {
+            $availableSerialNumbers = [];
+            if ($materialSerialMode && (int) ($product->is_plan ?? 0) === 0) {
+                $availableSerialNumbers = $this->getAvailableSerialNumbersForProduct(
+                    $product,
+                    $usedSerialMap[(int) $product->id] ?? []
+                );
+            }
+
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => $product->price,
+                'quantity' => $product->quantity,
+                'image' => $product->images,
+                'image_url' => $product->image_url,
+                'categoryId' => $product->category_id,
+                'category_name' => $product->category ? $product->category->name : null,
+                'gst_option' => $product->gst_option,
+                'product_gst' => $product->product_gst,
+                'unit' => $product->unit ? $product->unit->unit_name : null,
+                'is_plan' => (int) ($product->is_plan ?? 0),
+                'plan_duration_days' => $product->plan_duration_days,
+                'located_in' => $product->located_in,
+                'start_date' => $product->start_date,
+                'end_date' => $product->end_date,
+                'serial_no' => $product->serial_no,
+                'available_serial_numbers' => $availableSerialNumbers,
+            ];
+        });
+
+        // NOTE: We intentionally do NOT filter out material products that have no
+        // available serial numbers. Products without serial numbers should still
+        // appear in the catalog and follow the normal (non-serial) add-to-cart flow.
+        // Only products that DO have serial numbers defined will go through the
+        // serial-selection prompt (handled on the frontend).
 
         return response()->json([
             'status' => true,
             'currency_symbol' => $currencySymbol,
             'currency_position' => $currencyPosition,
-            'data' => $products->map(function ($product) {
-                return [
+            'data' => $mappedProducts,
+        ]);
+    }
+
+    public function getByBarcode(Request $request, $barcode)
+    {
+        try {
+            $entryType = strtolower(trim((string) $request->query('entry_type', 'material')));
+            $materialSerialMode = $this->isMaterialSerialEntryType($entryType);
+            $excludeOrderId = (int) $request->query('order_id', 0);
+
+            $product = Product::with('category', 'unit')
+                ->where('barcode', $barcode)
+                ->first();
+
+            if (!$product) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Product not found'
+                ], 404);
+            }
+
+            $availableSerialNumbers = [];
+            if ($materialSerialMode && (int) ($product->is_plan ?? 0) === 0) {
+                $usedSerialMap = $this->getUsedSerialNumbersMap([(int) $product->id], $excludeOrderId > 0 ? $excludeOrderId : null);
+                $availableSerialNumbers = $this->getAvailableSerialNumbersForProduct(
+                    $product,
+                    $usedSerialMap[(int) $product->id] ?? []
+                );
+            }
+
+            return response()->json([
+                'status' => true,
+                'product' => [
                     'id' => $product->id,
                     'name' => $product->name,
                     'price' => $product->price,
                     'quantity' => $product->quantity,
+                    'hsn_code' => $product->hsn_code,
+                    'description' => $product->description,
+                    'barcode' => $product->barcode,
                     'image' => $product->images,
-                    'image_url' => $product->image_url,
-                    'categoryId' => $product->category_id,
-                    'category_name' => $product->category ? $product->category->name : null,
+                    'category_id' => $product->category_id,
+                    'brand_id' => $product->brand_id,
+                    'unit_id' => $product->unit_id,
                     'gst_option' => $product->gst_option,
                     'product_gst' => $product->product_gst,
-                    'unit' => $product->unit ? $product->unit->unit_name : null,
                     'is_plan' => (int) ($product->is_plan ?? 0),
                     'plan_duration_days' => $product->plan_duration_days,
-                    'located_in' => $product->located_in,
                     'start_date' => $product->start_date,
                     'end_date' => $product->end_date,
-                ];
-            }),
-        ]);
+                    'serial_no' => $product->serial_no,
+                    'available_serial_numbers' => $availableSerialNumbers,
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
-     public function getByBarcode($barcode)
-{
-    try {
-        $product = Product::with('category', 'unit')
-            ->where('barcode', $barcode)
-            ->first();
+    public function getAvailableProductSerialNumbers(Request $request, $productId)
+    {
+        $entryType = strtolower(trim((string) $request->query('entry_type', 'material')));
+        if (!$this->isMaterialSerialEntryType($entryType)) {
+            return response()->json([
+                'status' => true,
+                'serial_numbers' => [],
+            ]);
+        }
+
+        $excludeOrderId = (int) $request->query('order_id', 0);
+        $product = Product::where('isDeleted', 0)->find($productId);
 
         if (!$product) {
             return response()->json([
                 'status' => false,
-                'message' => 'Product not found'
+                'message' => 'Product not found.',
             ], 404);
         }
 
+        if ((int) ($product->is_plan ?? 0) === 1) {
+            return response()->json([
+                'status' => true,
+                'serial_numbers' => [],
+            ]);
+        }
+
+        $usedSerialMap = $this->getUsedSerialNumbersMap([(int) $product->id], $excludeOrderId > 0 ? $excludeOrderId : null);
+        $availableSerials = $this->getAvailableSerialNumbersForProduct(
+            $product,
+            $usedSerialMap[(int) $product->id] ?? []
+        );
+
         return response()->json([
             'status' => true,
-            'product' => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'price' => $product->price,
-                'quantity' => $product->quantity,      // stock
-                'hsn_code' => $product->hsn_code,
-                'description' => $product->description,
-                'barcode' => $product->barcode,
-                'image' => $product->images,
-                'category_id' => $product->category_id,
-                'brand_id' => $product->brand_id,
-                'unit_id' => $product->unit_id,
-                'gst_option' => $product->gst_option,
-                'product_gst' => $product->product_gst,
-                'is_plan' => (int) ($product->is_plan ?? 0),
-                'plan_duration_days' => $product->plan_duration_days,
-                'start_date' => $product->start_date,
-                'end_date' => $product->end_date,
-                // add any other fields your frontend uses
-            ]
+            'product_id' => (int) $product->id,
+            'serial_numbers' => $availableSerials,
         ]);
-    } catch (\Exception $e) {
-        return response()->json([
-            'status' => false,
-            'message' => 'Server error: ' . $e->getMessage()
-        ], 500);
     }
-}
 
 
 
@@ -880,6 +1155,7 @@ class SalesController extends Controller
             'items.*.total' => 'required|numeric|min:0',
             'items.*.start_date' => 'nullable|date',
             'items.*.end_date' => 'nullable|date',
+            'items.*.serial_no' => 'nullable|string|max:191',
             'total' => 'required|numeric|min:0',
             'tds_percentage' => 'nullable|numeric|min:0|max:100',
             'tds_amount' => 'nullable|numeric|min:0',
@@ -938,6 +1214,24 @@ class SalesController extends Controller
         */
             $productIds = array_column($request->items, 'product_id');
             $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
+
+            if ($this->isMaterialSerialEntryType($entryType)) {
+                $materialSerialErrors = $this->validateMaterialItemSerials(
+                    (array) $request->items,
+                    $products
+                );
+
+                if (!empty($materialSerialErrors)) {
+                    DB::rollBack();
+                    return response()->json([
+                        'status' => false,
+                        'message' => $materialSerialErrors[0],
+                        'errors' => [
+                            'items' => $materialSerialErrors,
+                        ],
+                    ], 422);
+                }
+            }
 
             if (!$isQuotation) {
                 foreach ($request->items as $item) {
@@ -1182,6 +1476,9 @@ class SalesController extends Controller
                     ? $item['end_date']
                     : ((int) ($product->is_plan ?? 0) === 1 ? $product->end_date : null);
                 $isPackageProduct = ((int) ($product->is_plan ?? 0) === 1);
+                $resolvedSerialNo = $this->isMaterialSerialEntryType($entryType)
+                    ? $this->normalizeSerialNumberValue($item['serial_no'] ?? null)
+                    : null;
 
                 $newQuantity = $product->quantity - $quantity;
 
@@ -1199,6 +1496,7 @@ class SalesController extends Controller
                     'price'      => $price,
                     'start_date' => $resolvedStartDate,
                     'end_date'   => $resolvedEndDate,
+                    'serial_no' => $resolvedSerialNo,
                     'discount_percentage' => $item['discount_percentage'] ?? 0,
                     'discount_amount' => $discountAmount,
                     'product_gst_details' => isset($item['product_gst_details']) ? json_encode($item['product_gst_details']) : null,
@@ -1872,6 +2170,8 @@ class SalesController extends Controller
                 'discount_percentage' => $item->discount_percentage,
                 'discount_amount' => $item->discount_amount,
                 'product_tax' => $this->normalizeGstDetails($item->product_gst_details),
+                'product_gst_total' => $item->product_gst_total,
+                'serial_no' => $item->serial_no,
                 'date' => $item->created_at?->timezone('Asia/Kolkata')->format('Y-m-d h:i A'),
             ];
         });
@@ -2381,6 +2681,8 @@ public function update_sale(Request $request)
         'quantities.*'   => 'numeric|min:0',
         'prices'         => 'nullable|array',
         'prices.*'       => 'numeric|min:0',
+        'serial_nos'     => 'nullable|array',
+        'serial_nos.*'   => 'nullable|string|max:191',
         'start_dates'    => 'nullable|array',
         'start_dates.*'  => 'nullable|date',
         'end_dates'      => 'nullable|array',
@@ -2438,6 +2740,36 @@ public function update_sale(Request $request)
             ->all();
 
         $products = Product::whereIn('id', $normalizedProductIds)->get();
+        $productsById = $products->keyBy('id');
+
+        if ($this->isMaterialSerialEntryType($resolvedEntryType)) {
+            $materialItemsForValidation = [];
+            foreach ($normalizedProductIds as $productId) {
+                $materialItemsForValidation[] = [
+                    'product_id' => $productId,
+                    'quantity' => $request->quantities[$productId] ?? 0,
+                    'serial_no' => $request->serial_nos[$productId] ?? null,
+                ];
+            }
+
+            $materialSerialErrors = $this->validateMaterialItemSerials(
+                $materialItemsForValidation,
+                $productsById,
+                (int) $order->id
+            );
+
+            if (!empty($materialSerialErrors)) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => $materialSerialErrors[0],
+                    'errors' => [
+                        'serial_nos' => $materialSerialErrors,
+                    ],
+                ], 422);
+            }
+        }
+
         $isConvertingQuotationToSale = ($order->quotation_status ?? '') === 'quotation'
             && $updatedQuotationStatus === 'sales';
         $orderUpdatedAt = now('Asia/Kolkata');
@@ -2882,6 +3214,9 @@ public function update_sale(Request $request)
                 $productTotal = ($baseProductTotal + $productGstTotal) - $discountAmount;
                 $resolvedStartDate = $request->start_dates[$productId] ?? ((int) ($product->is_plan ?? 0) === 1 ? $product->start_date : null);
                 $resolvedEndDate = $request->end_dates[$productId] ?? ((int) ($product->is_plan ?? 0) === 1 ? $product->end_date : null);
+                $resolvedSerialNo = $this->isMaterialSerialEntryType($resolvedEntryType)
+                    ? $this->normalizeSerialNumberValue($request->serial_nos[$productId] ?? null)
+                    : null;
 
                 OrderItem::create([
                     'order_id'            => $order->id,
@@ -2892,6 +3227,7 @@ public function update_sale(Request $request)
                     'price'               => $price,
                     'start_date'          => $resolvedStartDate,
                     'end_date'            => $resolvedEndDate,
+                    'serial_no'           => $resolvedSerialNo,
                     'discount_percentage' => $discountPercentage,
                     'discount_amount'     => $discountAmount,
                     'total_amount'        => $productTotal,

@@ -820,6 +820,19 @@
                                             }
                                         @endphp
 
+                                     @php
+                                        $optionSerialRaw = $product->serial_no ?? '';
+                                        if (is_array($optionSerialRaw)) {
+                                            $optionSerialNo = implode(',', array_filter(array_map('trim', $optionSerialRaw)));
+                                        } elseif (is_string($optionSerialRaw) && str_starts_with(trim($optionSerialRaw), '[')) {
+                                            $decodedOptionSerial = json_decode($optionSerialRaw, true);
+                                            $optionSerialNo = is_array($decodedOptionSerial)
+                                                ? implode(',', array_filter(array_map('trim', $decodedOptionSerial)))
+                                                : trim($optionSerialRaw);
+                                        } else {
+                                            $optionSerialNo = trim((string) $optionSerialRaw);
+                                        }
+                                    @endphp
                                      <option value="{{ $product->id }}" data-image="{{ $imageUrl }}"
     data-price="{{ $product->price }}" data-name="{{ $product->name }}"
     data-unit="{{ $product->unit->unit_name ?? 'N/A' }}"
@@ -832,6 +845,7 @@
     data-discount="{{ $product->discount ?? 0 }}"
     data-located-in="{{ strtolower(trim((string) ($product->located_in ?? ''))) }}"
     data-stock="{{ $product->quantity ?? 999999 }}"
+    data-serial-no="{{ $optionSerialNo }}"
     {{ in_array((string) $product->id, $selectedProductIds) ? 'selected' : '' }}>
                                             {{ $product->name }} - {{ $displayPrice }}
                                             @if ($gstOption === 'with_gst')
@@ -932,6 +946,16 @@ $gstDataForAttribute = '[]';
                                         if (!empty($gstDetails) && is_array($gstDetails)) {
                                             $gstDataForAttribute = json_encode($gstDetails);
                                         }
+
+$serialNoRaw = $item->serial_no ?? '';
+if (is_array($serialNoRaw)) {
+    $normalizedRowSerialNo = trim((string) ($serialNoRaw[0] ?? ''));
+} elseif (is_string($serialNoRaw) && str_starts_with(trim($serialNoRaw), '[')) {
+    $decodedRowSerialNo = json_decode($serialNoRaw, true);
+    $normalizedRowSerialNo = is_array($decodedRowSerialNo) ? trim((string) ($decodedRowSerialNo[0] ?? '')) : trim((string) $serialNoRaw);
+} else {
+    $normalizedRowSerialNo = trim((string) $serialNoRaw);
+}
                                     @endphp
 
 <tr data-product-id="{{ $item->product_id }}" data-gst-option="{{ $gstOption }}"
@@ -939,6 +963,7 @@ $gstDataForAttribute = '[]';
     data-is-plan="{{ (int) ($item->product->is_plan ?? 0) }}"
     data-plan-duration-days="{{ (int) ($item->product->plan_duration_days ?? 0) }}"
     data-default-price="{{ number_format($item->price, 2, '.', '') }}"
+    data-serial-no="{{ e($normalizedRowSerialNo) }}"
     data-start-date="{{ !empty($item->start_date) ? \Carbon\Carbon::parse($item->start_date)->format('Y-m-d') : (!empty($item->product->start_date) ? \Carbon\Carbon::parse($item->product->start_date)->format('Y-m-d') : '') }}"
     data-end-date="{{ !empty($item->end_date) ? \Carbon\Carbon::parse($item->end_date)->format('Y-m-d') : (!empty($item->product->end_date) ? \Carbon\Carbon::parse($item->product->end_date)->format('Y-m-d') : '') }}"
     data-stock="{{ $item->product->quantity ?? 999999 }}">
@@ -969,6 +994,41 @@ $gstDataForAttribute = '[]';
                                                 class="form-control quantity-input"
                                                 value="{{ number_format($item->quantity, 2, '.', '') }}" step="1"
                                                 min="0" style="width: 80px;">
+                                            @php
+                                                $currentSerialNoRaw = $item->serial_no ?? '';
+                                                if (is_array($currentSerialNoRaw)) {
+                                                    $currentSerialNo = trim((string) ($currentSerialNoRaw[0] ?? ''));
+                                                } elseif (is_string($currentSerialNoRaw) && str_starts_with(trim($currentSerialNoRaw), '[')) {
+                                                    $decodedSerialNo = json_decode($currentSerialNoRaw, true);
+                                                    $currentSerialNo = is_array($decodedSerialNo) ? trim((string) ($decodedSerialNo[0] ?? '')) : trim((string) $currentSerialNoRaw);
+                                                } else {
+                                                    $currentSerialNo = trim((string) $currentSerialNoRaw);
+                                                }
+
+                                                // Determine if this product has serial numbers defined
+                                                $productSerialRaw = $item->product->serial_no ?? null;
+                                                $productSerialList = [];
+                                                if (is_array($productSerialRaw)) {
+                                                    $productSerialList = array_filter(array_map('trim', $productSerialRaw));
+                                                } elseif (is_string($productSerialRaw) && trim($productSerialRaw) !== '') {
+                                                    $decoded = json_decode($productSerialRaw, true);
+                                                    $productSerialList = is_array($decoded) ? array_filter(array_map('trim', $decoded)) : [];
+                                                }
+                                                $productHasSerialNumbers = !empty($productSerialList);
+                                            @endphp
+                                            <div class="serial-input-wrap mt-2 {{ ($resolvedSalesEntryType === 'material' && $productHasSerialNumbers) ? '' : 'd-none' }}"
+                                                 data-has-serials="{{ $productHasSerialNumbers ? '1' : '0' }}">
+                                                <label class="mb-1" style="font-size: 11px; font-weight: 600; color: #374151;">Serial No</label>
+                                                <select name="serial_nos[{{ $item->product_id }}]"
+                                                    class="form-control serial-number-edit-select"
+                                                    data-product-id="{{ $item->product_id }}"
+                                                    style="width: 100%;">
+                                                    <option value="">Select serial number</option>
+                                                    @if ($currentSerialNo !== '')
+                                                        <option value="{{ e($currentSerialNo) }}" selected>{{ $currentSerialNo }}</option>
+                                                    @endif
+                                                </select>
+                                            </div>
                                         </td>
                                         <td class="material-mode-hide-column" data-label="Price">
                                             <input type="text" name="prices[{{ $item->product_id }}]"
@@ -1559,9 +1619,9 @@ $gstDataForAttribute = '[]';
                                         <h5>
                                             @if ($setting->currency_position === 'right')
                                                 <span
-                                                    id="tds-amount-display">-{{ number_format(abs($tdsAmount), 2) }}</span>{{ $setting->currency_symbol ?? 'â‚¹' }}
+                                                    id="tds-amount-display">-{{ number_format(abs($tdsAmount), 2) }}</span>{{ $setting->currency_symbol ?? '₹' }}
                                             @else
-                                                {{ $setting->currency_symbol ?? 'â‚¹' }}<span
+                                                {{ $setting->currency_symbol ?? '₹' }}<span
                                                     id="tds-amount-display">-{{ number_format(abs($tdsAmount), 2) }}</span>
                                             @endif
                                         </h5>
@@ -1572,9 +1632,9 @@ $gstDataForAttribute = '[]';
                                         <h5>
                                             @if ($setting->currency_position === 'right')
                                                 <span
-                                                    id="round-off-display">{{ number_format($roundOffAmount, 2) }}</span>{{ $setting->currency_symbol ?? 'â‚¹' }}
+                                                    id="round-off-display">{{ number_format($roundOffAmount, 2) }}</span>{{ $setting->currency_symbol ?? '₹' }}
                                             @else
-                                                {{ $setting->currency_symbol ?? 'â‚¹' }}<span
+                                                {{ $setting->currency_symbol ?? '₹' }}<span
                                                     id="round-off-display">{{ number_format($roundOffAmount, 2) }}</span>
                                             @endif
                                         </h5>
@@ -1918,9 +1978,16 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#productLocationFilterEditWrap').toggle(!isMaterialMode);
                             $('.material-mode-hide-column').toggle(!isMaterialMode);
                             $('.material-mode-hide-summary').toggle(!isMaterialMode);
+                            $('.serial-input-wrap').toggle(isMaterialMode);
 
                             if (isMaterialMode) {
                                 $('#productLocationFilterEdit').val('');
+                                $('#product-table-body tr[data-product-id]').each(function() {
+                                    const $row = $(this);
+                                    if (Number($row.data('is-plan') || 0) !== 1) {
+                                        $row.find('.quantity-input').val('1.00');
+                                    }
+                                });
                             }
 
                             if (isPackageEntryMode) {
@@ -1934,6 +2001,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                             if (isMaterialMode) {
                                 $('#payment_status_col, #pending_date_col, #payment_inline_fields_col').hide();
+                                hydrateAllEditSerialSelectors();
                             } else {
                                 togglePaymentInputLayout();
                             }
@@ -2212,6 +2280,101 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                             $priceInput.val('0.00');
                             return 0;
+                        }
+
+                        function normalizeEditSerialNo(value) {
+                            const normalized = String(value ?? '').trim();
+                            return normalized === '' ? null : normalized;
+                        }
+
+                        function fetchEditAvailableSerialNumbers(productId) {
+                            const orderId = $('#update_selse_id').val();
+                            return $.ajax({
+                                url: `/api/products/${productId}/available-serials`,
+                                type: 'GET',
+                                data: {
+                                    entry_type: 'material',
+                                    order_id: orderId
+                                },
+                                headers: {
+                                    "Authorization": "Bearer " + localStorage.getItem("authToken"),
+                                    "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr('content')
+                                }
+                            });
+                        }
+
+                        function bindEditSerialSelect2($select) {
+                            if (!$select || !$select.length) {
+                                return;
+                            }
+                            // Use native select - destroy Select2 if present so placeholder shows properly
+                            if ($select.hasClass('select2-hidden-accessible')) {
+                                $select.select2('destroy');
+                            }
+                        }
+
+                        function hydrateEditRowSerialSelector($row) {
+                            if (!isEditMaterialModeEnabled()) {
+                                return;
+                            }
+
+                            if (Number($row.data('is-plan') || 0) === 1) {
+                                return;
+                            }
+
+                            const productId = String($row.data('product-id') || '').trim();
+                            if (!productId) {
+                                return;
+                            }
+
+                            const $serialWrap = $row.find('.serial-input-wrap');
+                            const $serialSelect = $row.find('.serial-number-edit-select');
+                            if (!$serialSelect.length) {
+                                return;
+                            }
+
+                            // Skip API call for products that have no serial numbers defined
+                            // (serial wrap is hidden via d-none or data-has-serials="0")
+                            const hasSerialsDefined = $serialWrap.data('has-serials') !== '0' && !$serialWrap.hasClass('d-none');
+                            if (!hasSerialsDefined) {
+                                return;
+                            }
+
+                            const currentSerial = normalizeEditSerialNo($row.attr('data-serial-no') || $serialSelect.val());
+                            fetchEditAvailableSerialNumbers(productId)
+                                .done(function(response) {
+                                    let serialNumbers = Array.isArray(response?.serial_numbers) ? response.serial_numbers : [];
+                                    serialNumbers = serialNumbers.map(normalizeEditSerialNo).filter((serialNo) => serialNo !== null);
+
+                                    if (currentSerial && !serialNumbers.includes(currentSerial)) {
+                                        serialNumbers.unshift(currentSerial);
+                                    }
+
+                                    const optionsHtml = ['<option value=\"\">Select serial number</option>'];
+                                    serialNumbers.forEach((serialNo) => {
+                                        const selected = serialNo === currentSerial ? ' selected' : '';
+                                        optionsHtml.push(`<option value=\"${serialNo}\"${selected}>${serialNo}</option>`);
+                                    });
+
+                                    $serialSelect.html(optionsHtml.join(''));
+                                    if (currentSerial) {
+                                        $serialSelect.val(currentSerial);
+                                    }
+                                    bindEditSerialSelect2($serialSelect);
+                                })
+                                .fail(function() {
+                                    bindEditSerialSelect2($serialSelect);
+                                });
+                        }
+
+                        function hydrateAllEditSerialSelectors() {
+                            if (!isEditMaterialModeEnabled()) {
+                                return;
+                            }
+
+                            $('#product-table-body tr[data-product-id]').each(function() {
+                                hydrateEditRowSerialSelector($(this));
+                            });
                         }
 
                         function normalizeDateInputValue(value) {
@@ -2684,8 +2847,20 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                         // Add product to table
                         function addProductToTable(productId, productName, productImage, productPrice, gstOption, productGst,
-    existingGstDetails = null, unit = 'N/A', discount = 0, stock = 999999, isPlan = 0, startDate = '', endDate = '', planDurationDays = 0) {
+    existingGstDetails = null, unit = 'N/A', discount = 0, stock = 999999, isPlan = 0, startDate = '', endDate = '', planDurationDays = 0, rawSerialNo = '') {
                             const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
+                            // Determine if this product has serial numbers defined
+                            const productHasSerials = isMaterialEntry && (() => {
+                                if (!rawSerialNo) return false;
+                                const raw = String(rawSerialNo).trim();
+                                if (!raw || raw === '[]' || raw === 'null') return false;
+                                try {
+                                    const parsed = JSON.parse(raw);
+                                    return Array.isArray(parsed) ? parsed.filter(s => String(s).trim() !== '').length > 0 : raw !== '';
+                                } catch (e) {
+                                    return raw !== '';
+                                }
+                            })();
                             const normalizedInitialPrice = normalizeProductPrice(productPrice);
                             const resolvedPrice = isMaterialEntry ? 0 : (normalizedInitialPrice !== null ? normalizedInitialPrice : 0);
                             const rowCount = $('tbody tr[data-product-id]').length + 1;
@@ -2735,7 +2910,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const normalizedEndDate = resolvedPackageDates.end_date;
 
                             const newRow = `
-<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${Number(isPlan) === 1 ? 1 : 0}" data-plan-duration-days="${getPackageDurationDays(planDurationDays)}" data-default-price="${resolvedPrice.toFixed(2)}" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
+<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${Number(isPlan) === 1 ? 1 : 0}" data-plan-duration-days="${getPackageDurationDays(planDurationDays)}" data-default-price="${resolvedPrice.toFixed(2)}" data-serial-no="" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
                 <td>${rowCount}</td>
                 <td class="">
                     <a class="product-img">
@@ -2753,6 +2928,15 @@ $(document).on('blur', '#tds-percentage-input', function() {
                            step="1"
                            min="0"
                            style="width: 80px;">
+                    <div class="serial-input-wrap mt-2 ${productHasSerials ? '' : 'd-none'}" data-has-serials="${productHasSerials ? '1' : '0'}">
+                        <label class="mb-1" style="font-size: 11px; font-weight: 600; color: #374151;">Serial No</label>
+                        <select name="serial_nos[${productId}]"
+                               class="form-control serial-number-edit-select"
+                               data-product-id="${productId}"
+                               style="width: 100%;">
+                            <option value="">Select serial number</option>
+                        </select>
+                    </div>
                 </td>
                 <td class="material-mode-hide-column" data-label="Price">
                     <input type="text"
@@ -2833,6 +3017,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 renderEditPackageDateSection();
                                 calculateAllTotals();
                             });
+
+                            hydrateEditRowSerialSelector($('tbody tr[data-product-id="' + productId + '"]'));
                         }
 
                         // Update product selection in dropdown
@@ -3353,6 +3539,7 @@ $('#cash_amount, #online_amount').on('input', function() {
                                     const optionStartDate = normalizeDateInputValue(getOptionData(option, 'start-date', ''));
                                     const optionEndDate = normalizeDateInputValue(getOptionData(option, 'end-date', ''));
                                     const optionPlanDurationDays = getPackageDurationDays(getOptionData(option, 'plan-duration-days', 0));
+                                    const optionSerialNo = getOptionData(option, 'serial-no', '');
 
                                     if (optionPrice !== null) {
                                      const optionStock = parseFloat(getOptionData(option, 'stock', 999999)) || 999999;
@@ -3370,7 +3557,8 @@ addProductToTable(
     parseInt(getOptionData(option, 'is-plan', 0), 10) || 0,
     optionStartDate,
     optionEndDate,
-    optionPlanDurationDays
+    optionPlanDurationDays,
+    optionSerialNo
 );
                                         return;
                                     }
@@ -3397,7 +3585,8 @@ addProductToTable(
     parseInt(getOptionData(option, 'is-plan', product.is_plan ?? 0), 10) || 0,
     optionStartDate || normalizeDateInputValue(product.start_date),
     optionEndDate || normalizeDateInputValue(product.end_date),
-    optionPlanDurationDays || getPackageDurationDays(product.plan_duration_days)
+    optionPlanDurationDays || getPackageDurationDays(product.plan_duration_days),
+    optionSerialNo || String(product.serial_no ?? '')
 );
                                         })
                                         .fail(function() {
@@ -3415,7 +3604,8 @@ addProductToTable(
     parseInt(getOptionData(option, 'is-plan', 0), 10) || 0,
     optionStartDate,
     optionEndDate,
-    optionPlanDurationDays
+    optionPlanDurationDays,
+    optionSerialNo
 );
                                         });
 
@@ -3435,8 +3625,12 @@ addProductToTable(
                             updatePackageDateColumnVisibility();
                             renderEditPackageDateSection();
                             if (addProductPromises.length) {
-                                $.when.apply($, addProductPromises).always(calculateAllTotals);
+                                $.when.apply($, addProductPromises).always(function() {
+                                    hydrateAllEditSerialSelectors();
+                                    calculateAllTotals();
+                                });
                             } else {
+                                hydrateAllEditSerialSelectors();
                                 calculateAllTotals();
                             }
                         });
@@ -3453,6 +3647,41 @@ addProductToTable(
 
                         $(document).on('blur', '.package-date-input', function() {
                             syncEditPackageDateFromInput($(this), true);
+                        });
+
+                        $(document).on('change', '.serial-number-edit-select', function() {
+                            const $select = $(this);
+                            const serialNo = normalizeEditSerialNo($select.val());
+                            const productId = String($select.data('product-id') || '').trim();
+                            const $row = $(`#product-table-body tr[data-product-id="${productId}"]`);
+
+                            if (!$row.length) {
+                                return;
+                            }
+
+                            if (serialNo) {
+                                const duplicateRow = $('#product-table-body tr[data-product-id]').filter(function() {
+                                    if ($(this).is($row)) {
+                                        return false;
+                                    }
+
+                                    const rowSerial = normalizeEditSerialNo($(this).attr('data-serial-no'));
+                                    return rowSerial && rowSerial.toLowerCase() === serialNo.toLowerCase();
+                                }).first();
+
+                                if (duplicateRow.length) {
+                                    Swal.fire({
+                                        icon: 'warning',
+                                        title: 'Duplicate Serial',
+                                        text: 'This serial number is already selected in another row.'
+                                    });
+                                    $select.val('').trigger('change.select2');
+                                    $row.attr('data-serial-no', '');
+                                    return;
+                                }
+                            }
+
+                            $row.attr('data-serial-no', serialNo || '');
                         });
 
                         // Initialize existing rows with their GST details from order_items
@@ -3499,6 +3728,7 @@ addProductToTable(
                         normalizeSinglePackageRows();
                         updatePackageDateColumnVisibility();
                         renderEditPackageDateSection();
+                        hydrateAllEditSerialSelectors();
                         calculateAllTotals();
 
 
@@ -3741,6 +3971,7 @@ addProductToTable(
                                 quantities: {},
                                 prices: {},
                                 discounts: {},
+                                serial_nos: {},
                                 start_dates: {},
                                 end_dates: {},
                                 discount: 0,
@@ -3797,6 +4028,10 @@ addProductToTable(
                                 formData.quantities[productId] = $row.find('.quantity-input').val();
                                 formData.prices[productId] = resolveRowPrice($row).toFixed(2);
                                 formData.discounts[productId] = $row.find('.discount-input').val();
+                                const selectedSerialNo = normalizeEditSerialNo($row.find('.serial-number-edit-select').val());
+                                // Serial number is optional - submit null if not selected
+                                formData.serial_nos[productId] = selectedSerialNo || null;
+                                $row.attr('data-serial-no', selectedSerialNo || '');
 
                                 // For package entries, start/end date inputs live in #editPackageDateSection
                                 // (outside the table row), so look there first, then fall back to the row.
@@ -3980,3 +4215,4 @@ addProductToTable(
                     });
                 </script>
             @endpush
+

@@ -543,6 +543,8 @@
                         const hasPackageItems = items.some(item => Number(item?.product?.is_plan ?? 0) === 1);
                         const hasMaterialItems = items.some(item => Number(item?.product?.is_plan ?? 0) !== 1);
                         const isPackageView = entryType === 'package' || (hasPackageItems && !hasMaterialItems);
+                        const isMaterialEntry = entryType === 'material' || (!isPackageView && hasMaterialItems);
+                        const hasSerialNo = isMaterialEntry && items.some(item => item.serial_no && String(item.serial_no).trim() !== '');
                         const detailsTitle = isQuotation
                             ? (isPackageView ? 'Package Quotation Details' : 'Material Out Quotation Details')
                             : (isPackageView ? 'Subscription Details' : 'Material Out Details');
@@ -768,6 +770,9 @@
                                         ${showDiscountPct ? `<small>(${discountPercentageVal.toFixed(2)}%)</small>` : ''}
                                    </td>`
                                 : '';
+                            const serialNoSubtitle = (hasSerialNo && item.serial_no && String(item.serial_no).trim() !== '')
+                                ? `<div style="font-size:14px; color:#555; margin-top:4px;"><strong>Serial No:</strong> ${String(item.serial_no).trim()}</div>`
+                                : '';
                             const startDateBodyColumn = hasPlanDates
                                 ? `<td style="padding: 10px;vertical-align: top;">${formatPlanDate(item.start_date)}</td>`
                                 : '';
@@ -786,7 +791,10 @@
                                     <td class="text-capitalize" style="padding: 10px; align:left; vertical-align: top;">
                                         <a href="/product-view/${product.id}" class="d-flex align-items-center text-decoration-none text-dark">
                                             <img src="${imagePath}" alt="img" class="me-2" style="width:40px; height:40px;">
-                                            ${product.name}
+                                            <div>
+                                                <div>${product.name}</div>
+                                                ${serialNoSubtitle}
+                                            </div>
                                         </a>
                                     </td>
                                     ${startDateBodyColumn}

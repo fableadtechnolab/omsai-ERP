@@ -275,6 +275,7 @@ Route::middleware(['auth.api'])->group(function () {
     Route::post('updateBrand', [BrandController::class, 'updateBrand'])->name('updateBrand');
 
     Route::get('getProductsByCategory/{id}', [SalesController::class, 'getProductsByCategory'])->name('getProductsByCategory');
+    Route::get('products/{id}/available-serials', [SalesController::class, 'getAvailableProductSerialNumbers'])->name('products.available_serials');
 
     Route::get('/product-view/{id}', [ProductController::class, 'getProductDetails']);
     // Route::get('/edit_product/{id}', [ProductController::class, 'getProductedit']);

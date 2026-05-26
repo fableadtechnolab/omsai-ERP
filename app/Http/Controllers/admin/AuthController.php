@@ -716,8 +716,17 @@ class AuthController extends Controller
             ->take(10)
             ->get(['id', 'name', 'email', 'profile_image', 'role']);
 
-        // Search products by name, include category_id, gst_option, product_gst
-        $products = Product::where('name', 'LIKE', "%{$query}%")
+        // Search products by name/barcode/SKU/serial
+        $products = Product::where(function ($q) use ($query, $entryType) {
+                $q->where('name', 'LIKE', "%{$query}%")
+                    ->orWhere('SKU', 'LIKE', "%{$query}%")
+                    ->orWhere('barcode', 'LIKE', "%{$query}%")
+                    ->orWhere('serial_no', 'LIKE', "%{$query}%");
+
+                if ($entryType === 'material') {
+                    $q->orWhere('serial_no', 'like', '%"' . addcslashes($query, '"\\') . '"%');
+                }
+            })
             ->where('isDeleted', '!=', 1)
             ->where('status', 'active')
             ->when($entryType === 'package', function ($q) {
@@ -727,7 +736,32 @@ class AuthController extends Controller
                 $q->where('is_plan', 0);
             })
             ->take(10)
-            ->get(['id', 'name', 'price', 'quantity', 'images', 'category_id', 'gst_option', 'product_gst', 'is_plan', 'plan_duration_days', 'start_date', 'end_date']);
+            ->get(['id', 'name', 'price', 'quantity', 'serial_no', 'images', 'category_id', 'gst_option', 'product_gst', 'is_plan', 'plan_duration_days', 'start_date', 'end_date']);
+
+        $usedSerialsByProduct = [];
+        if ($entryType === 'material' && $products->isNotEmpty()) {
+            $usedRows = DB::table('order_items as oi')
+                ->join('orders as o', 'o.id', '=', 'oi.order_id')
+                ->whereIn('oi.product_id', $products->pluck('id')->all())
+                ->where('o.entry_type', 'material')
+                ->where('o.isDeleted', '!=', 1)
+                ->where('oi.isDeleted', '!=', 1)
+                ->where(function ($q) {
+                    $q->whereNull('o.quotation_status')
+                        ->orWhere('o.quotation_status', '!=', 'quotation');
+                })
+                ->whereNotNull('oi.serial_no')
+                ->where('oi.serial_no', '!=', '')
+                ->select('oi.product_id', 'oi.serial_no')
+                ->get();
+
+            foreach ($usedRows as $row) {
+                $serial = trim((string) $row->serial_no);
+                if ($serial !== '') {
+                    $usedSerialsByProduct[(int) $row->product_id][strtolower($serial)] = $serial;
+                }
+            }
+        }
 
         // Search orders by order number or customer name
         $orders = Order::with('user:id,name')
@@ -762,7 +796,7 @@ class AuthController extends Controller
                     'role'          => $user->role,
                 ];
             }),
-            'products'          => $products->map(function ($product) use ($formatCurrency) {
+            'products'          => $products->map(function ($product) use ($formatCurrency, $entryType, $usedSerialsByProduct) {
                 $imageFileName = null;
                 if (! empty($product->images)) {
                     $imagesArray = json_decode($product->images, true);
@@ -770,6 +804,33 @@ class AuthController extends Controller
                         $imageFileName = $imagesArray[0];
                     }
                 }
+
+                $productSerials = [];
+                if (is_array($product->serial_no)) {
+                    $productSerials = $product->serial_no;
+                } elseif (is_string($product->serial_no) && trim($product->serial_no) !== '') {
+                    $decodedSerials = json_decode($product->serial_no, true);
+                    if (is_array($decodedSerials)) {
+                        $productSerials = $decodedSerials;
+                    }
+                }
+
+                $productSerials = collect($productSerials)
+                    ->map(fn($serial) => trim((string) $serial))
+                    ->filter(fn($serial) => $serial !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $availableSerialNumbers = $productSerials;
+                if ($entryType === 'material') {
+                    $usedLookup = $usedSerialsByProduct[(int) $product->id] ?? [];
+                    $availableSerialNumbers = collect($productSerials)
+                        ->filter(fn($serial) => !isset($usedLookup[strtolower($serial)]))
+                        ->values()
+                        ->all();
+                }
+
                 return [
                     'id'          => $product->id,
                     'name'        => $product->name,
@@ -783,9 +844,20 @@ class AuthController extends Controller
                     'plan_duration_days' => $product->plan_duration_days,
                     'start_date'  => $product->start_date,
                     'end_date'    => $product->end_date,
+                    'available_serial_numbers' => $availableSerialNumbers,
                     'image'       => $imageFileName ? asset(env('ImagePath') . 'storage/' . $imageFileName) : asset(env('ImagePath') . 'admin/assets/img/product/noimage.png'),
                 ];
-            }),
+            })->filter(function ($product) use ($entryType) {
+                if ($entryType !== 'material') {
+                    return true;
+                }
+
+                if ((int) ($product['is_plan'] ?? 0) === 1) {
+                    return true;
+                }
+
+                return !empty($product['available_serial_numbers']);
+            })->values(),
             'orders'            => $orders->map(function ($order) use ($formatCurrency) {
                 return [
                     'id'             => $order->id,
