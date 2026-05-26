@@ -460,6 +460,9 @@ Route::middleware(['auth:web', 'auto.permission'])->group(function () {
 
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.list');
     Route::get('/attendance/add', [AttendanceController::class, 'add'])->name('attendance.create');
+    Route::get('/attendance/manage', [AttendanceController::class, 'manage'])->name('attendance.manage');
+    Route::get('/attendance/manage/summary', [AttendanceController::class, 'manageSummary'])->name('attendance.manage.summary');
+    Route::get('/attendance/manage/history/{employee_id}', [AttendanceController::class, 'manageHistory'])->name('attendance.manage.history');
 
     Route::get('/advance_pay', [AdvancePaymentController::class, 'index'])->name('advance_pay.index');
     Route::get('/advance_pay/create', [AdvancePaymentController::class, 'create'])->name('advance_pay.create');

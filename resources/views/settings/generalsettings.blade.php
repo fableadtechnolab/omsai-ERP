@@ -313,7 +313,7 @@
                             <div class="col-lg-3 col-sm-6">
                                 <div class="form-group">
                                     <label>Working Hours (per day)<span class="manitory">*</span></label>
-                                    <input type="time" id="working_hours" class="form-control" placeholder="e.g. 8">
+                                    <input type="text" id="working_hours" class="form-control" placeholder="HH:MM" maxlength="5">
                                 </div>
                             </div>
 
@@ -338,7 +338,7 @@
                             <div class="col-lg-3 col-sm-6">
                                 <div class="form-group">
                                     <label>Grace Period<span class="manitory">*</span></label>
-                                    <input type="time" id="grace_period" class="form-control" placeholder="e.g. 10">
+                                    <input type="text" id="grace_period" class="form-control" placeholder="HH:MM" maxlength="5">
                                 </div>
                             </div>
 
@@ -450,6 +450,15 @@
                         .html(generalSettingsBtnDefaultHtml);
                 }
             }
+
+            // Auto-format for Working Hours & Grace Period as HH:MM
+            $('#working_hours, #grace_period').on('input', function() {
+                let val = $(this).val().replace(/[^0-9]/g, '');
+                if (val.length > 2) {
+                    val = val.substring(0, 2) + ':' + val.substring(2, 4);
+                }
+                $(this).val(val);
+            });
 
             let url = "{{ route('general-settings.show') }}";
             if (selectedSubAdminId) {
