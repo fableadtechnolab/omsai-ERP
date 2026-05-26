@@ -18,6 +18,7 @@ class Order extends Model
         'tds_amount',
         'user_id',
         'staff_id', 
+        'party_type', 
         'user_phone',
         'discount',
         'discount_amount',

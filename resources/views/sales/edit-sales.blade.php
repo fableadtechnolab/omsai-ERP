@@ -529,7 +529,7 @@
                 </a>
             </div> --}}
             <div class="gst-header mb-4" style="display: flex; align-items: center; justify-content: space-between;">
-    <div class="d-flex" id="editSalesGstOptions" style="{{ $resolvedSalesEntryType === 'material' ? 'display: none !important;' : '' }}">
+    <div class="d-flex" id="editSalesGstOptions" style="{{ in_array($resolvedSalesEntryType, ['material', 'package'], true) ? '' : 'display: none !important;' }}">
         <label class="custom-radio-label" style="margin-right: 1rem;">
             <input type="radio" name="gst_option" id="without_gst" value="without_gst"
                 {{ $resolvedSalesEntryType === 'package' ? '' : ($sales->gst_option === 'without_gst' ? 'checked' : '') }} />
@@ -642,7 +642,7 @@
                             ? \Carbon\Carbon::parse($sales->next_pending_date)->format('Y-m-d')
                             : '';
                     @endphp
-                    <div class="col-lg-3 col-sm-6 col-6">
+                    <div class="col-lg-3 col-sm-6 col-6 edit-customer-field">
                         <input type="hidden" name="update_selse_id" id="update_selse_id" value="{{ $update_id }}">
                         <input type="hidden" name="entry_type" id="order_entry_type_edit" value="{{ $resolvedSalesEntryType }}">
                         <div class="form-group">
@@ -660,7 +660,7 @@
                             </select>
                         </div>
                     </div>
-                     <div class="col-lg-3 col-sm-6 col-6">
+                    <div class="col-lg-3 col-sm-6 col-6 edit-customer-field">
                         <div class="form-group">
                             <label>Customer Number</label>
                             <div class="input-groupicon">
@@ -671,7 +671,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-sm-6 col-6">
+                    <div class="col-lg-3 col-sm-6 col-6 edit-customer-field">
                         <div class="form-group">
                             <label>Customer Username</label>
                             <div class="input-groupicon">
@@ -681,7 +681,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-sm-6 col-6">
+                    <div class="col-lg-3 col-sm-6 col-6 edit-customer-field">
                         <div class="form-group">
                             <label>Customer Address</label>
                             <div class="input-groupicon">
@@ -750,6 +750,14 @@
                                             @else
                                                 <option value="0" selected>Material</option>
                                             @endif
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="material-type-col" id="editPartyTypeSelectorWrap" style="display:none;">
+                                    <div class="mb-0 col-12">
+                                        <select id="editPartyTypeSelector" class="form-control form-select">
+                                            <option value="customer" {{ ($sales->party_type ?? 'customer') !== 'staff' ? 'selected' : '' }}>Select Customer</option>
+                                            <option value="staff" {{ ($sales->party_type ?? '') === 'staff' ? 'selected' : '' }}>Select Staff</option>
                                         </select>
                                     </div>
                                 </div>
@@ -879,7 +887,7 @@
                                     <th class="material-mode-hide-column">Price</th>
                                     <th class="package-date-column-header">Package Date</th>
                                     <th class="material-mode-hide-column">Discount %</th>
-                                    <th class="material-mode-hide-column">GST Details</th>
+                                    <th class="gst-details-column">GST Details</th>
                                     <th class="material-mode-hide-column">Total</th>
                                     <th></th>
                                 </tr>
@@ -1022,7 +1030,7 @@ if (is_array($serialNoRaw)) {
                                                 <select name="serial_nos[{{ $item->product_id }}]"
                                                     class="form-control serial-number-edit-select"
                                                     data-product-id="{{ $item->product_id }}"
-                                                    style="width: 100%;">
+                                                    style="width: 50%;">
                                                     <option value="">Select serial number</option>
                                                     @if ($currentSerialNo !== '')
                                                         <option value="{{ e($currentSerialNo) }}" selected>{{ $currentSerialNo }}</option>
@@ -1067,7 +1075,7 @@ if (is_array($serialNoRaw)) {
                                                 value="{{ number_format($item->discount_percentage ?? 0, 2, '.', '') }}"
                                                 min="0" max="100" step="0.01" style="width: 80px;">
                                         </td>
-                                        <td class="gst-details-cell material-mode-hide-column" data-label="GST Details">
+                                        <td class="gst-details-cell gst-details-column" data-label="GST Details">
                                             @if ($gstDetails && is_array($gstDetails))
                                                 <div class="product-gst-details">
                                                     @foreach ($gstDetails as $tax)
@@ -1959,6 +1967,20 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             return String($('#order_entry_type_edit').val() || '').trim() === 'package';
                         }
 
+                        function isEditMaterialCustomerPricingMode() {
+                            if (!isEditMaterialModeEnabled()) {
+                                return true;
+                            }
+                            return String($('#editPartyTypeSelector').val() || 'customer') === 'customer';
+                        }
+
+                        function isEditMaterialCustomerSelectedForGst() {
+                            if (!isEditMaterialModeEnabled()) {
+                                return false;
+                            }
+                            return String($('#editPartyTypeSelector').val() || 'customer') === 'customer';
+                        }
+
                         let editPackageGstDefaultApplied = false;
 
                         function getSelectedEditLocationFilter() {
@@ -1967,20 +1989,24 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                         function applyEditMaterialModeUi() {
                             const isMaterialMode = isEditMaterialModeEnabled();
+                            const isMaterialCustomerMode = isMaterialMode && isEditMaterialCustomerPricingMode();
                             const isPackageEntryMode = isEditPackageEntryModeEnabled();
                             const hideShippingForMode = isMaterialMode || isPackageEntryMode;
 
-                            $('#editSalesGstOptions').toggle(!isMaterialMode);
+                            const showGstForMode = isPackageEntryMode || isEditMaterialCustomerSelectedForGst();
+                            $('#editSalesGstOptions').toggle(showGstForMode);
+                            $('.gst-details-column').toggle(showGstForMode);
                             $('#shipping_input_col').toggle(!hideShippingForMode);
-                            $('#payment_method_col').toggle(!isMaterialMode);
-                            $('#edit-sales-grand-total-row').toggle(!isMaterialMode);
-                            $('#editStaffField').toggle(isMaterialMode);
+                            $('#payment_method_col').toggle(!isMaterialMode || isMaterialCustomerMode);
+                            $('#edit-sales-grand-total-row').toggle(!isMaterialMode || isMaterialCustomerMode);
+                            $('#editPartyTypeSelectorWrap').toggle(isMaterialMode);
                             $('#productLocationFilterEditWrap').toggle(!isMaterialMode);
-                            $('.material-mode-hide-column').toggle(!isMaterialMode);
-                            $('.material-mode-hide-summary').toggle(!isMaterialMode);
+                            const showPricingColumns = isEditMaterialCustomerPricingMode();
+                            $('.material-mode-hide-column').toggle(showPricingColumns);
+                            $('.material-mode-hide-summary').toggle(showPricingColumns);
                             $('.serial-input-wrap').toggle(isMaterialMode);
 
-                            if (isMaterialMode) {
+                            if (isMaterialMode && !isMaterialCustomerMode) {
                                 $('#productLocationFilterEdit').val('');
                                 $('#product-table-body tr[data-product-id]').each(function() {
                                     const $row = $(this);
@@ -1999,24 +2025,44 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 }
                             }
 
-                            if (isMaterialMode) {
+                            if (isMaterialMode && !isMaterialCustomerMode) {
                                 $('#payment_status_col, #pending_date_col, #payment_inline_fields_col').hide();
                                 hydrateAllEditSerialSelectors();
                             } else {
                                 togglePaymentInputLayout();
                             }
+
+                            applyEditPartyTypeUi();
+                        }
+
+                        function applyEditPartyTypeUi() {
+                            const isMaterialMode = isEditMaterialModeEnabled();
+                            const hasStaffField = $('#editStaffField').length > 0;
+                            if (!hasStaffField) {
+                                $('#editPartyTypeSelectorWrap').toggle(false);
+                            }
+                            const selectedPartyType = String($('#editPartyTypeSelector').val() || 'customer');
+                            const showCustomer = true;
+                            const showStaff = isMaterialMode && hasStaffField && selectedPartyType === 'staff';
+                            const showGstForPartyType = !isMaterialMode || selectedPartyType === 'customer';
+
+                            $('.edit-customer-field').toggle(showCustomer);
+                            $('#editStaffField').toggle(showStaff);
+                            $('#editSalesGstOptions').toggle(showGstForPartyType);
+                            $('.gst-details-column').toggle(showGstForPartyType);
                         }
 
                         function togglePaymentInputLayout() {
                             const isQuotation = ($('#quotation_status').val() || '').toLowerCase() === 'quotation';
                             const method = normalizePaymentMethod($('#payment_method').val());
                             const isMaterialMode = isEditMaterialModeEnabled();
+                            const canShowPaymentForMode = !isMaterialMode || isEditMaterialCustomerPricingMode();
                             const $paymentColumns = $('#payment_details_row').children();
-                            const shouldShowPaymentRow = !isQuotation && !isMaterialMode && method !== 'pending';
-                            const shouldShowPendingDate = !isQuotation && !isMaterialMode && method === 'pending';
+                            const shouldShowPaymentRow = !isQuotation && canShowPaymentForMode && method !== 'pending';
+                            const shouldShowPendingDate = !isQuotation && canShowPaymentForMode && method === 'pending';
 
-                            $('#payment_method_col').toggle(!isQuotation && !isMaterialMode);
-                            $('#payment_status_col').toggle(!isMaterialMode);
+                            $('#payment_method_col').toggle(!isQuotation && canShowPaymentForMode);
+                            $('#payment_status_col').toggle(canShowPaymentForMode);
                             $('#pending_date_col').toggle(shouldShowPendingDate);
                             $('#payment_inline_fields_col').toggle(shouldShowPaymentRow);
                             $('#paid_type_col').toggle(shouldShowPaymentRow);
@@ -2054,6 +2100,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         function calculatePaymentBreakdown() {
                             const isQuotation = ($('#quotation_status').val() || '').toLowerCase() === 'quotation';
                             const isMaterialMode = isEditMaterialModeEnabled();
+                            const canShowPaymentForMode = !isMaterialMode || isEditMaterialCustomerPricingMode();
                             const method = normalizePaymentMethod($('#payment_method').val());
                             const paidType = $('#paid_type').val();
                             const grandTotal = getGrandTotalValue();
@@ -2070,7 +2117,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             let paidAmount = historicalPaidAmount;
                             let pendingAmount = outstandingAmount;
 
-                            if (isQuotation || isMaterialMode) {
+                            if (isQuotation || !canShowPaymentForMode) {
                                 cashAmount = 0;
                                 onlineAmount = 0;
                                 pendingAmount = grandTotal;
@@ -2243,9 +2290,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                         function resolveRowPrice($row) {
                             const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
+                            const isMaterialCustomerMode = isEditMaterialCustomerPricingMode();
                             const $priceInput = $row.find('.price-input');
 
-                            if (isMaterialEntry) {
+                            if (isMaterialEntry && !isMaterialCustomerMode) {
                                 $priceInput.val('0.00');
                                 return 0;
                             }
@@ -2658,6 +2706,18 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             });
                         }
 
+                        function clearEditSelectedProducts() {
+                            $('.product-select').val([]).trigger('change.select2');
+                            $('#product-table-body tr[data-product-id]').remove();
+                            if (!$('#no-products-row').length) {
+                                $('#product-table-body').append(
+                                    `<tr id="no-products-row"><td colspan="${getProductTableVisibleColumnCount()}" class="text-center">No products selected</td></tr>`
+                                );
+                            }
+                            updateNoProductsRowColspan();
+                            renderEditPackageDateSection();
+                        }
+
                         function normalizeSinglePackageRows() {
                             const $packageRows = $('#product-table-body tr[data-product-id]').filter(function() {
                                 return Number($(this).data('is-plan') || 0) === 1;
@@ -2841,6 +2901,18 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#customer_address').val(address || '');
                             $('.error_customerphone').text('');
                         });
+                        let previousEditPartyType = String($('#editPartyTypeSelector').val() || 'customer');
+                        $('#editPartyTypeSelector').on('change', function() {
+                            const currentPartyType = String($(this).val() || 'customer');
+                            const switchedCustomerToStaff = previousEditPartyType === 'customer' && currentPartyType === 'staff';
+                            if (isEditMaterialModeEnabled() && switchedCustomerToStaff) {
+                                clearEditSelectedProducts();
+                            }
+                            applyEditPartyTypeUi();
+                            applyEditMaterialModeUi();
+                            calculateAllTotals();
+                            previousEditPartyType = currentPartyType;
+                        });
 
 
 
@@ -2849,6 +2921,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         function addProductToTable(productId, productName, productImage, productPrice, gstOption, productGst,
     existingGstDetails = null, unit = 'N/A', discount = 0, stock = 999999, isPlan = 0, startDate = '', endDate = '', planDurationDays = 0, rawSerialNo = '') {
                             const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
+                            const isMaterialCustomerMode = isEditMaterialCustomerPricingMode();
                             // Determine if this product has serial numbers defined
                             const productHasSerials = isMaterialEntry && (() => {
                                 if (!rawSerialNo) return false;
@@ -2862,7 +2935,9 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                 }
                             })();
                             const normalizedInitialPrice = normalizeProductPrice(productPrice);
-                            const resolvedPrice = isMaterialEntry ? 0 : (normalizedInitialPrice !== null ? normalizedInitialPrice : 0);
+                            const resolvedPrice = (isMaterialEntry && !isMaterialCustomerMode)
+                                ? 0
+                                : (normalizedInitialPrice !== null ? normalizedInitialPrice : 0);
                             const rowCount = $('tbody tr[data-product-id]').length + 1;
                             let gstBadge = '';
                             let gstDetailsHtml = '';
@@ -2984,7 +3059,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                            max="100"
                            style="width: 80px;">
                 </td>
-                <td class="gst-details-cell material-mode-hide-column" data-label="GST Details">
+                <td class="gst-details-cell gst-details-column" data-label="GST Details">
                     ${gstDetailsHtml || '<span class="text-muted">No GST</span>'}
                 </td>
                 <td class="material-mode-hide-column" data-label="Total">
@@ -3151,7 +3226,8 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             $('#product-discount-total-display').text(formatNumber(totalPerItemDiscount));
                             const hasDiscounts = totalPerItemDiscount > 0;
                             const isMaterialMode = isEditMaterialModeEnabled();
-                            $('.product-discount, .after-discount').toggle(!isMaterialMode && hasDiscounts);
+                            const canShowPricingSummary = !isMaterialMode || isEditMaterialCustomerPricingMode();
+                            $('.product-discount, .after-discount').toggle(canShowPricingSummary && hasDiscounts);
 
                             // After discount (Total with GST - Discount)
                             const afterDiscount = (grossSubtotal + totalGst) - totalPerItemDiscount;
@@ -3200,7 +3276,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                             // Show/hide GST total
                             const $gstTotalLi = $('.total-gst');
-                            if (!isMaterialMode && hasGlobalGst && totalGst > 0) {
+                            if (hasGlobalGst && totalGst > 0) {
                                 $gstTotalLi.show();
                                 $('#total-gst-amount').text(formatNumber(totalGst));
                             } else {
@@ -3704,9 +3780,10 @@ addProductToTable(
                                 $row.data('product-gst', []);
                             }
 
-                            // For material entries, always reset price to 0
+                            // For material + staff mode, reset price to 0.
+                            // For material + customer mode, keep DB/submitted price.
                             const isMaterialEntry = String($('#order_entry_type_edit').val() || 'material').trim() === 'material';
-                            if (isMaterialEntry) {
+                            if (isMaterialEntry && !isEditMaterialCustomerPricingMode()) {
                                 $row.find('.price-input').val('0.00');
                                 $row.attr('data-default-price', '0.00');
                             }
@@ -3960,6 +4037,7 @@ addProductToTable(
                             const formData = {
                                 update_id: $('#update_selse_id').val(),
                                 customer_id: $('#customer_id').val(),
+                                party_type: String($('#editPartyTypeSelector').val() || 'customer'),
                                 customer_phone: normalizeCustomerPhone($('#customer_phone').val()),
                                 customer_username: $('#customer_username').val(),
                                 customer_address: $('#customer_address').val(),
@@ -4215,4 +4293,3 @@ addProductToTable(
                     });
                 </script>
             @endpush
-

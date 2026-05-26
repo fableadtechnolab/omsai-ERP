@@ -577,6 +577,8 @@
             'hsn' => $item->product->hsn_sac_code ?? $item->product->hsn_code ?? $item->product->hsn ?? '',
             'qty' => $item->quantity ?? 0,
             'rate' => (float) ($item->price ?? 0),
+            'discount' => (float) ($item->discount_amount ?? 0),
+            'discount_percentage' => (float) ($item->discount_percentage ?? 0),
             'amount' => ((float) ($item->price ?? 0) * (float) ($item->quantity ?? 0)),
             'serial_no' => $serialNo,
         ];
@@ -601,6 +603,8 @@
                     'hsn' => '',
                     'qty' => '',
                     'rate' => '',
+                    'discount' => '',
+                    'discount_percentage' => '',
                     'amount' => (float) ($tax['tax_amount'] ?? 0),
                     'serial_no' => '',
                 ];
@@ -615,6 +619,9 @@
         $amount = $rate * (float) ($item->quantity ?? 0);
         return $rate > 0 || $amount > 0;
     });
+    $showDiscountColumn = strtolower((string) ($sales->party_type ?? '')) === 'customer'
+        && strtolower((string) ($sales->entry_type ?? '')) === 'material'
+        && (float) $totalDiscount > 0;
     $showTaxSection = (float) $totalGstAmount > 0;
 @endphp
 
@@ -732,12 +739,15 @@
             <thead class="item-head">
                 <tr>
                     <th style="width:8%;">Sr No.</th>
-                    <th style="width:{{ $showRateAmountColumns ? '44%' : '70%' }};">Description of Goods</th>
+                    <th style="width:{{ $showRateAmountColumns ? ($showDiscountColumn ? '40%' : '44%') : '70%' }};">Description of Goods</th>
                     <th style="width:13%;">HSN/SAC</th>
-                    <th style="width:{{ $showRateAmountColumns ? '10%' : '9%' }};">Quantity</th>
+                    <th style="width:{{ $showRateAmountColumns ? ($showDiscountColumn ? '9%' : '10%') : '9%' }};">Quantity</th>
                     @if($showRateAmountColumns)
-                        <th style="width:11%;">Rate</th>
-                        <th style="width:15%;">Amount</th>
+                        <th style="width:{{ $showDiscountColumn ? '10%' : '11%' }};">Rate</th>
+                        @if($showDiscountColumn)
+                            <th style="width:10%;">Discount</th>
+                        @endif
+                        <th style="width:{{ $showDiscountColumn ? '10%' : '15%' }};">Amount</th>
                     @endif
                 </tr>
             </thead>
@@ -754,6 +764,16 @@
                                     {{ number_format((float) $row['rate'], 2, '.', '') }}
                                 @endif
                             </td>
+                            @if($showDiscountColumn)
+                                <td class="text-right tiny">
+                                    @if($row['discount'] !== '')
+                                        {{ formatInvoiceCurrencyExact((float) $row['discount'], $setting) }}
+                                        @if((float) ($row['discount_percentage'] ?? 0) > 0)
+                                            <br><span style="font-size:9px;">({{ number_format((float) $row['discount_percentage'], 2, '.', '') }}%)</span>
+                                        @endif
+                                    @endif
+                                </td>
+                            @endif
                             <td class="text-right tiny">
                                 {{ number_format((float) $row['amount'], 2, '.', '') }}
                             </td>
@@ -769,6 +789,9 @@
                         <td>&nbsp;</td>
                         @if($showRateAmountColumns)
                             <td>&nbsp;</td>
+                            @if($showDiscountColumn)
+                                <td>&nbsp;</td>
+                            @endif
                             <td>&nbsp;</td>
                         @endif
                     </tr>
