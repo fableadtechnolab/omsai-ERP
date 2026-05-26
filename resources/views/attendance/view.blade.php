@@ -969,7 +969,7 @@ $('#attendanceModal').on('hidden.bs.modal', function () {
                                 <td>
                                     <div class="d-flex align-items-center">
                                         <img src="${emp.photo}" alt="${emp.name}" class="emp-avatar"
-                                             onerror="this.src='{{ url(env('ImagePath') . 'admin/assets/img/profiles/avatar-01.jpg') }}'">
+                                             onerror="this.src='{{ url(env('ImagePath') . 'admin/assets/img/profiles/avatar-02.jpg') }}'">
                                         <span class="fw-semibold">${emp.name}</span>
                                     </div>
                                 </td>

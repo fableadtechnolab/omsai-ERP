@@ -147,7 +147,7 @@ class AttendanceController extends Controller
 
             $photoUrl = $staff->profile_image
                 ? url($imagePath . 'storage/' . $staff->profile_image)
-                : url($imagePath . 'admin/assets/img/profiles/avatar-01.jpg');
+                : url($imagePath . 'admin/assets/img/profiles/avatar-02.jpg');
 
             $summary[] = [
                 'id'           => $staff->id,

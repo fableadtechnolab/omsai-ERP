@@ -323,7 +323,7 @@
 </div>
 @endsection
 
-@php $fallbackAvatar = url(env('ImagePath', '/') . 'admin/assets/img/profiles/avatar-01.jpg'); @endphp
+@php $fallbackAvatar = url(env('ImagePath', '/') . 'admin/assets/img/profiles/avatar-02.jpg'); @endphp
 @push('js')
 <script>
 $(document).ready(function() {
