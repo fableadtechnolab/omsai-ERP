@@ -678,8 +678,14 @@ class PurchaseController extends Controller
             $vendor = User::find($vendor_id);
             // 1. Notification for the vendor (if vendor exists)
             if ($vendor) {
-                $vendorNotificationTitle = 'New Purchase Order Created';
-                $vendorNotificationMessage = "Dear {$vendor->name}, a new purchase order #{$invoice_number} has been created for you. Total amount: " . ($request->grand_total ?? 0);
+                $vendorNotificationTitle = 'New Material In Created';
+                $notificationBillNo = trim((string) ($request->bill_no ?? ''));
+                if ($notificationBillNo === '') {
+                    $notificationBillNo = (string) $invoice_number;
+                }
+                $notificationBillNo = ltrim($notificationBillNo, '#');
+
+                $vendorNotificationMessage = "Dear {$vendor->name}, a new material in #{$notificationBillNo} has been created for you. Total amount: " . ($request->grand_total ?? 0);
 
                 Notification::create([
                     'user_id'   => $userId,
