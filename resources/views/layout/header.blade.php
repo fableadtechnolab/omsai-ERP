@@ -1994,16 +1994,7 @@
                             });
                             showCheckOut();
                         } else {
-                            // Show detailed error with server debug info if available
-                            var errorMsg = data.error || 'Check In failed.';
-                            if (data.debug) {
-                                var d = data.debug;
-                                errorMsg += '\n\n🔍 Server Debug:\n' +
-                                    'Office: ' + d.office_lat + ', ' + d.office_lon + '\n' +
-                                    'Browser: ' + d.browser_lat + ', ' + d.browser_lon + '\n' +
-                                    'Distance: ' + d.distance_m + 'm | Allowed: ' + d.allowed_m + 'm';
-                            }
-                            Swal.fire({ icon:'error', title: 'Check-In Failed', text: errorMsg, confirmButtonColor: '#ff9f43' });
+                            Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:5000 });
                         }
                     })
                     .catch(function() {
@@ -2018,39 +2009,30 @@
                 // Use the accurate location getter
                 getAccurateLocation(
                     function(userLat, userLong, accuracy) {
-                        // 🔍 DEBUG: Calculate distance on frontend to verify
-                        // Office coordinates from settings (for debug display only)
-                        var officeLat = 21.193114;
-                        var officeLon = 72.798946;
-                        var distance = Math.round(calculateDistance(userLat, userLong, officeLat, officeLon));
+                        console.log('[CheckIn] GPS: ' + userLat + ', ' + userLong + ' | Accuracy: ' + accuracy + 'm');
 
-                        // 🔍 DEBUG ALERT — Remove this block once location is confirmed working
-                        Swal.fire({
-                            icon: 'info',
-                            title: '📍 GPS Debug Info',
-                            html:
-                                '<div style="text-align:left; font-size:14px; line-height:1.8;">' +
-                                '<b>Your GPS:</b><br>' +
-                                'LAT = ' + userLat.toFixed(7) + '<br>' +
-                                'LONG = ' + userLong.toFixed(7) + '<br>' +
-                                'Accuracy = <b>' + Math.round(accuracy) + 'm</b><br><br>' +
-                                '<b>Office GPS:</b><br>' +
-                                'LAT = ' + officeLat + '<br>' +
-                                'LONG = ' + officeLon + '<br><br>' +
-                                '<b>Distance to office = <span style="color:' + (distance <= 500 ? 'green' : 'red') + ';">' + distance + 'm</span></b>' +
-                                '</div>',
-                            confirmButtonText: 'Continue Check-In',
-                            confirmButtonColor: '#ff9f43',
-                            showCancelButton: true,
-                            cancelButtonText: 'Cancel'
-                        }).then(function(result) {
-                            if (result.isConfirmed) {
-                                doCheckIn(userLat, userLong);
-                            } else {
-                                $btnIn.disabled = false;
-                                $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
-                            }
-                        });
+                        // If GPS accuracy is very poor (>2000m = IP-based), warn but still try
+                        if (accuracy > 2000) {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Low GPS Accuracy',
+                                html: 'Your device GPS accuracy is <b>' + Math.round(accuracy) + 'm</b> (very low).<br>For better accuracy, please use your <b>mobile phone</b> instead of desktop.',
+                                confirmButtonText: 'Try Check-In Anyway',
+                                confirmButtonColor: '#ff9f43',
+                                showCancelButton: true,
+                                cancelButtonText: 'Cancel'
+                            }).then(function(result) {
+                                if (result.isConfirmed) {
+                                    doCheckIn(userLat, userLong);
+                                } else {
+                                    $btnIn.disabled = false;
+                                    $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                                }
+                            });
+                        } else {
+                            // Good accuracy — proceed directly
+                            doCheckIn(userLat, userLong);
+                        }
                     },
                     function(error) {
                         console.warn('[CheckIn] Geolocation error:', error);
