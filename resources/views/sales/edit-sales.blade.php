@@ -529,7 +529,7 @@
                 </a>
             </div> --}}
             <div class="gst-header mb-4" style="display: flex; align-items: center; justify-content: space-between;">
-    <div class="d-flex" id="editSalesGstOptions" style="{{ in_array($resolvedSalesEntryType, ['material', 'package'], true) ? '' : 'display: none !important;' }}">
+    <div class="d-flex" id="editSalesGstOptions" style="{{ (in_array($resolvedSalesEntryType, ['material', 'package'], true) && !($resolvedSalesEntryType === 'material' && (($sales->party_type ?? 'customer') === 'staff'))) ? '' : 'display: none !important;' }}">
         <label class="custom-radio-label" style="margin-right: 1rem;">
             <input type="radio" name="gst_option" id="without_gst" value="without_gst"
                 {{ $resolvedSalesEntryType === 'package' ? '' : ($sales->gst_option === 'without_gst' ? 'checked' : '') }} />
@@ -2014,6 +2014,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                         $row.find('.quantity-input').val('1.00');
                                     }
                                 });
+                            }
+
+                            if (isMaterialMode && isMaterialCustomerMode) {
+                                $('input[name="gst_option"][value="with_gst"]').prop('checked', true);
                             }
 
                             if (isPackageEntryMode) {

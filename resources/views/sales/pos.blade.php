@@ -3619,6 +3619,11 @@
                 }
             }
 
+            if (isMaterialMode && isMaterialCustomerMode) {
+                $('input[name="gst_option"][value="with"]').prop('checked', true);
+                $('input[name="gst_option_mobile"][value="with"]').prop('checked', true);
+            }
+
             if (isPackageMode) {
                 $('#shipping').val('0');
                 $('.shipping-summary-row').hide();
@@ -3658,6 +3663,9 @@
         }
 
         function isMaterialCustomerSelectedForGst() {
+            if (isPackageEntryModeEnabled()) {
+                return true;
+            }
             if (!isMaterialEntryModeEnabled()) {
                 return false;
             }
