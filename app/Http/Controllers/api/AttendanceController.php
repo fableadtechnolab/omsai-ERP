@@ -206,17 +206,20 @@ class AttendanceController extends Controller
 
                 // Haversine distance calculation
                 $earthRadius  = 6371000;
-                $latFrom      = deg2rad((float) $location->latitude);
-                $lonFrom      = deg2rad((float) $location->longitude);
-                $latTo        = deg2rad((float) $latitude);
-                $lonTo        = deg2rad((float) $longitude);
-                $latDelta     = $latTo - $latFrom;
-                $lonDelta     = $lonTo - $lonFrom;
-                $angle        = 2 * asin(sqrt(
-                    pow(sin($latDelta / 2), 2) +
-                    cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)
-                ));
-                $distanceInMeters = $angle * $earthRadius;
+                $latFrom      = (float) $location->latitude;
+                $lonFrom      = (float) $location->longitude;
+                $latTo        = (float) $latitude;
+                $lonTo        = (float) $longitude;
+
+                $dLat = deg2rad($latTo - $latFrom);
+                $dLon = deg2rad($lonTo - $lonFrom);
+
+                $a = sin($dLat/2) * sin($dLat/2) +
+                     cos(deg2rad($latFrom)) * cos(deg2rad($latTo)) *
+                     sin($dLon/2) * sin($dLon/2);
+                     
+                $c = 2 * atan2(sqrt($a), sqrt(1-$a));
+                $distanceInMeters = $earthRadius * $c;
 
                 if ($distanceInMeters > $allowedRadius) {
                     $distanceRounded = round($distanceInMeters);
