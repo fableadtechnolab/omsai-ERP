@@ -225,9 +225,15 @@ class SalaryController extends Controller
                     ->whereYear('date', $year)
                     ->get();
 
-                $regularPresent = $monthlyAttendance->where('status', 'P')->where('extraday', 0)->count();
-                $extraPresent   = $monthlyAttendance->where('status', 'P')->where('extraday', 1)->count();
-                $halfDays       = $monthlyAttendance->where('status', 'H')->count();
+                $regularPresent = $monthlyAttendance->filter(function ($att) {
+                    return $att->status === 'P' && (empty($att->extraday) || $att->extraday == 0);
+                })->count();
+
+                $extraPresent = $monthlyAttendance->filter(function ($att) {
+                    return $att->status === 'P' && $att->extraday == 1;
+                })->count();
+                
+                $halfDays = $monthlyAttendance->where('status', 'H')->count();
 
                 $halfDayEquivalent = $halfDays * 0.5;
                 $totalPresent      = $regularPresent + $halfDayEquivalent;
@@ -853,8 +859,12 @@ class SalaryController extends Controller
                     ->when($year, fn($q) => $q->whereYear('date', $year))
                     ->get();
 
-                $regularPresent = $monthlyAttendance->where('status', 'P')->where('extraday', 0)->count();
-                $extraPresent   = $monthlyAttendance->where('status', 'P')->where('extraday', 1)->count();
+                $regularPresent = $monthlyAttendance->filter(function ($att) {
+                    return $att->status === 'P' && (empty($att->extraday) || $att->extraday == 0);
+                })->count();
+                $extraPresent = $monthlyAttendance->filter(function ($att) {
+                    return $att->status === 'P' && $att->extraday == 1;
+                })->count();
                 $halfday        = $monthlyAttendance->where('status', 'H')->count();
                 $totalPresent   = $regularPresent + ($halfday * 0.5);
                 $workingDays    = $this->getWorkingDays($year, $month);
@@ -1009,8 +1019,12 @@ class SalaryController extends Controller
                     ->when($year, fn($q) => $q->whereYear('date', $year))
                     ->get();
 
-                $regularPresent = $monthlyAttendance->where('status', 'P')->where('extraday', 0)->count();
-                $extraPresent   = $monthlyAttendance->where('status', 'P')->where('extraday', 1)->count();
+                $regularPresent = $monthlyAttendance->filter(function ($att) {
+                    return $att->status === 'P' && (empty($att->extraday) || $att->extraday == 0);
+                })->count();
+                $extraPresent = $monthlyAttendance->filter(function ($att) {
+                    return $att->status === 'P' && $att->extraday == 1;
+                })->count();
                 $halfday        = $monthlyAttendance->where('status', 'H')->count(); // ✅ Half Day
 
                 // ✅ Add half-day as 0.5 present

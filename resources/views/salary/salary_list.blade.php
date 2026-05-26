@@ -1902,6 +1902,11 @@
                 const currentYear = currentDate.getFullYear();
 
                 $('#filterMonth').val(currentMonth);
+                
+                // Update the global selectedMonth/selectedYear variables so fetchSalaries uses the right month initially
+                selectedMonth = currentMonth;
+                selectedYear = currentYear;
+
                 loadSalaryYears();
                 populateStaffDropdown();
 
@@ -2416,8 +2421,7 @@
                     });
                 }
 
-                // On filter change
-                $('#filterMonth, #filterYear, #filterStaff').on('change', fetchSalaries);
+                // Removed duplicate fetchSalaries listener
 
                 // Handle window resize for expandable rows
                 $(window).on('resize', function() {
