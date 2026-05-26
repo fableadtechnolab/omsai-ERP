@@ -1154,7 +1154,7 @@
 
                 toggleGeneralSettingsBtnLoading(true);
 
-                $.when(lookupCoordinatesForAddress(true)).always(function() {
+                $.when(lookupCoordinatesForAddress(false)).always(function() {
                     // Prepare FormData
                     let formData = new FormData();
                     formData.append("low_stock", $("#low_stock").val());

@@ -167,18 +167,26 @@ class GeneralSettingController extends Controller
         // ✅ FIX: Single clean coordinate block — uses $existingLatitude/$existingLongitude
         //    captured ABOVE before the new-Setting branch, never re-read from $settings.
         $addressChanged = trim((string) $request->address) !== trim((string) $existingAddress);
+        
+        $manualLat = $request->filled('office_latitude') ? (float) $request->office_latitude : null;
+        $manualLon = $request->filled('office_longitude') ? (float) $request->office_longitude : null;
+        $hasManualCoords = $manualLat !== null && $manualLon !== null && $manualLat !== 0.0 && $manualLon !== 0.0;
 
-        if (! $addressChanged
+        if ($hasManualCoords) {
+            // 1. If valid coordinates are provided in the request (manually typed or frontend geocoded), use them.
+            $settings->office_latitude  = $manualLat;
+            $settings->office_longitude = $manualLon;
+        } elseif (! $addressChanged
             && ! empty($existingLatitude)
             && ! empty($existingLongitude)
             && (float) $existingLatitude  !== 0.0
             && (float) $existingLongitude !== 0.0
         ) {
-            // Address is unchanged and we already have real coords — preserve them.
+            // 2. Address is unchanged and we already have real coords — preserve them.
             $settings->office_latitude  = (float) $existingLatitude;
             $settings->office_longitude = (float) $existingLongitude;
         } else {
-            // Address changed, or coords are missing/zero — resolve fresh.
+            // 3. Address changed, or coords are missing/zero — resolve fresh.
             $coordinates = $this->resolveOfficeCoordinates($request, $existingAddress);
             $settings->office_latitude  = $coordinates['latitude'];
             $settings->office_longitude = $coordinates['longitude'];
