@@ -301,7 +301,8 @@ class LoginController extends Controller
         );
 
         if ($distanceInMeters > $allowedRadius) {
-            return "You are not within office premises. Staff login is only allowed within {$allowedRadius} meters of your assigned location ({$location->label}).";
+            $distanceRounded = round($distanceInMeters);
+            return "You are not within office premises. Staff login is only allowed within {$allowedRadius} meters of your assigned location ({$location->label}). (Current distance: {$distanceRounded}m)";
         }
 
         return null;
