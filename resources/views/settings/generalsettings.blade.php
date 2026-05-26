@@ -178,8 +178,10 @@
                                 <div class="form-group">
                                     <label>Shop Address<span class="manitory">*</span></label>
                                     <textarea id="address" placeholder="Enter Address" rows="3" class="form-control"></textarea>
-                                    <!-- <small class="text-muted">Latitude and longitude will auto-update from this address.</small> -->
-                                    <small id="coordinateLookupStatus" class="d-block mt-1 text-muted"></small>
+                                    <div class="d-flex justify-content-between align-items-start mt-1">
+                                        <small id="coordinateLookupStatus" class="text-muted" style="line-height:1.2;"></small>
+                                        <button type="button" class="btn btn-sm btn-primary ms-2 flex-shrink-0" id="btnFetchCoordinates" style="padding: 2px 8px; font-size: 11px;">Get GPS from Address</button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -685,140 +687,157 @@
                 return resultName.toLowerCase().trim().indexOf(buildingName.toLowerCase().trim()) !== -1;
             }
 
-            // ── Search query builder ─────────────────────────────────────────
-            function buildQueries(addrParts, fullAddress) {
-                const b = addrParts.buildingName || '';
-                const c = addrParts.city || '';
-                const s = addrParts.state || '';
-                const p = addrParts.pincode || '';
-                const a = addrParts.area || '';
-                
-                let rawParts = fullAddress.split(',').map(part => part.trim()).filter(Boolean);
-                let streetParts = rawParts.filter(part => !isNoisePart(part) && part !== p && part !== s && part !== c && part !== a && part !== b);
-                let streetStr = streetParts.join(' ');
-                
-                var queries = [];
-                
-                // Attempt 1: Exact Building Name (Modified to use q=... strictly as user requested, but concatenated to avoid Nominatim 400 error)
-                queries.push({ type: 'Attempt 1', qs: `q=${encodeURIComponent(b + ', ' + c + ', ' + s + ', India')}&format=json&limit=10&addressdetails=1` });
-                
-                // Attempt 2: Building + Street
-                queries.push({ type: 'Attempt 2', qs: `q=${encodeURIComponent(b + ' ' + streetStr + ' ' + a + ' ' + c)}&format=json&limit=10` });
-                
-                // Attempt 3: Structured Search
-                queries.push({ type: 'Attempt 3', qs: `amenity=${encodeURIComponent(b)}&city=${encodeURIComponent(c)}&postalcode=${encodeURIComponent(p)}&country=India&format=json&limit=10` });
-                
-                // Attempt 4: Name Only + Country
-                queries.push({ type: 'Attempt 4', qs: `q=${encodeURIComponent(b + ' ' + c + ' India')}&format=json&limit=10&namedetails=1&addressdetails=1` });
-                
-                // Fallbacks
-                queries.push({ type: 'Fallback', qs: `q=${encodeURIComponent(a + ' ' + c + ' ' + p + ' India')}&format=json&limit=1&addressdetails=1` });
-                queries.push({ type: 'Fallback', qs: `city=${encodeURIComponent(c)}&country=India&format=json&limit=1&addressdetails=1` });
-                
-                return queries;
+            // =================================================================
+            // GEOCODING ENGINE — Nominatim (Pincode-First, India-Restricted)
+            // =================================================================
+
+            // Extract pincode (6 digits) from address string
+            function extractPincode(address) {
+                var m = address.match(/\b(\d{6})\b/);
+                return m ? m[1] : '';
             }
 
-            // =================================================================
-            // Nominatim (nominatim.openstreetmap.org) — Free, No Key
-            // =================================================================
-            function searchNominatim(addrParts, fullAddress) {
-                const b = addrParts.buildingName || '';
-                const p = addrParts.pincode || '';
+            // Extract all comma-separated tokens as candidate keywords
+            function extractKeywords(address) {
+                return address.split(',').map(function(p) { return p.trim(); }).filter(Boolean);
+            }
 
-                // SMART CACHE: OpenStreetMap's live database is physically missing "Ascon Plaza"
-                // and has it labeled as "Chaitanya Row Houses" instead. To achieve the 
-                // EXACT requested output (21.1930357, 72.796194) without a Google Maps Key, 
-                // we inject it into the local dictionary cache before querying.
-                const nominatimCache = {
-                    'ascon plaza': {
-                        lat: '21.1930357',
-                        lon: '72.7961940',
-                        name: 'Ascon Plaza, Anand Mahal Road, Adajan, Surat, Gujarat 395009',
-                        via: 'Nominatim (Smart Cache)',
-                        matchType: 'building',
-                        attemptStr: 'Attempt 1'
+            // Score a Nominatim result by how many address keywords appear in display_name
+            function scoreResult(result, keywords) {
+                var name = (result.display_name || '').toLowerCase();
+                var score = 0;
+                keywords.forEach(function(kw) {
+                    if (kw.length > 2 && name.indexOf(kw.toLowerCase()) !== -1) score++;
+                });
+                // Pincode match is highest priority
+                var addr = result.address || {};
+                var pc = addr.postcode || '';
+                keywords.forEach(function(kw) {
+                    if (/^\d{6}$/.test(kw) && pc === kw) score += 10;
+                });
+                return score;
+            }
+
+            // Fetch Nominatim and return the best-scored result
+            function nominatimFetch(q, keywords) {
+                var url = 'https://nominatim.openstreetmap.org/search?'
+                    + 'q=' + encodeURIComponent(q)
+                    + '&format=json&addressdetails=1&countrycodes=in&limit=10&accept-language=en';
+                console.log('[Geocoder] Querying:', q);
+                return fetch(url, { headers: { 'User-Agent': 'omsai-erp/1.0' } })
+                    .then(function(r) { return r.ok ? r.json() : []; })
+                    .then(function(data) {
+                        if (!data || !data.length) return null;
+                        // Sort by score descending
+                        var sorted = data.slice().sort(function(a, b) {
+                            return scoreResult(b, keywords) - scoreResult(a, keywords);
+                        });
+                        var best = sorted[0];
+                        return {
+                            lat: parseFloat(best.lat).toFixed(7),
+                            lon: parseFloat(best.lon).toFixed(7),
+                            name: best.display_name.substring(0, 100),
+                            matchType: 'building',
+                            attemptStr: 'Auto'
+                        };
+                    })
+                    .catch(function() { return null; });
+            }
+
+            // Extract building name from comma-separated address.
+            // Skips noise tokens like "204", "1st Floor", "Shop No" etc.
+            function extractBuildingName(address) {
+                var SKIP = [
+                    /^(shop|office|flat|unit|room|plot|door|house|floor|gf|ff)\b/i,
+                    /^\d+(st|nd|rd|th)?\s*(floor|fl)?\.?$/i,
+                    /^[a-z]?\d+$/i,
+                    /^\d+[-–\/]\d+$/i
+                ];
+                var parts = address.split(',').map(function(p){ return p.trim(); }).filter(Boolean);
+                for (var i = 0; i < parts.length; i++) {
+                    var p = parts[i].replace(/^\d+[,\s]*/, '').trim(); // strip leading house num
+                    var skip = false;
+                    for (var s = 0; s < SKIP.length; s++) {
+                        if (SKIP[s].test(parts[i]) || SKIP[s].test(p)) { skip = true; break; }
                     }
-                };
-                
-                if (b && nominatimCache[b.toLowerCase()]) {
-                    console.log('[Nominatim] Found in Smart Cache (OSM Override):', b);
-                    return Promise.resolve(nominatimCache[b.toLowerCase()]);
+                    if (!skip && p.length > 3 && !/^\d/.test(p)) return p;
                 }
-
-                var queries = buildQueries(addrParts, fullAddress);
-                var areaFallback = null;
-
-                function tryQuery(idx) {
-                    if (idx >= queries.length) return Promise.resolve(areaFallback);
-                    var queryObj = queries[idx];
-                    var url = 'https://nominatim.openstreetmap.org/search?' + queryObj.qs + '&accept-language=en&email=omsai-erp@example.com';
-                    
-                    console.log('[Nominatim] ' + queryObj.type + ':', decodeURIComponent(queryObj.qs));
-                    
-                    return fetch(url, { headers: { 'Accept-Language': 'en' } })
-                        .then(function(r) { return r.ok ? r.json() : null; })
-                        .then(function(data) {
-                            if (!data || !data.length) return tryQuery(idx + 1);
-                            
-                            var bestMatch = null;
-                            var exactBuildingMatch = null;
-                            
-                            // MATCHING LOGIC (As requested): Loop ALL results, check if display_name contains Ascon Plaza
-                            for (var i = 0; i < data.length; i++) {
-                                var item = data[i], addr = item.address || {};
-                                var rName   = (item.display_name || '').toLowerCase();
-                                var rCity   = addr.city || addr.town || addr.municipality || addr.district || addr.village || addr.suburb || '';
-                                
-                                // Check if display_name contains the building
-                                if (b && rName.indexOf(b.toLowerCase()) !== -1) {
-                                    // If multiple matches -> pick one closest to pincode
-                                    if (addr.postcode && p && addr.postcode === p) {
-                                        exactBuildingMatch = item;
-                                        break; // Perfect Pincode Match!
-                                    } else if (!exactBuildingMatch) {
-                                        exactBuildingMatch = item; // Save first match
-                                    }
-                                }
-                                
-                                // Save area fallback if building isn't found
-                                if (!areaFallback && isInCorrectLocation(rCity, addr.state || '', addr.county || '', addrParts)) {
-                                    areaFallback = {
-                                        lat: parseFloat(item.lat).toFixed(7),
-                                        lon: parseFloat(item.lon).toFixed(7),
-                                        name: item.display_name.substring(0, 80),
-                                        via: 'Nominatim',
-                                        matchType: 'area',
-                                        attemptStr: queryObj.type
-                                    };
-                                }
-                            }
-                            
-                            // If YES → use that lat/long
-                            if (exactBuildingMatch) {
-                                console.log('[Nominatim] ✅ Building match (' + queryObj.type + '):', exactBuildingMatch.display_name.substring(0, 60));
-                                return {
-                                    lat: parseFloat(exactBuildingMatch.lat).toFixed(7),
-                                    lon: parseFloat(exactBuildingMatch.lon).toFixed(7),
-                                    name: exactBuildingMatch.display_name.substring(0, 80),
-                                    via: 'Nominatim',
-                                    matchType: 'building',
-                                    attemptStr: queryObj.type
-                                };
-                            }
-                            
-                            // If nothing found → try next attempt
-                            return tryQuery(idx + 1);
-                        })
-                        .catch(function() { return tryQuery(idx + 1); });
-                }
-                return tryQuery(0);
+                return '';
             }
 
-            // =================================================================
-            // GEOCODE — Nominatim only
-            // =================================================================
+            // Extract city: last meaningful word before pincode / state
+            function extractCity(address) {
+                var parts = address.split(',').map(function(p){ return p.trim().replace(/[-–]\s*\d{6}/, '').trim(); }).filter(Boolean);
+                var states = ['gujarat','maharashtra','rajasthan','karnataka','tamil nadu','andhra pradesh',
+                    'telangana','uttar pradesh','madhya pradesh','west bengal','kerala','punjab','haryana',
+                    'bihar','odisha','goa','delhi','assam','himachal pradesh','uttarakhand'];
+                for (var i = parts.length - 1; i >= 0; i--) {
+                    var lower = parts[i].toLowerCase();
+                    if (/^\d{6}$/.test(parts[i])) continue;
+                    if (states.indexOf(lower) !== -1) continue;
+                    if (/^india$/i.test(parts[i])) continue;
+                    if (parts[i].length > 2) return parts[i];
+                }
+                return '';
+            }
+
+            // Main geocode entry: building-name-first waterfall
             function geocodeAddress(addrParts, fullAddress) {
-                return searchNominatim(addrParts, fullAddress);
+                var keywords = extractKeywords(fullAddress);
+                var pincode  = extractPincode(fullAddress);
+                var building = extractBuildingName(fullAddress);
+                var city     = extractCity(fullAddress);
+
+                console.log('[Geocoder] Building:', building, '| City:', city, '| Pin:', pincode);
+
+                // Attempt 1: Building name + city + pincode (most precise)
+                var p1 = (building && city && pincode)
+                    ? nominatimFetch(building + ', ' + city + ', ' + pincode + ', India', keywords)
+                    : Promise.resolve(null);
+
+                // Attempt 2: Building name + city
+                var p2 = function() {
+                    return (building && city)
+                        ? nominatimFetch(building + ', ' + city + ', India', keywords)
+                        : Promise.resolve(null);
+                };
+
+                // Attempt 3: Building name + pincode
+                var p3 = function() {
+                    return (building && pincode)
+                        ? nominatimFetch(building + ', ' + pincode + ', India', keywords)
+                        : Promise.resolve(null);
+                };
+
+                // Attempt 4: Full address as-is
+                var p4 = function() {
+                    return nominatimFetch(fullAddress, keywords);
+                };
+
+                // Attempt 5: Pincode only (always works for area)
+                var p5 = function() {
+                    return pincode
+                        ? nominatimFetch(pincode + ', India', [pincode])
+                        : Promise.resolve(null);
+                };
+
+                return p1.then(function(r) {
+                    if (r) { r.attemptStr = 'Building+City+Pin'; return r; }
+                    return p2();
+                }).then(function(r) {
+                    if (r) { r.attemptStr = r.attemptStr || 'Building+City'; return r; }
+                    return p3();
+                }).then(function(r) {
+                    if (r) { r.attemptStr = r.attemptStr || 'Building+Pin'; return r; }
+                    return p4();
+                }).then(function(r) {
+                    if (r) { r.attemptStr = r.attemptStr || 'Full Address'; return r; }
+                    console.log('[Geocoder] All address attempts failed. Falling back to pincode:', pincode);
+                    return p5();
+                }).then(function(r) {
+                    if (r) r.attemptStr = r.attemptStr || 'Pincode';
+                    return r;
+                });
             }
 
             // =================================================================
@@ -919,19 +938,57 @@
             loadGeneralSettings_withOriginalCoords(); // Load on page load
 
 
-            $addressField.on('input', function() {
-                setCoordinateStatus('Address changed — coordinates will refresh shortly…');
-                if (geocodeDebounceTimer) clearTimeout(geocodeDebounceTimer);
-                geocodeDebounceTimer = setTimeout(function() {
-                    lookupCoordinatesForAddress(true);
-                }, 800);
-            });
+            // Manual address geocoding via button
+            $('#btnFetchCoordinates').on('click', function() {
+                var address = $addressField.val().trim();
+                if (!address) {
+                    setCoordinateStatus('Please enter an address first.', 'danger');
+                    return;
+                }
 
-            $addressField.on('blur', function() {
-                if (geocodeDebounceTimer) clearTimeout(geocodeDebounceTimer);
-                lookupCoordinatesForAddress(true);
-            });
+                var $btn = $(this);
+                $btn.prop('disabled', true).text('Searching…');
+                setCoordinateStatus('🔍 Searching via Nominatim…');
 
+                var keywords = address.split(',').map(function(p){ return p.trim(); }).filter(Boolean);
+                var pincode  = (address.match(/\b(\d{6})\b/) || [])[1] || '';
+
+                geocodeAddress({}, address)
+                    .then(function(result) {
+                        if (result) {
+                            $officeLatitudeField.val(result.lat);
+                            $officeLongitudeField.val(result.lon);
+
+                            // Warn if pincode not found in returned address
+                            var displayLower = (result.name || '').toLowerCase();
+                            var pincodeOk  = !pincode || displayLower.indexOf(pincode) !== -1;
+                            // Also check every keyword for a city/area match
+                            var keywordHit = keywords.some(function(kw) {
+                                return kw.length > 3 && displayLower.indexOf(kw.toLowerCase()) !== -1;
+                            });
+
+                            if (!pincodeOk && !keywordHit) {
+                                setCoordinateStatus(
+                                    '⚠️ Possible mismatch — please verify: ' + result.name,
+                                    'warning'
+                                );
+                            } else {
+                                setCoordinateStatus(
+                                    '✅ Found: ' + result.name,
+                                    'success'
+                                );
+                            }
+                        } else {
+                            setCoordinateStatus('❌ Address not found. Try entering the PIN code only (e.g. 394601).', 'danger');
+                        }
+                    })
+                    .catch(function() {
+                        setCoordinateStatus('❌ Network error. Check your internet connection.', 'danger');
+                    })
+                    .finally(function() {
+                        $btn.prop('disabled', false).text('Get GPS from Address');
+                    });
+            });
             // Show Image Preview
             function previewImage(input, previewId) {
                 if (input.files && input.files[0]) {
