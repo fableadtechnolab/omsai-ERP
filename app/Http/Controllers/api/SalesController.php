@@ -1120,6 +1120,7 @@ class SalesController extends Controller
             'customer_phone' => 'nullable|string|max:255',
             'customer_username' => 'nullable|string|max:255',
             'customer_address' => 'nullable|string|max:500',
+            'party_type' => 'nullable|in:customer,staff',
             'entry_type' => 'nullable|in:material,package',
             'order_date' => 'nullable|date',
             'pending_date' => 'nullable|date',
@@ -1416,9 +1417,14 @@ class SalesController extends Controller
         | CREATE ORDER
         |--------------------------------------------------------------------------
          */
+            $resolvedPartyType = in_array($request->party_type, ['customer', 'staff'], true)
+                ? $request->party_type
+                : 'customer';
+
             $order = Order::create([
                 'order_number' => $orderNumber,
                 'user_id' => $customer_id,
+                'party_type' => $resolvedPartyType,
                 'staff_id' => $request->filled('staff_id')
                     ? (int) $request->staff_id
                     : ($userRole === 'staff' ? (int) $userData->id : null),
@@ -2650,6 +2656,7 @@ public function update_sale(Request $request)
         'customer_phone' => 'nullable|string|max:255',
         'customer_username' => 'nullable|string|max:255',
         'customer_address' => 'nullable|string|max:500',
+        'party_type' => 'nullable|in:customer,staff',
         'entry_type' => 'nullable|in:material,package',
         'staff_id' => [
             'nullable',
@@ -2783,6 +2790,9 @@ public function update_sale(Request $request)
             : $order->created_at;
 
         $resolvedCustomerId = $order->user_id;
+        $resolvedPartyType = in_array($request->party_type, ['customer', 'staff'], true)
+            ? $request->party_type
+            : (in_array($order->party_type, ['customer', 'staff'], true) ? $order->party_type : 'customer');
         if (!is_numeric($request->customer_id) && !empty($request->customer_id)) {
             $newCustomer = User::create([
                 'name' => $request->customer_id,
@@ -2826,18 +2836,18 @@ public function update_sale(Request $request)
         $oldPrices = $oldItems->pluck('price', 'product_id')->toArray();
 
         $resolveSubmittedPrice = function ($productId, $product) use ($request, $oldPrices, $resolvedEntryType) {
-            // Material Out entries always use price 0
-            if ($resolvedEntryType === 'material') {
-                return 0.0;
-            }
-
             $submittedPrice = $request->prices[$productId] ?? null;
 
             if ($submittedPrice !== null && trim((string) $submittedPrice) !== '') {
                 $normalizedSubmittedPrice = (float) $submittedPrice;
-                if ($normalizedSubmittedPrice > 0) {
+                if ($normalizedSubmittedPrice >= 0) {
                     return $normalizedSubmittedPrice;
                 }
+            }
+
+            // Backward compatibility for old material flows where price wasn't submitted.
+            if ($resolvedEntryType === 'material') {
+                return 0.0;
             }
 
             if (array_key_exists($productId, $oldPrices) && $oldPrices[$productId] !== null) {
@@ -3084,6 +3094,7 @@ public function update_sale(Request $request)
 
         $orderPayload = [
             'user_id' => $resolvedCustomerId,
+            'party_type' => $resolvedPartyType,
             'staff_id' => $request->filled('staff_id')
                 ? (int) $request->staff_id
                 : ($userRole === 'staff' ? (int) $userData->id : $order->staff_id),

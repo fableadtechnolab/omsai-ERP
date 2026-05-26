@@ -1990,6 +1990,12 @@
                             <option value="{{ strtolower($locationOption) }}">{{ ucwords($locationOption) }}</option>
                         @endforeach
                     </select>
+                    <div id="posPartyTypeSelectorWrap" class="product-type-select" style="display:none;">
+                        <select id="posPartyTypeSelector" class="form-select product-type-select">
+                            <option value="customer" selected>Select Customer</option>
+                            <option value="staff">Select Staff</option>
+                        </select>
+                    </div>
                     <div class="product-catalog-search">
                         <img src="{{ env('ImagePath') . '/admin/assets/img/icons/search.svg' }}" alt="Search">
                         <input type="text" id="productCatalogSearch" class="form-control form-control-sm"
@@ -2096,7 +2102,7 @@
                                 </div> --}}
                                 <div class="row w-105 pos-tablet-customer-row">
                                     <!-- Customer Name -->
-                                    <div class="col-md-4 col-6">
+                                    <div class="col-md-4 col-6 pos-customer-field">
                                         <div class="select-split select-group w-100">
                                             <div class="select-group w-100">
                                                 <label>Customer Name</label>
@@ -2118,7 +2124,7 @@
                                     </div>
 
                                     <!-- Customer Phone -->
-                                    <div class="col-md-4 col-6">
+                                    <div class="col-md-4 col-6 pos-customer-field">
                                         <div class="select-split">
                                             <div class="select-group w-100">
                                                 <label>Customer Phone</label>
@@ -2129,7 +2135,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-md-4 col-6">
+                                    <div class="col-md-4 col-6 pos-customer-field">
                                         <div class="select-split">
                                             <div class="select-group w-100">
                                                 <label>Customer Username</label>
@@ -2138,7 +2144,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-md-4 col-6 mt-2">
+                                    <div class="col-md-4 col-6 mt-2 pos-customer-field">
                                         <div class="select-split">
                                             <div class="select-group w-100">
                                                 <label>Customer Address</label>
@@ -3585,21 +3591,23 @@
         function applyEntryTypeModeUi() {
             const isMaterialMode = isMaterialEntryModeEnabled();
             const isPackageMode = isPackageEntryModeEnabled();
+            const isMaterialCustomerMode = isMaterialMode && String($('#posPartyTypeSelector').val() || 'customer') === 'customer';
             const actionLabels = getPosPrimaryActionLabels();
 
-            $('#mobileGstOptions').toggle(!isMaterialMode);
-            $('#desktopGstOptions').toggle(!isMaterialMode);
+            const showGstOptions = isPackageMode || isMaterialCustomerSelectedForGst();
+            $('#mobileGstOptions').toggle(showGstOptions);
+            $('#desktopGstOptions').toggle(showGstOptions);
             $('#productLocationFilter').toggle(!isMaterialMode);
             $('#materialShippingSection').toggle(!isMaterialMode && !isPackageMode);
             $('#posTotalItemsRow').toggle(!isPackageMode);
             $('#materialTdsSection').toggle(!isMaterialMode);
-            $('#posCalculationSummary').toggle(!isMaterialMode);
-            $('#paymentSection').toggle(!isMaterialMode);
+            $('#posCalculationSummary').toggle(!isMaterialMode || isMaterialCustomerMode);
+            $('#paymentSection').toggle(!isMaterialMode || isMaterialCustomerMode);
             $('#posBottomTotalLabel').toggle(!isMaterialMode);
-            $('#posStaffField').toggle(isMaterialMode);
+            $('#posPartyTypeSelectorWrap').toggle(isMaterialMode);
             $('#posPrimaryActionLabel').text(actionLabels.action);
 
-            if (isMaterialMode) {
+            if (isMaterialMode && !isMaterialCustomerMode) {
                 $('#productLocationFilter').val('');
                 $('input[name="gst_option"][value="without"]').prop('checked', true);
                 $('input[name="gst_option_mobile"][value="without"]').prop('checked', true);
@@ -3624,6 +3632,36 @@
             if (typeof requestPosPaymentPanelLayoutSync === "function") {
                 requestPosPaymentPanelLayoutSync();
             }
+
+            applyPosPartyTypeUi();
+        }
+
+        function applyPosPartyTypeUi() {
+            const isMaterialMode = isMaterialEntryModeEnabled();
+            const hasStaffField = $('#posStaffField').length > 0;
+            if (!hasStaffField) {
+                $('#posPartyTypeSelectorWrap').toggle(false);
+            }
+            const selectedPartyType = String($('#posPartyTypeSelector').val() || 'customer');
+            const showCustomer = true;
+            const showStaff = isMaterialMode && hasStaffField && selectedPartyType === 'staff';
+
+            $('.pos-customer-field').toggle(showCustomer);
+            $('#posStaffField').toggle(showStaff);
+        }
+
+        function shouldShowPosPricingFields() {
+            if (!isMaterialEntryModeEnabled()) {
+                return true;
+            }
+            return String($('#posPartyTypeSelector').val() || 'customer') === 'customer';
+        }
+
+        function isMaterialCustomerSelectedForGst() {
+            if (!isMaterialEntryModeEnabled()) {
+                return false;
+            }
+            return String($('#posPartyTypeSelector').val() || 'customer') === 'customer';
         }
 
         function resetPosAddBankForm() {
@@ -4645,7 +4683,7 @@
                                                                 `).join('')}
                                                             </select>
                                                         </div>` : ''}
-                                                        ${!isMaterialEntryModeEnabled() ? `
+                                                        ${shouldShowPosPricingFields() ? `
                                                         <div style="font-size: 14px; color: #333; margin-bottom: 5px; margin-top:5px;">
                                                             <input
                                                                 type="text"
@@ -4659,7 +4697,7 @@
                                                 </div>
                                             </div>
                                         </li>
-                                        ${!isMaterialEntryModeEnabled() ? `
+                                        ${shouldShowPosPricingFields() ? `
                                         <li class="pricing-col">
                                             <div class="product-discount-box">
                                                 <div class="discount-controls">
@@ -5165,7 +5203,7 @@
             $(document).on("change", "input[name='gst_option']", function() {
                 syncPackageDatesFromInputs();
                 const isMaterialMode = isMaterialEntryModeEnabled();
-                let gstOption = isMaterialMode ? "without" : $("input[name='gst_option']:checked").val();
+                let gstOption = isMaterialCustomerSelectedForGst() ? $("input[name='gst_option']:checked").val() : "without";
 
                 if (gstOption === "with") {
                     $(".taxList").show();
@@ -5400,7 +5438,7 @@
 
                 // Prepare tax data
                 let taxes = [];
-                let gstOption = isMaterialMode ? "without" : ($("input[name='gst_option']:checked").val() || "without");
+                let gstOption = isMaterialCustomerSelectedForGst() ? ($("input[name='gst_option']:checked").val() || "without") : "without";
 
                 // Prepare order items data
                 // In the order submission section
@@ -5491,6 +5529,7 @@
                 let orderData = {
                     selectedSubAdminId: selectedSubAdminId,
                     customer_id: name,
+                    party_type: String($('#posPartyTypeSelector').val() || 'customer'),
                     customer_phone: phone,
                     customer_username: customerUsername,
                     customer_address: customerAddress,
@@ -5679,8 +5718,21 @@
             const ADD_MATERIAL_URL = @json(url('add-product'));
             const ADD_PACKAGE_URL = @json(url('add-plan'));
             let catalogSearchDebounceTimer = null;
+            let previousPosPartyType = String($('#posPartyTypeSelector').val() || 'customer');
 
             applyEntryTypeModeUi();
+            $('#posPartyTypeSelector').on('change', function() {
+                const currentPartyType = String($(this).val() || 'customer');
+                const switchedCustomerToStaff = previousPosPartyType === 'customer' && currentPartyType === 'staff';
+                if (isMaterialEntryModeEnabled() && switchedCustomerToStaff && selectedItems.size > 0) {
+                    selectedItems.clear();
+                    $(".check-product i").removeClass("selected");
+                }
+                applyEntryTypeModeUi();
+                loadCatalogProducts();
+                updateTotalItems();
+                previousPosPartyType = currentPartyType;
+            });
 
             function getCatalogEntityLabel() {
                 const selectedType = String($productTypeFilter.val() || '0');
@@ -5928,9 +5980,9 @@
                             <h4 style="font-size: 14px;text-transform: capitalize; font-weight: 600; margin: 0.5rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                 ${product.name}
                             </h4>
-                             ${!isMaterialEntryModeEnabled() ? `<h5 class="text-dark" style="text-transform: capitalize; ">${product.unit || ''}</h5>` : ''}
+                             ${shouldShowPosPricingFields() ? `<h5 class="text-dark" style="text-transform: capitalize; ">${product.unit || ''}</h5>` : ''}
                             <h1 class="d-none">${product.categoryId || 0}</h1>
-                            ${!isMaterialEntryModeEnabled() ? `<h6>${displayPrice}</h6>` : ''}
+                            ${shouldShowPosPricingFields() ? `<h6>${displayPrice}</h6>` : ''}
                         </div>
                         <div class="productsetbtn">
                             <button class="btn btn-added" ${addButtonDisabled}>+ Add</button>
