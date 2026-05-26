@@ -2033,30 +2033,8 @@
                     function(userLat, userLong, accuracy) {
                         console.log('[CheckIn] GPS: ' + userLat + ', ' + userLong + ' | Accuracy: ' + accuracy + 'm');
 
-                        // If GPS accuracy is very poor (>2000m = IP-based), warn but still try
-                        if (accuracy > 2000) {
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'Low GPS Accuracy',
-                                html: 'Your device GPS accuracy is <b>' + Math.round(accuracy) + 'm</b> (very low).<br>For better accuracy, please use your <b>mobile phone</b> instead of desktop.',
-                                confirmButtonText: 'Try Check-In Anyway',
-                                confirmButtonColor: '#ff9f43',
-                                showCancelButton: true,
-                                cancelButtonText: 'Cancel'
-                            }).then(function(result) {
-                                if (result.isConfirmed) {
-                                    doCheckIn(userLat, userLong);
-                                } else {
-                                    btnIns.forEach(function(b) {
-                                        b.disabled = false;
-                                        b.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
-                                    });
-                                }
-                            });
-                        } else {
-                            // Good accuracy — proceed directly
-                            doCheckIn(userLat, userLong);
-                        }
+                        // Proceed directly to backend check regardless of frontend accuracy
+                        doCheckIn(userLat, userLong);
                     },
                     function(error) {
                         console.warn('[CheckIn] Geolocation error:', error);
