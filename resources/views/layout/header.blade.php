@@ -1603,13 +1603,13 @@
         @if ($user->role === 'staff')
         <li class="nav-item" id="headerAttendanceContainer"
             style="display:flex; align-items:center; gap:8px; margin-right:12px;">
-            <button id="btnHeaderCheckIn"
+            <button id="btnHeaderCheckIn" class="btn-check-in"
                 style="display:flex; align-items:center; height:38px; background:#ff9f43; color:#fff;
                        border:none; border-radius:6px; padding:0 15px; font-weight:600;
                        font-size:13px; cursor:pointer; gap:6px; white-space:nowrap;">
                 <i class="fa fa-sign-in-alt"></i>&nbsp;Check In
             </button>
-            <button id="btnHeaderCheckOut"
+            <button id="btnHeaderCheckOut" class="btn-check-out"
                 style="display:none; align-items:center; height:38px; background:#ff9f43; color:#fff;
                        border:none; border-radius:6px; padding:0 15px; font-weight:600;
                        font-size:13px; cursor:pointer; gap:6px; white-space:nowrap;">
@@ -1659,6 +1659,23 @@
             </div>
         </li>
     </ul>
+
+    @if ($user->role === 'staff')
+    <div class="mobile-attendance-btn d-lg-none" style="position: absolute; right: 55px; top: 13px;">
+        <button class="btn-check-in"
+            style="display:flex; align-items:center; height:34px; background:#ff9f43; color:#fff;
+                   border:none; border-radius:6px; padding:0 12px; font-weight:600;
+                   font-size:12px; cursor:pointer; gap:4px; white-space:nowrap;">
+            <i class="fa fa-sign-in-alt"></i>&nbsp;Check In
+        </button>
+        <button class="btn-check-out"
+            style="display:none; align-items:center; height:34px; background:#ff9f43; color:#fff;
+                   border:none; border-radius:6px; padding:0 12px; font-weight:600;
+                   font-size:12px; cursor:pointer; gap:4px; white-space:nowrap;">
+            <i class="fa fa-sign-out-alt"></i>&nbsp;Check Out
+        </button>
+    </div>
+    @endif
 
     <div class="dropdown mobile-user-menu">
         <a href="javascript:void(0);" class="nav-link dropdown-toggle" data-bs-toggle="dropdown"
@@ -1836,24 +1853,24 @@
                 return;
             }
 
-            var $btnIn  = document.getElementById('btnHeaderCheckIn');
-            var $btnOut = document.getElementById('btnHeaderCheckOut');
+            var btnIns  = document.querySelectorAll('.btn-check-in');
+            var btnOuts = document.querySelectorAll('.btn-check-out');
 
-            console.log('[Attendance] btnIn found:', !!$btnIn, '| btnOut found:', !!$btnOut);
+            console.log('[Attendance] check-in buttons found:', btnIns.length, '| check-out buttons found:', btnOuts.length);
 
-            if (!$btnIn || !$btnOut) return;
+            if (btnIns.length === 0 || btnOuts.length === 0) return;
 
             var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).getAttribute('content');
 
             // ── State helpers ──────────────────────────────────────────────
             function showCheckIn()  {
-                $btnIn.style.display  = 'flex';
-                $btnOut.style.display = 'none';
+                btnIns.forEach(function(btn) { btn.style.display = 'flex'; });
+                btnOuts.forEach(function(btn) { btn.style.display = 'none'; });
                 console.log('[Attendance] → Showing Check In');
             }
             function showCheckOut() {
-                $btnIn.style.display  = 'none';
-                $btnOut.style.display = 'flex';
+                btnIns.forEach(function(btn) { btn.style.display = 'none'; });
+                btnOuts.forEach(function(btn) { btn.style.display = 'flex'; });
                 console.log('[Attendance] → Showing Check Out');
             }
             // NOTE: hideAll() intentionally removed — after checkout we always show Check In
@@ -1963,48 +1980,53 @@
 
             // ── Check In click ─────────────────────────────────────────────
             // Location is fetched INSIDE the click handler (user gesture) — required by iOS Safari.
-            $btnIn.addEventListener('click', function() {
-                $btnIn.disabled = true;
-                $btnIn.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Getting GPS location...';
-
-                // Helper: perform the actual check-in POST with lat/lon
-                function doCheckIn(latitude, longitude) {
-                    var body = {};
-                    if (latitude !== undefined && longitude !== undefined) {
-                        body.latitude  = latitude;
-                        body.longitude = longitude;
-                    }
-
-                    fetch("{{ route('staff.checkin') }}", {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        credentials: 'same-origin',
-                        body: JSON.stringify(body)
-                    })
-                    .then(function(r) { return r.json(); })
-                    .then(function(data) {
-                        if (data.success) {
-                            Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
-                                window.location.reload();
-                            });
-                            showCheckOut();
-                        } else {
-                            Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:5000 });
-                        }
-                    })
-                    .catch(function() {
-                        Swal.fire({ toast:true, position:'top', icon:'error', title:'Check In failed. Please try again.', showConfirmButton:false, timer:3000 });
-                    })
-                    .finally(function() {
-                        $btnIn.disabled = false;
-                        $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+            btnIns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    btnIns.forEach(function(b) {
+                        b.disabled = true;
+                        b.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Getting GPS location...';
                     });
-                }
+
+                    // Helper: perform the actual check-in POST with lat/lon
+                    function doCheckIn(latitude, longitude) {
+                        var body = {};
+                        if (latitude !== undefined && longitude !== undefined) {
+                            body.latitude  = latitude;
+                            body.longitude = longitude;
+                        }
+
+                        fetch("{{ route('staff.checkin') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            credentials: 'same-origin',
+                            body: JSON.stringify(body)
+                        })
+                        .then(function(r) { return r.json(); })
+                        .then(function(data) {
+                            if (data.success) {
+                                Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
+                                    window.location.reload();
+                                });
+                                showCheckOut();
+                            } else {
+                                Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:5000 });
+                            }
+                        })
+                        .catch(function() {
+                            Swal.fire({ toast:true, position:'top', icon:'error', title:'Check In failed. Please try again.', showConfirmButton:false, timer:3000 });
+                        })
+                        .finally(function() {
+                            btnIns.forEach(function(b) {
+                                b.disabled = false;
+                                b.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                            });
+                        });
+                    }
 
                 // Use the accurate location getter
                 getAccurateLocation(
@@ -2025,8 +2047,10 @@
                                 if (result.isConfirmed) {
                                     doCheckIn(userLat, userLong);
                                 } else {
-                                    $btnIn.disabled = false;
-                                    $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                                    btnIns.forEach(function(b) {
+                                        b.disabled = false;
+                                        b.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                                    });
                                 }
                             });
                         } else {
@@ -2045,8 +2069,10 @@
                                 html: 'Please allow location access in your browser settings and try again.<br><br><small>On iPhone: Settings → Safari → Location → Allow</small>',
                                 confirmButtonText: 'OK'
                             });
-                            $btnIn.disabled = false;
-                            $btnIn.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                            btnIns.forEach(function(b) {
+                                b.disabled = false;
+                                b.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                            });
                         } else {
                             // Timeout or unavailable — try without location (server decides)
                             Swal.fire({
@@ -2060,12 +2086,13 @@
                         }
                     }
                 );
-            });
+            });});
 
             // ── Check Out click ────────────────────────────────────────────
-            $btnOut.addEventListener('click', function() {
-                $btnOut.disabled = true;
-                fetch("{{ route('staff.checkout') }}", {
+            btnOuts.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    btnOuts.forEach(function(b) { b.disabled = true; });
+                    fetch("{{ route('staff.checkout') }}", {
                     method: 'POST',
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
                     credentials: 'same-origin'
@@ -2085,12 +2112,12 @@
                 .catch(function() {
                     Swal.fire({ toast:true, position:'top', icon:'error', title:'Check Out failed. Please try again.', showConfirmButton:false, timer:3000 });
                 })
-                .finally(function() { $btnOut.disabled = false; });
+                .finally(function() { 
+                    btnOuts.forEach(function(b) { b.disabled = false; }); 
+                });
             });
 
         })();
-    </script>
-
     <script>
         // // ==================== SEARCH FUNCTIONALITY ====================
         // document.addEventListener('DOMContentLoaded', function() {
