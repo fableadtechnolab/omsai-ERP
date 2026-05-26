@@ -69,3 +69,4 @@ jobs:
             **/app/Config/Paths.php
             **/app/Config/Encryption.php
             **/app/Config/Logger.php
+ 
