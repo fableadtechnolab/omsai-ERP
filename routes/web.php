@@ -92,9 +92,10 @@ Route::post('/auth/face-login', [LoginController::class, 'faceLogin'])->name('au
 
 // Staff Check In/Out — only auth:web (no auto.permission, so staff role can access)
 Route::middleware(['auth:web'])->group(function () {
-    Route::get('/staff/check-status', [App\Http\Controllers\api\AttendanceController::class, 'staffCheckStatus'])->name('staff.checkstatus');
-    Route::post('/staff/check-in',    [App\Http\Controllers\api\AttendanceController::class, 'staffCheckIn'])->name('staff.checkin');
-    Route::post('/staff/check-out',   [App\Http\Controllers\api\AttendanceController::class, 'staffCheckOut'])->name('staff.checkout');
+    Route::get('/staff/check-status',         [App\Http\Controllers\api\AttendanceController::class, 'staffCheckStatus'])->name('staff.checkstatus');
+    Route::post('/staff/check-in',            [App\Http\Controllers\api\AttendanceController::class, 'staffCheckIn'])->name('staff.checkin');
+    Route::post('/staff/check-out',           [App\Http\Controllers\api\AttendanceController::class, 'staffCheckOut'])->name('staff.checkout');
+    Route::post('/staff/get-device-location', [App\Http\Controllers\api\AttendanceController::class, 'getDeviceLocation'])->name('staff.get-device-location');
     // Staff self-service salary page — no auto.permission check needed
     Route::get('/my-salary', [SalaryController::class, 'mySalary'])->name('salary.my');
 });
