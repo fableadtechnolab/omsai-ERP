@@ -307,6 +307,7 @@
         .description-secondary {
             display: block;
             margin-top: 2px;
+            font-size: 10px;
         }
 
         .filler-row td {
@@ -564,6 +565,11 @@
                 '</span>';
         }
 
+        $serialNo = trim((string) ($item->serial_no ?? ''));
+        if (!$isPackageView && $serialNo !== '') {
+            $description .= '<span class="description-secondary"><strong>Serial No:</strong> ' . e($serialNo) . '</span>';
+        }
+
         $displayRows[] = [
             'type' => 'item',
             'sr' => count($displayRows) + 1,
@@ -572,6 +578,7 @@
             'qty' => $item->quantity ?? 0,
             'rate' => (float) ($item->price ?? 0),
             'amount' => ((float) ($item->price ?? 0) * (float) ($item->quantity ?? 0)),
+            'serial_no' => $serialNo,
         ];
 
         $rowGstDetails = $item->product_gst_details;
@@ -595,6 +602,7 @@
                     'qty' => '',
                     'rate' => '',
                     'amount' => (float) ($tax['tax_amount'] ?? 0),
+                    'serial_no' => '',
                 ];
             }
         }

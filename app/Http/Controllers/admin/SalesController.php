@@ -86,6 +86,7 @@ class SalesController extends Controller
                 'id',
                 'order_id',
                 'product_id',
+                'serial_no',
                 'product_gst_details',
                 'product_gst_total',
                 'quantity',
@@ -974,11 +975,15 @@ class SalesController extends Controller
                 ->get();
         }
 
+        $entryType = $request->query('entry_type', 'package');
+        $isPlanFilter = $entryType === 'material' ? 0 : 1;
+
         $products = Product::where('status', 'active')
             ->where('isDeleted', 0)
-            ->where('is_plan', 1)
+            ->where('is_plan', $isPlanFilter)
+            ->where('branch_id', $branchIdToUse)
             ->orderBy('name')
-            ->get(['id', 'name', 'located_in']);
+            ->get(['id', 'name', 'located_in', 'price', 'images', 'quantity', 'unit_id', 'gst_option', 'product_gst', 'is_plan', 'plan_duration_days', 'start_date', 'end_date']);
 
         return view('sales.pos', compact(
             'categories',
