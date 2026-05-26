@@ -631,6 +631,15 @@
                     } else {
                         $('#overtime_display').val('0h 0m');
                     }
+
+                    // Auto-select status based on duration
+                    if (diffHrs >= whHrs) {
+                        $('#status').val('P').change();
+                    } else if (diffHrs >= (whHrs / 2)) {
+                        $('#status').val('H').change();
+                    } else {
+                        $('#status').val('A').change();
+                    }
                 } else {
                     $('#duration_display').val('');
                     $('#overtime_display').val('');

@@ -886,7 +886,7 @@
     <!-- Modal -->
     <!-- Salary Payment Modal -->
     <div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-lg">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header text-dark">
                     <h5 class="modal-title" id="paymentModalLabel">Make Salary Payment</h5>
