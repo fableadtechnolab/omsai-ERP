@@ -41,8 +41,6 @@ jobs:
           rm -f ./build_output/.gitignore
           rm -f ./build_output/.gitattributes
 
-
-
       - name: Debug secrets (for troubleshooting only, remove in production)
         run: |
           echo "Host: ${{ secrets.FTP_HOST }}"  
