@@ -718,6 +718,27 @@
                 return score;
             }
 
+            // =================================================================
+            // LOCAL BUILDING CACHE — for buildings NOT in OpenStreetMap
+            // Add known building names here (lowercase key) with exact coords.
+            // =================================================================
+            var LOCAL_BUILDING_CACHE = {
+                'ascon plaza': {
+                    lat: '21.1930357',
+                    lon: '72.7961940',
+                    name: 'Ascon Plaza, Anand Mahal Road, Adajan, Surat, Gujarat 395009',
+                    attemptStr: 'Local Cache'
+                }
+                // Add more buildings here as needed:
+                // 'your building name': { lat: '...', lon: '...', name: '...' },
+            };
+
+            // Check local cache by building name (case-insensitive)
+            function checkLocalCache(buildingName) {
+                if (!buildingName) return null;
+                return LOCAL_BUILDING_CACHE[buildingName.toLowerCase().trim()] || null;
+            }
+
             // Fetch Nominatim and return the best-scored result
             function nominatimFetch(q, keywords) {
                 var url = 'https://nominatim.openstreetmap.org/search?'
@@ -781,63 +802,112 @@
                 return '';
             }
 
-            // Main geocode entry: building-name-first waterfall
+            // Main geocode entry: Pincode-first waterfall
             function geocodeAddress(addrParts, fullAddress) {
                 var keywords = extractKeywords(fullAddress);
                 var pincode  = extractPincode(fullAddress);
                 var building = extractBuildingName(fullAddress);
                 var city     = extractCity(fullAddress);
 
-                console.log('[Geocoder] Building:', building, '| City:', city, '| Pin:', pincode);
+                // Build a clean short query using last 3 meaningful address parts
+                // e.g. "Adajan Gam, Adajan, Surat, Gujarat 395009" → "Adajan, Surat, Gujarat 395009"
+                var cleanParts = fullAddress
+                    .split(',')
+                    .map(function(p) { return p.trim(); })
+                    .filter(function(p) {
+                        if (!p || p.length < 2) return false;
+                        // Remove noise: "nr.", "behind", "opp", "near", "A/5001", "#xxx" style parts
+                        if (/^(nr\.?|near|behind|opp\.?|opposite|above|below|beside|b\/h|b-h)\b/i.test(p)) return false;
+                        if (/^[A-Za-z]?\/?[0-9]+/.test(p) && p.length < 8) return false; // plot/flat numbers
+                        return true;
+                    });
 
-                // Attempt 1: Building name + city + pincode (most precise)
-                var p1 = (building && city && pincode)
-                    ? nominatimFetch(building + ', ' + city + ', ' + pincode + ', India', keywords)
+                // Take last 4 clean parts (locality, city, state, pincode area)
+                var shortQuery = cleanParts.slice(-4).join(', ');
+
+                console.log('[Geocoder] Building:', building, '| City:', city, '| Pin:', pincode, '| ShortQ:', shortQuery);
+
+                // Attempt 1: Pincode only — most reliable for India (returns exact postal area)
+                var p1 = pincode
+                    ? nominatimFetch(pincode + ', India', [pincode])
                     : Promise.resolve(null);
 
-                // Attempt 2: Building name + city
+                // Attempt 2: Short clean query (last 4 clean parts)
                 var p2 = function() {
+                    return shortQuery
+                        ? nominatimFetch(shortQuery, keywords)
+                        : Promise.resolve(null);
+                };
+
+                // Attempt 3: Building name + city + pincode
+                var p3 = function() {
+                    return (building && city && pincode)
+                        ? nominatimFetch(building + ', ' + city + ', ' + pincode + ', India', keywords)
+                        : Promise.resolve(null);
+                };
+
+                // Attempt 4: Building name + city
+                var p4 = function() {
                     return (building && city)
                         ? nominatimFetch(building + ', ' + city + ', India', keywords)
                         : Promise.resolve(null);
                 };
 
-                // Attempt 3: Building name + pincode
-                var p3 = function() {
-                    return (building && pincode)
-                        ? nominatimFetch(building + ', ' + pincode + ', India', keywords)
-                        : Promise.resolve(null);
-                };
-
-                // Attempt 4: Full address as-is
-                var p4 = function() {
+                // Attempt 5: Full address as-is (last resort)
+                var p5 = function() {
                     return nominatimFetch(fullAddress, keywords);
                 };
 
-                // Attempt 5: Pincode only (always works for area)
-                var p5 = function() {
-                    return pincode
-                        ? nominatimFetch(pincode + ', India', [pincode])
-                        : Promise.resolve(null);
-                };
-
                 return p1.then(function(r) {
-                    if (r) { r.attemptStr = 'Building+City+Pin'; return r; }
+                    if (r) { r.attemptStr = 'Pincode'; return r; }
                     return p2();
                 }).then(function(r) {
-                    if (r) { r.attemptStr = r.attemptStr || 'Building+City'; return r; }
+                    if (r) { r.attemptStr = r.attemptStr || 'Area+City'; return r; }
                     return p3();
                 }).then(function(r) {
-                    if (r) { r.attemptStr = r.attemptStr || 'Building+Pin'; return r; }
+                    if (r) { r.attemptStr = r.attemptStr || 'Building+City+Pin'; return r; }
                     return p4();
                 }).then(function(r) {
-                    if (r) { r.attemptStr = r.attemptStr || 'Full Address'; return r; }
-                    console.log('[Geocoder] All address attempts failed. Falling back to pincode:', pincode);
+                    if (r) { r.attemptStr = r.attemptStr || 'Building+City'; return r; }
+                    console.log('[Geocoder] All short queries failed. Trying full address...');
                     return p5();
                 }).then(function(r) {
-                    if (r) r.attemptStr = r.attemptStr || 'Pincode';
+                    if (r) r.attemptStr = r.attemptStr || 'Full Address';
                     return r;
                 });
+            }
+
+            // =================================================================
+            // PHOTON API — Open-source, better POI/building coverage than Nominatim
+            // Hosted by Komoot, free, no key required.
+            // =================================================================
+            function photonFetch(q, keywords) {
+                // Photon bbox for India to restrict results
+                var url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q)
+                    + '&limit=5&lang=en&bbox=68.0,8.0,97.5,37.6';
+                console.log('[Photon] Querying:', q);
+                return fetch(url, { headers: { 'User-Agent': 'omsai-erp/1.0' } })
+                    .then(function(r) { return r.ok ? r.json() : {}; })
+                    .then(function(data) {
+                        var features = (data && data.features) ? data.features : [];
+                        if (!features.length) return null;
+                        // Score each feature
+                        var scored = features.map(function(f) {
+                            var props = f.properties || {};
+                            var display = [props.name, props.street, props.city, props.state, props.postcode]
+                                .filter(Boolean).join(', ');
+                            return { feature: f, display: display, score: scoreResult({ display_name: display, address: { postcode: props.postcode || '' } }, keywords) };
+                        }).sort(function(a, b) { return b.score - a.score; });
+                        var best = scored[0];
+                        var coords = best.feature.geometry.coordinates; // [lon, lat]
+                        return {
+                            lat: parseFloat(coords[1]).toFixed(7),
+                            lon: parseFloat(coords[0]).toFixed(7),
+                            name: best.display.substring(0, 100),
+                            attemptStr: 'Photon'
+                        };
+                    })
+                    .catch(function() { return null; });
             }
 
             // =================================================================
@@ -948,39 +1018,54 @@
 
                 var $btn = $(this);
                 $btn.prop('disabled', true).text('Searching…');
-                setCoordinateStatus('🔍 Searching via Nominatim…');
+                setCoordinateStatus('🔍 Searching…');
 
                 var keywords = address.split(',').map(function(p){ return p.trim(); }).filter(Boolean);
                 var pincode  = (address.match(/\b(\d{6})\b/) || [])[1] || '';
+                var building = extractBuildingName(address);
 
-                geocodeAddress({}, address)
+                function applyResult(result) {
+                    if (!result) {
+                        setCoordinateStatus('❌ Address not found. Try entering the PIN code only (e.g. 395009).', 'danger');
+                        return;
+                    }
+                    $officeLatitudeField.val(result.lat);
+                    $officeLongitudeField.val(result.lon);
+
+                    var displayLower = (result.name || '').toLowerCase();
+                    var pincodeOk  = !pincode || displayLower.indexOf(pincode) !== -1;
+                    var keywordHit = keywords.some(function(kw) {
+                        return kw.length > 3 && displayLower.indexOf(kw.toLowerCase()) !== -1;
+                    });
+                    var via = result.attemptStr ? ' [via ' + result.attemptStr + ']' : '';
+
+                    if (!pincodeOk && !keywordHit) {
+                        setCoordinateStatus('⚠️ Possible mismatch — verify manually: ' + result.name + via, 'warning');
+                    } else {
+                        setCoordinateStatus('✅ Found' + via + ': ' + result.name, 'success');
+                    }
+                }
+
+                // Step 1: Check local building cache first (exact match, no internet needed)
+                var cached = checkLocalCache(building);
+                if (cached) {
+                    console.log('[Geocoder] Local cache hit:', building);
+                    applyResult(cached);
+                    $btn.prop('disabled', false).text('Get GPS from Address');
+                    return;
+                }
+
+                // Step 2: Try Photon API (better building/POI coverage)
+                var photonQuery = building ? (building + ', ' + (extractCity(address) || 'India')) : address;
+                photonFetch(photonQuery, keywords)
                     .then(function(result) {
-                        if (result) {
-                            $officeLatitudeField.val(result.lat);
-                            $officeLongitudeField.val(result.lon);
-
-                            // Warn if pincode not found in returned address
-                            var displayLower = (result.name || '').toLowerCase();
-                            var pincodeOk  = !pincode || displayLower.indexOf(pincode) !== -1;
-                            // Also check every keyword for a city/area match
-                            var keywordHit = keywords.some(function(kw) {
-                                return kw.length > 3 && displayLower.indexOf(kw.toLowerCase()) !== -1;
-                            });
-
-                            if (!pincodeOk && !keywordHit) {
-                                setCoordinateStatus(
-                                    '⚠️ Possible mismatch — please verify: ' + result.name,
-                                    'warning'
-                                );
-                            } else {
-                                setCoordinateStatus(
-                                    '✅ Found: ' + result.name,
-                                    'success'
-                                );
-                            }
-                        } else {
-                            setCoordinateStatus('❌ Address not found. Try entering the PIN code only (e.g. 394601).', 'danger');
-                        }
+                        if (result) return result;
+                        // Step 3: Fall back to Nominatim waterfall
+                        console.log('[Geocoder] Photon failed, trying Nominatim waterfall...');
+                        return geocodeAddress({}, address);
+                    })
+                    .then(function(result) {
+                        applyResult(result);
                     })
                     .catch(function() {
                         setCoordinateStatus('❌ Network error. Check your internet connection.', 'danger');

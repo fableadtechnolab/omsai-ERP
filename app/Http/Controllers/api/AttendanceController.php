@@ -192,7 +192,7 @@ class AttendanceController extends Controller
         // Only run location check if the staff has an assigned attendance location
         if ($user->attendance_address_id) {
             $location = \App\Models\AttendanceLocation::find($user->attendance_address_id);
-
+           
             if ($location && $location->latitude && $location->longitude) {
                 // We have an assigned location — now we NEED GPS from the device
                 if ($latitude === null || $longitude === null) {
@@ -202,6 +202,7 @@ class AttendanceController extends Controller
                 }
 
                 $allowedRadius = $location->radius_meters ?: 200;
+              
                 $locationLabel = $location->label ?: 'your assigned location';
 
                 // Haversine distance calculation
@@ -213,14 +214,17 @@ class AttendanceController extends Controller
 
                 $dLat = deg2rad($latTo - $latFrom);
                 $dLon = deg2rad($lonTo - $lonFrom);
+             
 
                 $a = sin($dLat/2) * sin($dLat/2) +
                      cos(deg2rad($latFrom)) * cos(deg2rad($latTo)) *
                      sin($dLon/2) * sin($dLon/2);
-                     
+                
+               
                 $c = 2 * atan2(sqrt($a), sqrt(1-$a));
+            
                 $distanceInMeters = $earthRadius * $c;
-
+               
                 if ($distanceInMeters > $allowedRadius) {
                     $distanceRounded = round($distanceInMeters);
                     return response()->json([

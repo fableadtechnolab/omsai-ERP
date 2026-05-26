@@ -1979,16 +1979,29 @@
             }
 
             // ── Check In click ─────────────────────────────────────────────
-            // Location is fetched INSIDE the click handler (user gesture) — required by iOS Safari.
             btnIns.forEach(function(btn) {
                 btn.addEventListener('click', function() {
+
+                    // Disable all check-in buttons and show spinner
                     btnIns.forEach(function(b) {
                         b.disabled = true;
-                        b.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Getting GPS location...';
+                        b.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Getting GPS...';
                     });
 
-                    // Helper: perform the actual check-in POST with lat/lon
+                    // ── Helper: reset all buttons back to normal ────────────
+                    function resetBtnIns() {
+                        btnIns.forEach(function(b) {
+                            b.disabled = false;
+                            b.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
+                        });
+                    }
+
+                    // ── Helper: POST lat/lon to check-in route ──────────────
                     function doCheckIn(latitude, longitude) {
+                        btnIns.forEach(function(b) {
+                            b.innerHTML = '<i class="fa fa-spinner fa-spin"></i>&nbsp;Checking In...';
+                        });
+
                         var body = {};
                         if (latitude !== undefined && longitude !== undefined) {
                             body.latitude  = latitude;
@@ -2009,9 +2022,8 @@
                         .then(function(r) { return r.json(); })
                         .then(function(data) {
                             if (data.success) {
-                                Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true }).then(function() {
-                                    window.location.reload();
-                                });
+                                Swal.fire({ toast:true, position:'top', icon:'success', title: data.message, showConfirmButton:false, timer:1500, timerProgressBar:true })
+                                    .then(function() { window.location.reload(); });
                                 showCheckOut();
                             } else {
                                 Swal.fire({ toast:true, position:'top', icon:'error', title: data.error || 'Check In failed.', showConfirmButton:false, timer:5000 });
@@ -2020,52 +2032,50 @@
                         .catch(function() {
                             Swal.fire({ toast:true, position:'top', icon:'error', title:'Check In failed. Please try again.', showConfirmButton:false, timer:3000 });
                         })
-                        .finally(function() {
-                            btnIns.forEach(function(b) {
-                                b.disabled = false;
-                                b.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
-                            });
-                        });
+                        .finally(resetBtnIns);
                     }
 
-                // Use the accurate location getter
-                getAccurateLocation(
-                    function(userLat, userLong, accuracy) {
-                        console.log('[CheckIn] GPS: ' + userLat + ', ' + userLong + ' | Accuracy: ' + accuracy + 'm');
-
-                        // Proceed directly to backend check regardless of frontend accuracy
-                        doCheckIn(userLat, userLong);
-                    },
-                    function(error) {
-                        console.warn('[CheckIn] Geolocation error:', error);
-
-                        if (error && error.code === 1) {
-                            // PERMISSION_DENIED — show friendly message
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'Location Access Required',
-                                html: 'Please allow location access in your browser settings and try again.<br><br><small>On iPhone: Settings → Safari → Location → Allow</small>',
-                                confirmButtonText: 'OK'
-                            });
-                            btnIns.forEach(function(b) {
-                                b.disabled = false;
-                                b.innerHTML = '<i class="fa fa-sign-in-alt"></i>&nbsp;Check In';
-                            });
-                        } else {
-                            // Timeout or unavailable — try without location (server decides)
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'GPS Unavailable',
-                                text: 'Could not get GPS location. Trying check-in without location...',
-                                timer: 2000,
-                                showConfirmButton: false
-                            });
-                            doCheckIn();
-                        }
+                    // ── Main flow: get GPS then check in ───────────────────
+                    if (navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(
+                            function(position) {
+                                var lat      = position.coords.latitude;
+                                var lon      = position.coords.longitude;
+                                var accuracy = position.coords.accuracy;
+                                console.log('[CheckIn] GPS: ' + lat + ', ' + lon + ' | Accuracy: ' + accuracy + 'm');
+                                // Always proceed with GPS coords — server validates distance
+                                doCheckIn(lat, lon);
+                            },
+                            function(error) {
+                                console.warn('[CheckIn] GPS error (code ' + error.code + '):', error.message);
+                                if (error.code === 1) {
+                                    // PERMISSION_DENIED — must ask user to allow
+                                    Swal.fire({
+                                        icon: 'warning',
+                                        title: 'Location Access Required',
+                                        html: 'Please allow location access in your browser and try again.<br><br><small>On iPhone: Settings → Safari → Location → Allow</small>',
+                                        confirmButtonText: 'OK'
+                                    });
+                                    resetBtnIns();
+                                } else {
+                                    // GPS timeout / unavailable — proceed without coords
+                                    doCheckIn();
+                                }
+                            },
+                            {
+                                enableHighAccuracy: true,
+                                timeout:            15000,
+                                maximumAge:         0
+                            }
+                        );
+                    } else {
+                        // Geolocation not supported — proceed without coords
+                        doCheckIn();
                     }
-                );
-            });
-        });
+
+                }); // end click listener
+            }); // end btnIns.forEach
+
 
 
             // ── Check Out click ────────────────────────────────────────────
