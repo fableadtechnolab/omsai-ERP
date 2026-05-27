@@ -1646,17 +1646,29 @@ class SalesController extends Controller
         $customer = User::find($customer_id);
 
         // 1. Notification for the admin/staff who created the order
-        $creatorNotificationTitle = $isQuotation ? 'Quotation Created Successfully' : 'Order Placed Successfully';
-        $creatorNotificationMessage = $isQuotation
-            ? "Quotation #{$order->order_number} has been created successfully for customer: " . ($customer->name ?? 'N/A')
-            : "Order #{$order->order_number} has been placed successfully for customer: " . ($customer->name ?? 'N/A') . ". Total: {$roundedTotal}";
+        $notificationType = $isQuotation ? 'quotation_created' : 'order_created';
+        $creatorNotificationTitle = 'Order Placed Successfully';
+        $creatorNotificationMessage = "Order #{$order->order_number} has been placed successfully for customer: " . ($customer->name ?? 'N/A') . ". Total: {$roundedTotal}";
+
+        if ($isQuotation) {
+            $creatorNotificationTitle = 'Quotation Created Successfully';
+            $creatorNotificationMessage = "Quotation #{$order->order_number} has been created successfully for customer: " . ($customer->name ?? 'N/A');
+        } elseif ($entryType === 'material') {
+            $notificationType = 'material_out_created';
+            $creatorNotificationTitle = 'Material Out Created Successfully';
+            $creatorNotificationMessage = "Material Out #{$order->order_number} has been created successfully for customer: " . ($customer->name ?? 'N/A') . ". Total: {$roundedTotal}";
+        } elseif ($entryType === 'package') {
+            $notificationType = 'subscription_created';
+            $creatorNotificationTitle = 'Subscriptions Created Successfully';
+            $creatorNotificationMessage = "Subscription #{$order->order_number} has been created successfully for customer: " . ($customer->name ?? 'N/A') . ". Total: {$roundedTotal}";
+        }
 
         Notification::create([
             'user_id'   => $userData->id,
-            'type'      => $isQuotation ? 'quotation_created' : 'order_created',
+            'type'      => $notificationType,
             'title'     => $creatorNotificationTitle,
             'message'   => $creatorNotificationMessage,
-            'link'      => $isQuotation ? '/sales-invoice/' . $order->id : '/sales-invoice/' . $order->id,
+            'link'      => $isQuotation ? '/sales-details/' . $order->id : '/sales-details/' . $order->id,
             'is_read'   => 0,
             'is_sound'  => 0,
             'branch_id' => $branchIdToUse,
@@ -3835,7 +3847,10 @@ public function update_sale(Request $request)
             } elseif ($role === 'admin' && $selectedSubAdminId) {
                 $query->where('branch_id', $selectedSubAdminId);
             } elseif ($role === 'staff') {
-                $query->where('created_by', $userId);
+                $query->where(function ($staffQuery) use ($userId) {
+                    $staffQuery->where('created_by', $userId)
+                        ->orWhere('staff_id', $userId);
+                });
             } else {
                 $query->where('branch_id', $userId);
             }
@@ -4208,7 +4223,10 @@ if ($setting && $setting->invoice_size === 'small') {
             } elseif ($role === 'admin' && $selectedSubAdminId) {
                 $query->where('branch_id', $selectedSubAdminId);
             } elseif ($role === 'staff') {
-                $query->where('created_by', $userId);
+                $query->where(function ($staffQuery) use ($userId) {
+                    $staffQuery->where('created_by', $userId)
+                        ->orWhere('staff_id', $userId);
+                });
             } else {
                 $query->where('branch_id', $userId);
             }

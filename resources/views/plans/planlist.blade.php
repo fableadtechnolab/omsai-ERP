@@ -169,6 +169,26 @@
             top: 7px !important;
         }
 
+        .datanew td:first-child {
+            width: 320px;
+            max-width: 320px;
+        }
+
+        .plan-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .plan-name {
+            display: block;
+            min-width: 0;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.3;
+        }
+
         @media (max-width: 767.98px) {
             .table-top .search-set,
             .search-set {
@@ -457,7 +477,7 @@
 
                                 rows.push([
                                     `<div>
-                                        <div style="display:flex;align-items:center;gap:10px;">
+                                        <div class="plan-item">
                                             <img src="${planImage}" alt="package" style="width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid #eee;">
                                             <span class="plan-name">${plan.name ?? ''}</span>
                                         </div>

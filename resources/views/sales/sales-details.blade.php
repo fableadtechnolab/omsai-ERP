@@ -558,7 +558,7 @@
                             ? 'Quotation Date'
                             : (isPackageView ? 'Subscription Date' : 'Material Out Date');
                         const statusLabel = isPackageView ? 'Subscription Status' : 'Material Out Status';
-                        const totalSummaryLabel = isPackageView ? 'Total (Subscription)' : 'Total (Material)';
+                        const totalSummaryLabel = isPackageView ? 'Total (Packages)' : 'Total (Material)';
                         const startDateLabel = isPackageView ? ' Start Date' : 'Start Date';
                         const endDateLabel = isPackageView ? ' End Date' : 'End Date';
                         const orderRemarks = String(sale.remarks || '').trim();
