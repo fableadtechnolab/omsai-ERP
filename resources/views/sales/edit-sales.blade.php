@@ -1499,7 +1499,7 @@ if (is_array($serialNoRaw)) {
                             <div class="total-order w-100 max-widthauto m-auto mb-4">
                                 <ul>
                                     <li class="subtotal material-mode-hide-summary">
-                                        <h4>Total (Materials)</h4>
+                                        <h4>Total ({{ $resolvedSalesEntryType === 'package' ? 'Packages' : 'Materials' }})</h4>
                                         <h5>
                                             @if ($setting->currency_position === 'right')
                                                 <span
