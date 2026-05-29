@@ -206,6 +206,45 @@ php artisan passport:reset-clients --force
 
 Then log out, log in again, and confirm `authToken` is present before testing saves.
 
+## 📱 Mobile Responsiveness
+
+The system features a dedicated mobile bottom navigation bar and card-based layouts for tables on smaller screens, ensuring that your business can be managed on the go.
+
+## 📊 Key Modules
+
+### Sales Module
+- Create and manage sales orders
+- Generate quotations
+- Process sales returns
+- Track customer payments
+
+### Purchase Module
+- Manage vendor purchases
+- Track purchase orders
+- Process purchase returns
+- Vendor bill management
+
+### Inventory Module
+- Real-time stock tracking
+- Product management
+- Stock adjustments
+- Quantity history
+
+### Financial Module
+- Cashbook management
+- Bankbook tracking
+- Payment reconciliation
+- GST compliance reporting
+
+### Reporting Module
+- Sales reports
+- Purchase reports
+- GST reports (GSTR-1, GSTR-3B, GSTR-9)
+- Profit & Loss statements
+- Custom report generation
+
+## 🔧 Configuration
+
 ### Database Configuration
 
 Update your `.env` file with your database credentials:
@@ -219,7 +258,32 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-## License
- 
-This project is proprietary software developed by **Fablead Developers Technolab**. All rights reserved.
+### Mail Configuration
 
+Configure email settings for notifications:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.mailtrap.io
+MAIL_PORT=465
+MAIL_USERNAME=your_username
+MAIL_PASSWORD=your_password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=noreply@omsaibroadband.com
+```
+
+## 📄 License
+
+This project is proprietary software developed by **Om Sai Broadband**. All rights reserved.
+
+## 🤝 Support
+
+For support and inquiries, please contact the development team or visit the project repository.
+
+## 📝 Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for version history and updates.
+
+---
+
+**Last Updated**: May 2026
