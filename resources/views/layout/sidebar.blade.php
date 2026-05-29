@@ -279,7 +279,7 @@
                 @if (auth()->user()->role === 'staff')
                     {{-- Always show Attendance for staff users --}}
                     <li>
-                        <a href="{{ route('attendance.list') }}">
+                        <a href="{{ route('attendance.calendar') }}">
                             <i class="fa fa-clock"></i><span> Attendance</span>
                         </a>
                     </li>
@@ -301,7 +301,7 @@
                         <ul>
                             <li><a href="{{ route('staff.list') }}">All Staff</a></li>
                             <li><a href="{{ route('staff.add') }}">New Staff</a></li>
-                            <li><a href="{{ route('attendance.list') }}">Attendance</a></li>
+                            <li><a href="{{ route('attendance.calendar') }}">Attendance</a></li>
                             <li><a href="{{ route('salary.list') }}">Salary</a></li>
                         </ul>
                     </li>

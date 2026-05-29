@@ -443,7 +443,7 @@
             <div class="page-btn">
                 @if (app('hasPermission')(8, 'add'))
                 <a href="{{ route('staff.add') }}" class="btn btn-added btn-sm">
-                    <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" class="me-1" alt="img">New
+                    <img src="{{ env('ImagePath') . '/admin/assets/img/icons/plus.svg' }}" class="me-1" alt="img">New
                     Staff
                 </a>
                 @endif
@@ -457,7 +457,7 @@
                         <div class="search-path"></div>
                         <div class="search-input">
                             <a class="btn btn-searchset">
-                                <img src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}"
+                                <img src="{{ env('ImagePath') . '/admin/assets/img/icons/search-white.svg' }}"
                                     alt="img">
                             </a>
                             <input type="text" id="search-input" class="form-control" placeholder="Search...">
@@ -571,7 +571,7 @@
                                 let imageUrl = staff.profile_image ?
                                     '{{ env('ImagePath') . '/storage/' }}' + staff
                                     .profile_image :
-                                    '{{ env('ImagePath') . 'admin/assets/img/customer/customer5.jpg' }}';
+                                    '{{ env('ImagePath') . '/admin/assets/img/customer/customer5.jpg' }}';
 
                                 // Prepare action buttons
                                 let actionButtons = `

@@ -156,7 +156,7 @@ class AttendanceController extends Controller
         $userId = Auth::id();
         $today  = Carbon::today()->toDateString();
 
-        // ── Use LogAttendance to detect an ACTIVE open session ─────────────
+        // â”€â”€ Use LogAttendance to detect an ACTIVE open session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         $activeSession = \App\Models\LogAttendance::where('user_id', $userId)
             ->where('check_date', $today)
             ->whereNull('checkout_out')
@@ -170,7 +170,7 @@ class AttendanceController extends Controller
             ]);
         }
 
-        // No active session → show Check In (allow re-check-in after lunch etc.)
+        // No active session â†’ show Check In (allow re-check-in after lunch etc.)
         return response()->json(['status' => 'not_checked_in']);
     }
 
@@ -185,7 +185,7 @@ class AttendanceController extends Controller
         $now         = Carbon::now('Asia/Kolkata');
         $currentTime = $now->format('H:i:s');
 
-        // 🔹 Location validation — ONLY against assigned AttendanceLocation (never Settings)
+        // ðŸ”¹ Location validation â€” ONLY against assigned AttendanceLocation (never Settings)
         $latitude  = $request->input('latitude');
         $longitude = $request->input('longitude');
 
@@ -194,7 +194,7 @@ class AttendanceController extends Controller
             $location = \App\Models\AttendanceLocation::find($user->attendance_address_id);
            
             if ($location && $location->latitude && $location->longitude) {
-                // We have an assigned location — now we NEED GPS from the device
+                // We have an assigned location â€” now we NEED GPS from the device
                 if ($latitude === null || $longitude === null) {
                     return response()->json([
                         'error' => 'Location access is required for check-in. Please allow location permission and try again.',
@@ -232,9 +232,9 @@ class AttendanceController extends Controller
                     ], 403);
                 }
             }
-            // If the assigned AttendanceLocation record doesn't have valid coordinates — allow check-in
+            // If the assigned AttendanceLocation record doesn't have valid coordinates â€” allow check-in
         }
-        // If no attendance_address_id assigned at all — allow check-in from anywhere
+        // If no attendance_address_id assigned at all â€” allow check-in from anywhere
 
         // Block if there is already an active (unclosed) session
         $activeSession = \App\Models\LogAttendance::where('user_id', $user->id)
@@ -246,16 +246,16 @@ class AttendanceController extends Controller
             return response()->json(['error' => 'Already checked in. Please check out first.'], 400);
         }
 
-        // 🔹 Determine initial status based on check-in time
-        //    >= 14:00 → Half Day immediately
-        //    else     → Present (may be recalculated at checkout)
+        // ðŸ”¹ Determine initial status based on check-in time
+        //    >= 14:00 â†’ Half Day immediately
+        //    else     â†’ Present (may be recalculated at checkout)
         if ($now->gte(Carbon::today('Asia/Kolkata')->setTime(14, 0, 0))) {
             $initStatus = 'H';
         } else {
             $initStatus = 'P';
         }
 
-        // 🔹 Create a new LogAttendance session row
+        // ðŸ”¹ Create a new LogAttendance session row
         \App\Models\LogAttendance::create([
             'user_id'      => $user->id,
             'check_date'   => $today,
@@ -264,7 +264,7 @@ class AttendanceController extends Controller
             'branch_id'    => $user->branch_id ?? 0,
         ]);
 
-        // 🔹 Update daily Attendance summary
+        // ðŸ”¹ Update daily Attendance summary
         $attendance = Attendance::firstOrCreate(
             ['user_id' => $user->id, 'date' => $today],
             ['branch_id' => $user->branch_id ?? 0, 'status' => 'A']
@@ -282,7 +282,7 @@ class AttendanceController extends Controller
 
         return response()->json([
             'success'       => true,
-            'message'       => "✅ Checked In at " . $now->format('h:i A') . " | {$statusLabel}",
+            'message'       => "âœ… Checked In at " . $now->format('h:i A') . " | {$statusLabel}",
             'check_in_time' => $currentTime,
             'status'        => $initStatus,
         ]);
@@ -299,7 +299,7 @@ class AttendanceController extends Controller
         $now         = Carbon::now('Asia/Kolkata');
         $currentTime = $now->format('H:i:s');
 
-        // ── Find the open session ─────────────────────────────────────────
+        // â”€â”€ Find the open session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         $activeSession = \App\Models\LogAttendance::where('user_id', $user->id)
             ->where('check_date', $today)
             ->whereNull('checkout_out')
@@ -313,7 +313,7 @@ class AttendanceController extends Controller
         // Close this session
         $activeSession->update(['checkout_out' => $currentTime]);
 
-        // ── Calculate Overtime and required hours ─────────────────────────────────
+        // â”€â”€ Calculate Overtime and required hours â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         $setting = \App\Models\Setting::where('branch_id', $user->branch_id ?? 0)->first();
         
         // Parse required working hours from settings (default 8)
@@ -323,7 +323,7 @@ class AttendanceController extends Controller
             $requiredHours = (float)$whParts[0] + ((float)($whParts[1] ?? 0) / 60);
         }
 
-        // ── Total hours: FIRST check-in of day → NOW ──
+        // â”€â”€ Total hours: FIRST check-in of day â†’ NOW â”€â”€
         $firstSession = \App\Models\LogAttendance::where('user_id', $user->id)
             ->where('check_date', $today)
             ->oldest('id')
@@ -341,7 +341,7 @@ class AttendanceController extends Controller
         // As per request: 12:30 to 8:30 is 8 hours complete. So no forced 30 min deduction.
         $totalHours    = round($rawMinutes / 60, 2);
 
-        // ── Status: Carbon-based grace-period or total-hour calculation ──────
+        // â”€â”€ Status: Carbon-based grace-period or total-hour calculation â”€â”€â”€â”€â”€â”€
         $graceCarbon    = Carbon::parse($firstSession->check_in)->setDate(
             (int) $now->format('Y'),
             (int) $now->format('m'),
@@ -350,7 +350,7 @@ class AttendanceController extends Controller
         $graceLimitTime = Carbon::today('Asia/Kolkata')->setTime(9, 45, 0);
 
         if ($graceCarbon->lte($graceLimitTime)) {
-            // Checked in before or at grace time → full Present regardless of hours
+            // Checked in before or at grace time â†’ full Present regardless of hours
             $status = 'P';
         } elseif ($totalHours >= $requiredHours) {
             $status = 'P';
@@ -368,7 +368,7 @@ class AttendanceController extends Controller
             $overtimeHours = round($totalHours - $overtimeAfter, 2);
         }
 
-        // ── Update Attendance summary ─────────────────────────────────────
+        // â”€â”€ Update Attendance summary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         $attendance = Attendance::where('user_id', $user->id)->where('date', $today)->first();
         if ($attendance) {
             $attendance->update([
@@ -383,14 +383,14 @@ class AttendanceController extends Controller
 
         return response()->json([
             'success'     => true,
-            'message'     => "✅ Checked Out | {$totalHours} hrs | {$statusLabel}",
+            'message'     => "âœ… Checked Out | {$totalHours} hrs | {$statusLabel}",
             'status'      => $status,
             'total_hours' => $totalHours,
         ]);
     }
 
     // =========================================================
-    // MANAGE ATTENDANCE — Summary Table (Page 2)
+    // MANAGE ATTENDANCE â€” Summary Table (Page 2)
     // GET /api/attendance/summary?month=5&year=2026
     // =========================================================
     public function summary(Request $request)
@@ -444,7 +444,7 @@ class AttendanceController extends Controller
                 $ot = (float) ($att->overtime_hours ?? 0);
                 $totalOtMin += (int) round($ot * 60);
 
-                // late_hours column may not exist — default 0
+                // late_hours column may not exist â€” default 0
                 $lh = (float) ($att->late_hours ?? 0);
                 $totalLateMin += (int) round($lh * 60);
             }
@@ -478,7 +478,7 @@ class AttendanceController extends Controller
     }
 
     // =========================================================
-    // MANAGE ATTENDANCE — Employee Check-in History (Page 3)
+    // MANAGE ATTENDANCE â€” Employee Check-in History (Page 3)
     // GET /api/attendance/employee-history/{id}?month=5&year=2026
     // =========================================================
     public function employeeHistory(Request $request, $employee_id)
@@ -557,5 +557,151 @@ class AttendanceController extends Controller
             'records'  => $records,
         ]);
     }
-}
 
+    // CALENDAR VIEW — GET /api/attendance/getAttendance/{month}/{year}
+    public function getAttendance($month, $year)
+    {
+        $user     = Auth::user();
+        $role     = $user->role;
+        $branchId = $user->id;
+        $subAdminId = session('selectedSubAdminId');
+        if ($role === 'admin' && !empty($subAdminId) && is_numeric($subAdminId)) {
+            $branchId = (int) $subAdminId;
+        }
+        $month = (int) $month;
+        $year  = (int) $year;
+        $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endDate   = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+        if ($role === 'staff') {
+            $staffList = User::where('id', $user->id)->get();
+        } else {
+            $staffList = User::where('role', 'staff')->where('isDeleted', 0)->where('branch_id', $branchId)->orderBy('name')->get();
+        }
+        $imagePath = rtrim(env('ImagePath', '/'), '/');
+        $staffIds  = $staffList->pluck('id')->toArray();
+        $allAttendances = Attendance::whereIn('user_id', $staffIds)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->get()->groupBy('user_id');
+        $statusMap = ['P' => 'present', 'A' => 'absent', 'H' => 'half-day'];
+        $users = $staffList->map(function ($staff) use ($allAttendances, $imagePath, $statusMap) {
+            $profileImage = $staff->profile_image;
+            if ($profileImage) {
+                $cleanPath = ltrim($profileImage, '/');
+                $imageUrl = (str_starts_with($cleanPath, 'storage/') || str_starts_with($cleanPath, 'upload/'))
+                    ? $imagePath . '/' . $cleanPath
+                    : $imagePath . '/storage/' . $cleanPath;
+            } else {
+                $imageUrl = null;
+            }
+            $attendanceRecords = ($allAttendances[$staff->id] ?? collect())->map(function ($att) use ($statusMap) {
+                $status  = $statusMap[$att->status ?? 'A'] ?? 'absent';
+                $isLate  = (!empty($att->late_hours) && $att->late_hours > 0) ? 1 : 0;
+                $overtime = '00:00:00';
+                if (!empty($att->overtime_hours) && $att->overtime_hours > 0) {
+                    $h = (int) floor($att->overtime_hours);
+                    $m = (int) round(fmod($att->overtime_hours, 1) * 60);
+                    $overtime = sprintf('%02d:%02d:00', $h, $m);
+                }
+                return [
+                    'id' => $att->id, 'user_id' => $att->user_id, 'date' => $att->date,
+                    'status' => $status, 'check_in_time' => $att->check_in_time,
+                    'check_out_time' => $att->check_out_time,
+                    'check_in_location_name' => $att->check_in_location ?? $att->location_name ?? null,
+                    'check_out_location_name' => $att->check_out_location ?? $att->location_name ?? null,
+                    'work_hours' => $att->work_hours ?? '00:00:00',
+                    'overtime' => $overtime, 'is_late' => $isLate, 'late_minutes' => 0,
+                ];
+            })->values()->toArray();
+            return ['user_id' => $staff->id, 'employee_name' => ucwords($staff->name), 'profile_image' => $imageUrl, 'attendance' => $attendanceRecords];
+        })->values()->toArray();
+        $holidays = [];
+        if (class_exists('\App\Models\Holiday')) {
+            try { $holidays = \App\Models\Holiday::whereBetween('holiday_date', [$startDate->toDateString(), $endDate->toDateString()])->get(['holiday_date', 'title'])->toArray(); } catch (\Exception $e) { $holidays = []; }
+        }
+        $settings = \App\Models\Setting::where('branch_id', $branchId)->first();
+        $saturdayOffDates = [];
+        $sundayOffDates = [];
+        for ($day = clone $startDate; $day->lte($endDate); $day->addDay()) {
+            if ($day->dayOfWeek === Carbon::SATURDAY) {
+                $satOff = $settings->saturday_off ?? 'yes';
+                if (in_array(strtolower((string)$satOff), ['yes', '1', 'true'], true) || $satOff === 1 || $satOff === true) {
+                    $saturdayOffDates[] = $day->toDateString();
+                }
+            }
+            if ($day->dayOfWeek === Carbon::SUNDAY) {
+                $sunOff = $settings->sunday_off ?? 'yes';
+                if (in_array(strtolower((string)$sunOff), ['yes', '1', 'true'], true) || $sunOff === 1 || $sunOff === true) {
+                    $sundayOffDates[] = $day->toDateString();
+                }
+            }
+        }
+        return response()->json(['status' => 'success', 'data' => ['users' => $users, 'holidays' => $holidays, 'saturdayOffDates' => $saturdayOffDates, 'sundayOffDates' => $sundayOffDates]]);
+    }
+
+    // CALENDAR EDIT — GET /api/attendance/day-records
+    public function dayRecords(Request $request)
+    {
+        $userId = $request->query('user_id');
+        $date   = $request->query('date');
+        $records = Attendance::where('user_id', $userId)->whereDate('date', $date)->get()->map(function ($att) {
+            $statusMap = ['P' => 'present', 'A' => 'absent', 'H' => 'half-day'];
+            $status = $statusMap[$att->status ?? 'A'] ?? 'absent';
+            $overtime = '00:00:00';
+            if (!empty($att->overtime_hours) && $att->overtime_hours > 0) {
+                $h = (int) floor($att->overtime_hours); $m = (int) round(fmod($att->overtime_hours, 1) * 60);
+                $overtime = sprintf('%02d:%02d:00', $h, $m);
+            }
+            $duration = null;
+            if ($att->check_in_time && $att->check_out_time) {
+                try { $mins = Carbon::parse($att->check_in_time)->diffInMinutes(Carbon::parse($att->check_out_time)); $duration = floor($mins / 60) . 'h ' . ($mins % 60) . 'm'; } catch (\Exception $e) {}
+            }
+            return ['id' => $att->id, 'user_id' => $att->user_id, 'date' => $att->date, 'status' => $status,
+                'check_in_time' => $att->check_in_time, 'check_out_time' => $att->check_out_time,
+                'check_in_location_name' => $att->check_in_location ?? $att->location_name ?? null,
+                'check_out_location_name' => $att->check_out_location ?? $att->location_name ?? null,
+                'duration' => $duration, 'overtime' => $overtime, 'extraday' => $att->extraday];
+        })->values()->toArray();
+        return response()->json(['status' => 'success', 'data' => $records]);
+    }
+
+    // CALENDAR EDIT — POST /api/attendance/update-day-records
+    public function updateDayRecords(Request $request)
+    {
+        $userId  = $request->input('user_id'); $date = $request->input('date');
+        $status  = $request->input('status');  $records = $request->input('records', []);
+        $extraday = $request->input('extraday', 0);
+        $statusMap = ['present' => 'P', 'absent' => 'A', 'half-day' => 'H'];
+        $dbStatus = $statusMap[$status] ?? 'A';
+        if (empty($records)) return response()->json(['status' => 'error', 'message' => 'No records provided.'], 422);
+        foreach ($records as $rec) {
+            $recordId = $rec['id'] ?? null; $checkIn = $rec['check_in_time'] ?: null; $checkOut = $rec['check_out_time'] ?: null;
+            if ($recordId && $recordId !== 'new') {
+                $att = Attendance::find($recordId);
+                if ($att) $att->update(['status' => $dbStatus, 'check_in_time' => $checkIn, 'check_out_time' => $checkOut, 'extraday' => $extraday]);
+            } else {
+                Attendance::updateOrCreate(['user_id' => $userId, 'date' => $date], ['status' => $dbStatus, 'check_in_time' => $checkIn, 'check_out_time' => $checkOut, 'branch_id' => Auth::user()->id ?? 0, 'extraday' => $extraday]);
+            }
+        }
+        return response()->json(['status' => 'success', 'message' => 'Attendance updated successfully.']);
+    }
+
+    // CALENDAR BULK — POST /api/attendance/bulk-update
+    public function bulkUpdate(Request $request)
+    {
+        $fromDate = $request->input('from_date'); $toDate = $request->input('to_date');
+        $status   = $request->input('status');    $checkIn = $request->input('check_in_time') ?: null; $checkOut = $request->input('check_out_time') ?: null;
+        $statusMap = ['present' => 'P', 'absent' => 'A', 'half-day' => 'H'];
+        $dbStatus  = $statusMap[$status] ?? 'A';
+        $user = Auth::user(); $branchId = $user->id; $subAdminId = session('selectedSubAdminId');
+        if ($user->role === 'admin' && !empty($subAdminId)) $branchId = (int) $subAdminId;
+        $staffIds = User::where('role', 'staff')->where('isDeleted', 0)->where('branch_id', $branchId)->pluck('id');
+        $start = Carbon::parse($fromDate); $end = Carbon::parse($toDate);
+        for ($day = clone $start; $day->lte($end); $day->addDay()) {
+            $dateStr = $day->toDateString();
+            foreach ($staffIds as $staffId) {
+                Attendance::updateOrCreate(['user_id' => $staffId, 'date' => $dateStr], ['status' => $dbStatus, 'check_in_time' => $checkIn, 'check_out_time' => $checkOut, 'branch_id' => $branchId]);
+            }
+        }
+        return response()->json(['status' => 'success', 'message' => 'Bulk attendance updated successfully.']);
+    }
+}

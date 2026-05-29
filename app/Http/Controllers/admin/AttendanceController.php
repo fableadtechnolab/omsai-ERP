@@ -224,4 +224,38 @@ class AttendanceController extends Controller
             'records'  => array_reverse($records),
         ]);
     }
+    public function viewCalendar()
+    {
+        $role = auth()->user()->role;
+        return view('attendence.view_calendar', ['role' => $role]);
+    }
+
+    /**
+     * Attendance Calendar JSON endpoints.
+     * Registered in web.php so they use the web session (StartSession middleware).
+     * Each method delegates to the api\AttendanceController equivalent.
+     */
+    public function getAttendanceCalendar($month, $year)
+    {
+        return (new \App\Http\Controllers\api\AttendanceController)
+            ->getAttendance($month, $year);
+    }
+
+    public function dayRecordsCalendar(\Illuminate\Http\Request $request)
+    {
+        return (new \App\Http\Controllers\api\AttendanceController)
+            ->dayRecords($request);
+    }
+
+    public function updateDayRecordsCalendar(\Illuminate\Http\Request $request)
+    {
+        return (new \App\Http\Controllers\api\AttendanceController)
+            ->updateDayRecords($request);
+    }
+
+    public function bulkUpdateCalendar(\Illuminate\Http\Request $request)
+    {
+        return (new \App\Http\Controllers\api\AttendanceController)
+            ->bulkUpdate($request);
+    }
 }
