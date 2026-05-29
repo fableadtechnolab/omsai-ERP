@@ -39,7 +39,7 @@ A comprehensive and professional Enterprise Resource Planning (ERP) system built
 ### 1. **Clone the repository**:
 
 ```bash
-git clone https://github.com/yourusername/om-sai-broadband-erp.git
+git clone https://github.com/rajsingh10/omsai-ERP.git
 cd om-sai-broadband-erp
 ```
 
