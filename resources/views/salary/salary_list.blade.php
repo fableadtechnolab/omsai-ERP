@@ -798,7 +798,7 @@
                 <div class="col-lg-3 col-md-4 col-12">
                     <div class="search-input">
                         <a class="btn btn-searchset">
-                            <img class="mt-1" src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}"
+                            <img class="mt-1" src="{{ env('ImagePath') . '/admin/assets/img/icons/search-white.svg' }}"
                                 alt="img">
                         </a>
                         <input type="text" id="search-input" class="form-control mob" placeholder="Search...">

@@ -371,7 +371,7 @@
             <div class="page-btn">
                 @if (app('hasPermission')(27, 'add'))
                     <a href="{{ route('debit-notes-items.create') }}" class="btn btn-added">
-                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img"
+                        <img src="{{ env('ImagePath') . '/admin/assets/img/icons/plus.svg' }}" alt="img"
                             class="me-1">Add <span class="d-none d-sm-inline">Debit Note Item</span>
                     </a>
                 @endif
@@ -391,7 +391,7 @@
                 <div class="search-set">
                     <div class="search-input">
                         <a class="btn btn-searchset">
-                            <img src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}" alt="img">
+                            <img src="{{ env('ImagePath') . '/admin/assets/img/icons/search-white.svg' }}" alt="img">
                         </a>
                         <input type="text" id="debit-note-search-input" class="form-control" placeholder="Search...">
                     </div>

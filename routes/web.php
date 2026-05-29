@@ -464,6 +464,15 @@ Route::middleware(['auth:web', 'auto.permission'])->group(function () {
     Route::get('/attendance/manage', [AttendanceController::class, 'manage'])->name('attendance.manage');
     Route::get('/attendance/manage/summary', [AttendanceController::class, 'manageSummary'])->name('attendance.manage.summary');
     Route::get('/attendance/manage/history/{employee_id}', [AttendanceController::class, 'manageHistory'])->name('attendance.manage.history');
+    Route::get('/attendance/calendar', [AttendanceController::class, 'viewCalendar'])->name('attendance.calendar');
+
+    // Attendance Calendar — JSON API endpoints (called by fetch() from the calendar blade page).
+    // Registered here in web.php because they need web session (StartSession middleware).
+    // The /api/... path is used so the JS in the blade does not need changing.
+    Route::get('/api/attendance/getAttendance/{month}/{year}', [AttendanceController::class, 'getAttendanceCalendar']);
+    Route::get('/api/attendance/day-records', [AttendanceController::class, 'dayRecordsCalendar']);
+    Route::post('/api/attendance/update-day-records', [AttendanceController::class, 'updateDayRecordsCalendar']);
+    Route::post('/api/attendance/bulk-update', [AttendanceController::class, 'bulkUpdateCalendar']);
 
     Route::get('/advance_pay', [AdvancePaymentController::class, 'index'])->name('advance_pay.index');
     Route::get('/advance_pay/create', [AdvancePaymentController::class, 'create'])->name('advance_pay.create');

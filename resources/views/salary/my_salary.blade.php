@@ -196,7 +196,7 @@
                                 <div class="search-input">
                                     <a class="btn btn-searchset">
                                         <img class="" style="margin-right: 5px"
-                                            src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}"
+                                            src="{{ env('ImagePath') . '/admin/assets/img/icons/search-white.svg' }}"
                                             alt="img">
                                     </a>
                                     <input type="text" id="salarySearch" class="form-control form-control-sm"

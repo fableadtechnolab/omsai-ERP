@@ -437,6 +437,7 @@ Route::middleware(['auth.api'])->group(function () {
     Route::get('/attendance/summary', [AttendanceController::class, 'summary'])->name('attendance.summary');
     Route::get('/attendance/employee-history/{employee_id}', [AttendanceController::class, 'employeeHistory'])->name('attendance.employee-history');
 
+    // Attendance Calendar routes — registered in web.php (require session auth)
     Route::get('/gst/gstr-3b/export', [GstController::class, 'exportGstr3b'])->name('gst.gstr3b.export');
     Route::get('/gstr3b/export', [GstSalesReportController::class, 'exportGstr3b']);
 
@@ -445,7 +446,6 @@ Route::middleware(['auth.api'])->group(function () {
     Route::post('/update-unit/{id}', [ApiUnitController::class, 'update'])->name('units.update');
     Route::delete('/delete-unit/{id}', [ApiUnitController::class, 'destroy'])->name('units.destroy');
     });
-
 
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {

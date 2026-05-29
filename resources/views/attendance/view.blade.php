@@ -159,7 +159,7 @@
             <div class="page-btn d-flex gap-2">
                 @if(auth()->user()->role !== 'staff')
                 <a href="javascript:void(0);" class="btn btn-added" id="addAllBtn">
-                    <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" class="me-1" alt="img">
+                    <img src="{{ env('ImagePath') . '/admin/assets/img/icons/plus.svg' }}" class="me-1" alt="img">
                     Add All Attendance
                 </a>
                 <a href="{{ route('attendance.manage') }}" class="btn btn-primary" style="background:#e74c3c;border-color:#e74c3c;">
@@ -400,7 +400,7 @@
                                     <input type="text" class="form-control datetimepicker-bulk" name="start_date"
                                         id="bulk_start_date" placeholder="DD/MM/YYYY" required>
                                     {{-- <div class="addonset">
-                                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/calendars.svg' }}"
+                                        <img src="{{ env('ImagePath') . '/admin/assets/img/icons/calendars.svg' }}"
                                             alt="img">
                                     </div> --}}
                                 </div>
@@ -412,7 +412,7 @@
                                     <input type="text" class="form-control datetimepicker-bulk" name="end_date"
                                         id="bulk_end_date" placeholder="DD/MM/YYYY" required>
                                     {{-- <div class="addonset">
-                                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/calendars.svg' }}"
+                                        <img src="{{ env('ImagePath') . '/admin/assets/img/icons/calendars.svg' }}"
                                             alt="img">
                                     </div> --}}
                                 </div>
@@ -978,7 +978,7 @@ $('#attendanceModal').on('hidden.bs.modal', function () {
                                 <td>
                                     <div class="d-flex align-items-center">
                                         <img src="${emp.photo}" alt="${emp.name}" class="emp-avatar"
-                                             onerror="this.src='{{ url(env('ImagePath') . 'admin/assets/img/profiles/avatar-02.jpg') }}'">
+                                             onerror="this.src='{{ url(env('ImagePath') . '/admin/assets/img/profiles/avatar-02.jpg') }}'">
                                         <span class="fw-semibold">${emp.name}</span>
                                     </div>
                                 </td>

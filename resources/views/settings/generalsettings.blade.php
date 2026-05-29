@@ -192,7 +192,7 @@
                                     <div class="image-upload">
                                         <input type="file" id="logo" accept="image/*">
                                         <div class="image-uploads">
-                                            <img src="{{ env('ImagePath') . 'admin/assets/img/icons/upload.svg' }}"
+                                            <img src="{{ env('ImagePath') . '/admin/assets/img/icons/upload.svg' }}"
                                                 alt="img">
                                             <h4>Drag and drop a file to upload</h4>
                                         </div>
@@ -208,7 +208,7 @@
                                     <div class="image-upload">
                                         <input type="file" id="favicon" accept="image/*">
                                         <div class="image-uploads">
-                                            <img src="{{ env('ImagePath') . 'admin/assets/img/icons/upload.svg' }}"
+                                            <img src="{{ env('ImagePath') . '/admin/assets/img/icons/upload.svg' }}"
                                                 alt="img">
                                             <h4>Drag and drop a file to upload</h4>
                                         </div>
@@ -224,7 +224,7 @@
                                     <div class="image-upload">
                                         <input type="file" id="qr_code" accept="image/*">
                                         <div class="image-uploads">
-                                            <img src="{{ env('ImagePath') . 'admin/assets/img/icons/upload.svg' }}"
+                                            <img src="{{ env('ImagePath') . '/admin/assets/img/icons/upload.svg' }}"
                                                 alt="img">
                                             <h4>Drag and drop a file to upload</h4>
                                         </div>
@@ -332,6 +332,24 @@
                                             <input class="form-check-input" type="radio" name="sunday_off"
                                                 id="sunday_no" value="no" checked>
                                             <label class="form-check-label" for="sunday_no">No</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>Saturday Off?</label>
+                                    <div class="d-flex align-items-center gap-3 mt-1">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="saturday_off"
+                                                id="saturday_yes" value="yes">
+                                            <label class="form-check-label" for="saturday_yes">Yes</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="saturday_off"
+                                                id="saturday_no" value="no" checked>
+                                            <label class="form-check-label" for="saturday_no">No</label>
                                         </div>
                                     </div>
                                 </div>
@@ -494,6 +512,13 @@
                             $("#sunday_yes").prop("checked", true);
                         } else {
                             $("#sunday_no").prop("checked", true);
+                        }
+
+                        // Saturday Off
+                        if (settings.saturday_off === "yes") {
+                            $("#saturday_yes").prop("checked", true);
+                        } else {
+                            $("#saturday_no").prop("checked", true);
                         }
 
                         // Location Check Enabled
@@ -1382,6 +1407,7 @@
                 let formData = new FormData();
                 formData.append("working_hours", $("#working_hours").val());
                 formData.append("sunday_off", $("input[name='sunday_off']:checked").val());
+                formData.append("saturday_off", $("input[name='saturday_off']:checked").val());
                 formData.append("grace_period", $("#grace_period").val());
                 formData.append("lunch_break", $("#lunch_break").val());
                 formData.append("open_time", $("#open_time").val());
