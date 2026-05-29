@@ -1210,9 +1210,87 @@
         return `${hour.toString().padStart(2, '0')}:${minute}:${second} ${period}`;
     }
 
-    function formatLocationName(locationName) {
+    /**
+     * Shorten a full address to: Building, Area, City - PIN
+     * Strips landmark/street tokens from the middle.
+     */
+    function shortenAddress(address) {
+        if (!address) return '';
+        const raw = address.trim();
+        // Extract 6-digit PIN code
+        const pinMatch = raw.match(/\b(\d{6})\b/);
+        const pin = pinMatch ? pinMatch[1] : '';
+
+        // Split on commas, clean each part
+        const parts = raw
+            .replace(/[-–]?\s*\d{6}\b/, '') // remove PIN from inline position
+            .split(',')
+            .map(p => p.trim())
+            .filter(p => p.length > 0);
+
+        // Noise tokens to skip (landmarks, floor info, street details)
+        const noisePattern = /^(\d+(\/\d+)?|[A-Z]?\/[A-Z]?\d+|[A-Z]?\d+|\d+(st|nd|rd|th)\s*floor|ground\s*floor|first\s*floor|second\s*floor|gf|ff|shop|flat|unit|office|room|nr\.?|near|behind|opp\.?|opposite|beside|above|below|road|lane|street|marg|nagar|society|gam|behind|school|bhavan|plaza\s+rd)/i;
+
+        // Indian states to detect the state token (so we can find city before it)
+        const states = ['gujarat','maharashtra','rajasthan','uttar pradesh','madhya pradesh',
+            'karnataka','tamil nadu','telangana','andhra pradesh','west bengal','kerala',
+            'punjab','haryana','bihar','odisha','jharkhand','chhattisgarh','assam','goa',
+            'himachal pradesh','uttarakhand','delhi'];
+
+        let building = '', area = '', city = '';
+
+        // Find building name: first non-noise part with length > 2
+        for (let i = 0; i < Math.min(parts.length, 5); i++) {
+            const clean = parts[i].replace(/^[A-Za-z]?\/\d+[,\s]*/, '').trim();
+            if (!noisePattern.test(parts[i]) && clean.length > 2 && !/^\d/.test(clean)) {
+                building = clean;
+                break;
+            }
+        }
+        if (!building && parts.length > 0) building = parts[0];
+
+        // Find state index to locate city
+        let stateIdx = -1;
+        for (let i = parts.length - 1; i >= 0; i--) {
+            if (states.includes(parts[i].toLowerCase())) { stateIdx = i; break; }
+        }
+
+        // City = token before state
+        if (stateIdx > 0) city = parts[stateIdx - 1];
+        else if (parts.length >= 2) city = parts[parts.length - 1];
+
+        // Area = token before city that isn't the building
+        const cityIdx = city ? parts.indexOf(city) : -1;
+        if (cityIdx > 1) {
+            for (let i = cityIdx - 1; i >= 0; i--) {
+                if (parts[i] !== building && !noisePattern.test(parts[i]) && parts[i].length > 2) {
+                    area = parts[i]; break;
+                }
+            }
+        }
+
+        // Assemble: Building[, Area], City[ - PIN]
+        const tokens = [building];
+        if (area && area !== building && area !== city) tokens.push(area);
+        if (city && city !== building) tokens.push(city);
+        let short = tokens.filter(Boolean).join(', ');
+        if (pin) short += ' - ' + pin;
+        return short || raw; // fallback to full address if parsing fails
+    }
+
+    /**
+     * Returns the display location string.
+     * - Returns '' (empty) if no time is present — caller hides the pin icon.
+     * - Returns shortened real location if location data exists.
+     * - Falls back to shortened shop address when location is missing but time exists.
+     */
+    function formatLocationName(locationName, fallback, hasTime) {
+        // No time → never show any location
+        if (!hasTime) return '';
         const normalized = (locationName || '').toString().trim();
-        return normalized !== '' ? normalized : '-';
+        if (normalized !== '') return shortenAddress(normalized);
+        const fb = (fallback || '').toString().trim();
+        return fb !== '' ? shortenAddress(fb) : '';
     }
 
     window.toggleSection = function (sectionName) {
@@ -1278,6 +1356,7 @@
         let holidays = [];
         let saturdayOffDates = [];
         let sundayOffDates = [];
+        let shopAddress = '';
         const imageBasePath = "{{ rtrim(env('ImagePath', '/'), '/') }}";
         const defaultImagePath = `${imageBasePath}/admin/assets/img/customer/customer5.jpg`;
         const getProfileImageUrl = (profileImage) => {
@@ -1335,6 +1414,7 @@
                     holidays = data.data.holidays || [];
                     saturdayOffDates = data.data.saturdayOffDates || [];
                     sundayOffDates = data.data.sundayOffDates || [];
+                    shopAddress = data.data.shop_address || '';
                     populateUserFilter();
                     renderCalendar();
                 }
@@ -1510,11 +1590,16 @@
                     statusClass = 'half-day';
                 }
 
-                const checkInTime  = formatTime12Hour(attendance?.check_in_time)  || '-';
-                const checkOutTime = formatTime12Hour(attendance?.check_out_time) || '-';
-                const checkInLocation = formatLocationName(attendance?.check_in_location_name);
-                const checkOutLocation = formatLocationName(attendance?.check_out_location_name);
+                const hasCheckIn  = !!(attendance?.check_in_time);
+                const hasCheckOut = !!(attendance?.check_out_time);
+                const checkInTime  = hasCheckIn  ? formatTime12Hour(attendance.check_in_time)  : '-';
+                const checkOutTime = hasCheckOut ? formatTime12Hour(attendance.check_out_time) : '-';
+                const checkInLocation  = formatLocationName(attendance?.check_in_location_name,  shopAddress, hasCheckIn);
+                const checkOutLocation = formatLocationName(attendance?.check_out_location_name, shopAddress, hasCheckOut);
                 const overtime = attendance?.overtime && attendance.overtime !== '00:00:00' ? ' (OT)' : '';
+
+                const inLocHtml  = checkInLocation  ? ` | <span style="white-space:normal">📍 ${checkInLocation}</span>`  : '';
+                const outLocHtml = checkOutLocation ? ` | <span style="white-space:normal">📍 ${checkOutLocation}</span>` : '';
 
                 const employeeCard = document.createElement('div');
                 employeeCard.className = 'mobile-employee-card';
@@ -1526,8 +1611,8 @@
                 <div class="mobile-employee-info">
                     <div class="mobile-employee-name">${user.employee_name}</div>
                     <div class="mobile-employee-times">
-                        In: ${checkInTime} | 📍 ${checkInLocation}<br>
-                        Out: ${checkOutTime} | 📍 ${checkOutLocation}${overtime}
+                        In: ${checkInTime}${inLocHtml}<br>
+                        Out: ${checkOutTime}${outLocHtml}${overtime}
                     </div>
                 </div>
                 <div class="mobile-employee-status ${statusClass}">

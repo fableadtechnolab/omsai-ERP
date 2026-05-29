@@ -635,7 +635,8 @@ class AttendanceController extends Controller
                 }
             }
         }
-        return response()->json(['status' => 'success', 'data' => ['users' => $users, 'holidays' => $holidays, 'saturdayOffDates' => $saturdayOffDates, 'sundayOffDates' => $sundayOffDates]]);
+        $shopAddress = $settings ? ($settings->address ?? '') : '';
+        return response()->json(['status' => 'success', 'data' => ['users' => $users, 'holidays' => $holidays, 'saturdayOffDates' => $saturdayOffDates, 'sundayOffDates' => $sundayOffDates, 'shop_address' => $shopAddress]]);
     }
 
     // CALENDAR EDIT — GET /api/attendance/day-records
