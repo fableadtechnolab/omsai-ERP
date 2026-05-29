@@ -272,18 +272,6 @@ MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=noreply@omsaibroadband.com
 ```
 
-## 📄 License
-
-This project is proprietary software developed by **Om Sai Broadband**. All rights reserved.
-
-## 🤝 Support
-
-For support and inquiries, please contact the development team or visit the project repository.
-
-## 📝 Changelog
-
-See [CHANGELOG.md](CHANGELOG.md) for version history and updates.
-
----
-
-**Last Updated**: May 2026
+## License
+ 
+This project is proprietary software developed by **Fablead Developers Technolab**. All rights reserved.
