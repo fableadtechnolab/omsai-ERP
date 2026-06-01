@@ -893,63 +893,72 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">x</button>
                 </div>
                 <div class="modal-body">
-                    <!-- Display Staff Info -->
-                    <div class="d-flex justify-content-between mb-3 gap-3">
-                        <div class="flex-fill">
-                            <label class="mb-1">Staff Name:</label>
-                            <div class="bg-light p-2 rounded border" id="staffNameDisplay"></div>
-                        </div>
-                        <div class="flex-fill">
-                            <label class="mb-1">Advance Payment:</label>
-                            <div class="bg-light p-2 rounded border" id="advancePaymentDisplay"></div>
-                        </div>
-                    </div>
-
-                    <div class="row mb-3">
-                        <div class="col">
-                            <label class="mb-1">Present Days:</label>
-                            <div class="bg-light p-2 rounded border" id="presentDaysDisplay"></div>
-                        </div>
-                        <div class="col">
-                            <label class="mb-1">Absent Days:</label>
-                            <div class="bg-light p-2 rounded border" id="absentDaysDisplay"></div>
-                        </div>
-                        <div class="col">
-                            <label class="mb-1">Extra Days:</label>
-                            <div class="bg-light p-2 rounded border" id="extraDaysDisplay"></div>
-                        </div>
-                    </div>
-
                     <!-- Input Fields -->
                     <form id="paymentForm">
                         <input type="hidden" id="staffId">
                         <input type="hidden" id="old_advance_pay">
 
-                        <div class="d-flex justify-content-between mb-3 gap-3">
-                            <div class="flex-fill">
-                                <label for="salaryAmount" class="form-label">Salary Amount</label>
-                                <input type="number" class="form-control" id="salaryAmount"
-                                    placeholder="Enter salary amount" step="0.01">
-                                <small class="text-muted" id="salaryCalcHint"></small>
-                                <div class="text-danger small" id="errorSalaryAmount"></div>
+                        <!-- Row 1: Staff Name, Advance Payment, Present Days -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="mb-1">Staff Name</label>
+                                <div class="bg-light p-2 rounded border" id="staffNameDisplay"></div>
                             </div>
-                            <div class="flex-fill">
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">Advance Payment</label>
+                                <input type="number" class="form-control" id="advancePaymentDisplay"
+                                    placeholder="0" step="0.01" min="0">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">Present Days</label>
+                                <input type="number" class="form-control" id="presentDaysDisplay"
+                                    placeholder="0" step="1" min="0">
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Absent Days, Extra Days, Monthly Salary -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">Absent Days</label>
+                                <input type="number" class="form-control" id="absentDaysDisplay"
+                                    placeholder="0" step="1" min="0">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="mb-1">Extra Days</label>
+                                <div class="bg-light p-2 rounded border" id="extraDaysDisplay"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">Monthly Salary</label>
+                                <input type="text" class="form-control" id="monthlySalaryDisplay" readonly
+                                    placeholder="Not set" style="background-color:#e9ecef;cursor:default;">
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Extra Amount, Advance Paid, Pending Advance, Salary Amount -->
+                        <div class="row mb-3">
+                            <div class="col-md-3">
                                 <label for="extraAmount" class="form-label">Extra Amount</label>
                                 <input type="number" class="form-control" id="extraAmount" value="0">
                                 <div class="text-danger small" id="errorExtraAmount"></div>
                             </div>
-                            <div class="flex-fill">
+                            <div class="col-md-3">
                                 <label for="advancePaid" class="form-label">Advance Paid</label>
                                 <input type="number" class="form-control" id="advancePaid" value="0">
                                 <div class="text-danger small" id="errorAdvancePaid"></div>
                             </div>
-                            <div class="flex-fill">
-                                <label class="mb-1">Pending Advance</label>
-                                <input type="number" class="form-control" id="pendingAdvance" value="0" disabled>
+                            <div class="col-md-3">
+                                <label class="form-label">Pending Advance</label>
+                                <input type="number" class="form-control" id="pendingAdvance" value="0">
                             </div>
-
+                            <div class="col-md-3">
+                                <label for="salaryAmount" class="form-label">Salary Amount</label>
+                                <input type="number" class="form-control" id="salaryAmount"
+                                    placeholder="Enter salary amount" step="0.01">
+                                <div class="text-danger small" id="errorSalaryAmount"></div>
+                            </div>
                         </div>
 
+                        <!-- Row 4: Grand Total (full width) -->
                         <div class="mb-3">
                             <label for="grandTotal" class="form-label">Grand Total</label>
                             <input type="number" class="form-control" id="grandTotal" readonly>
@@ -1183,24 +1192,31 @@
                     ? suggestedExtra
                     : computed.extra;
 
+                // Store monthlySalary & workingDays on modal for live recalc
+                $('#paymentModal').data('monthly-salary', monthlySalary);
+                $('#paymentModal').data('working-days', workingDays);
+
                 // Display values in modal
                 $('#staffNameDisplay').text(staffName);
-                $('#presentDaysDisplay').text(`${presentDays} day(s)`).data('value', presentDays);
-                $('#absentDaysDisplay').text(`${absentDays} day(s)`).data('value', absentDays);
+                $('#presentDaysDisplay').val(presentDays);
+                $('#absentDaysDisplay').val(absentDays);
                 $('#extraDaysDisplay').text(`${extraDays} day(s)`).data('value', extraDays);
 
-                let salaryHint = '';
-                if (monthlySalary > 0 && workingDays > 0) {
-                    salaryHint = `Monthly: ₹${monthlySalary.toLocaleString('en-IN')} | Per day: ₹${(computed.perDay || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+                // Show Monthly Salary as read-only field
+                if (monthlySalary > 0) {
+                    $('#monthlySalaryDisplay').val(`₹${monthlySalary.toLocaleString('en-IN')}`);
                 } else {
-                    salaryHint = 'Set Monthly Salary on staff profile to auto-calculate.';
+                    $('#monthlySalaryDisplay').val('');
                 }
-                $('#salaryCalcHint').text(salaryHint);
 
-                $('#advancePaymentDisplay').text(pendingAdvance);
-                $('#advancePaid').val(0).prop('disabled', pendingAdvance == 0);
+                // Advance Payment is now editable — populate with pendingAdvance value
+                $('#advancePaymentDisplay').val(pendingAdvance);
                 $('#pendingAdvance').val(pendingAdvance);
                 $('#old_advance_pay').val(pendingAdvance);
+
+                // Advance Paid — read-only, set to 0 (disabled logic removed since pendingAdvance is editable)
+                $('#advancePaid').val(0).prop('disabled', false).prop('readonly', true)
+                    .css({'background-color': '#e9ecef', 'cursor': 'default'});
 
                 if (extraDays == 0) {
                     $('#extraAmount').val(0).prop('readonly', true);
@@ -1210,12 +1226,9 @@
 
                 $('#staffId').val(staffId);
                 $('#salaryAmount').val(salaryAmount > 0 ? salaryAmount : '');
-                $('#grandTotal').val('');
 
-                if (salaryAmount > 0 || extraAmount > 0) {
-                    const grandTotal = salaryAmount + extraAmount - (parseFloat($('#advancePaid').val()) || 0);
-                    $('#grandTotal').val(grandTotal.toFixed(2));
-                }
+                // Calculate initial grand total
+                recalcGrandTotal();
 
                 $('#paymentModal').modal('show');
             });
@@ -1297,17 +1310,53 @@
             //     $('#pendingAdvance').val(pendingAdvance >= 0 ? pendingAdvance : 0);
             // });
 
-            $(document).on('input', '#salaryAmount, #extraAmount, #advancePaid', function() {
-                const salaryAmount = parseFloat($('#salaryAmount').val()) || 0;
-                const extraAmount = parseFloat($('#extraAmount').val()) || 0;
-                const advancePaid = parseFloat($('#advancePaid').val()) || 0;
-                const advancePayment = parseFloat($('#advancePaymentDisplay').text()) || 0;
+            // ── Recalculate Salary Amount when Present/Absent Days change ──
+            function recalcSalaryAmount() {
+                const monthlySalary = parseFloat($('#paymentModal').data('monthly-salary')) || 0;
+                const workingDays   = parseInt($('#paymentModal').data('working-days'), 10) || 0;
+                const presentDays   = parseFloat($('#presentDaysDisplay').val()) || 0;
+                const extraDays     = parseInt($('#extraDaysDisplay').data('value'), 10) || 0;
+
+                if (monthlySalary > 0 && workingDays > 0) {
+                    const computed = calculateSalaryFromAttendance(monthlySalary, workingDays, presentDays, extraDays);
+                    $('#salaryAmount').val(computed.salary.toFixed(2));
+                }
+                recalcGrandTotal();
+            }
+
+            // ── Recalculate Grand Total ──
+            function recalcGrandTotal() {
+                const salaryAmount  = parseFloat($('#salaryAmount').val())  || 0;
+                const extraAmount   = parseFloat($('#extraAmount').val())   || 0;
+                const advancePaid   = parseFloat($('#advancePaid').val())   || 0;
+                const pendingAdv    = parseFloat($('#pendingAdvance').val()) || 0;
 
                 const grandTotal = salaryAmount + extraAmount - advancePaid;
-                $('#grandTotal').val(grandTotal);
+                $('#grandTotal').val(grandTotal.toFixed(2));
+            }
 
-                const pendingAdvance = advancePayment - advancePaid;
-                $('#pendingAdvance').val(pendingAdvance >= 0 ? pendingAdvance : 0);
+            // Present Days / Absent Days changed → recalc salary
+            $(document).on('input', '#presentDaysDisplay, #absentDaysDisplay', function() {
+                recalcSalaryAmount();
+            });
+
+            // Advance Payment changed → update Pending Advance & Grand Total
+            $(document).on('input', '#advancePaymentDisplay', function() {
+                const advPayment = parseFloat($(this).val()) || 0;
+                const advPaid    = parseFloat($('#advancePaid').val()) || 0;
+                const pending    = Math.max(0, advPayment - advPaid);
+                $('#pendingAdvance').val(pending.toFixed(2));
+                recalcGrandTotal();
+            });
+
+            // Pending Advance changed → Grand Total recalc
+            $(document).on('input', '#pendingAdvance', function() {
+                recalcGrandTotal();
+            });
+
+            // Salary Amount / Extra Amount changed → recalc grand total
+            $(document).on('input', '#salaryAmount, #extraAmount', function() {
+                recalcGrandTotal();
             });
 
 
@@ -1325,9 +1374,9 @@
                 const extraAmount = parseFloat($('#extraAmount').val()) || 0;
                 const advancePaid = parseFloat($('#advancePaid').val()) || 0;
                 const total = parseFloat($('#grandTotal').val()) || 0;
-                const present = $('#presentDaysDisplay').data('value');
-                const absent = $('#absentDaysDisplay').data('value');
-                const extraPresent = $('#extraDaysDisplay').data('value');
+                const present = parseFloat($('#presentDaysDisplay').val()) || 0;
+                const absent  = parseFloat($('#absentDaysDisplay').val())  || 0;
+                const extraPresent = $('#extraDaysDisplay').data('value') || 0;
 
                 const monthselected = $('#filterMonth').val();
                 let selectedYear1 = $('#filterYear').val();
