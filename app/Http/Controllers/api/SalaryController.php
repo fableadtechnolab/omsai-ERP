@@ -240,18 +240,31 @@ class SalaryController extends Controller
                 $absent            = max(0, $workingDaysInMonth - ($totalPresent + $extraPresent));
                 $absent = (int) floor($absent);
 
+                $displayPresent = $totalPresent + $extraPresent;
+                $monthlySalary = (float) ($staff->salary ?? 0);
+                $calculated = $this->calculateSalaryFromAttendance(
+                    $monthlySalary,
+                    $workingDaysInMonth,
+                    $displayPresent,
+                    $extraPresent
+                );
+
                 $data[] = [
                     'staff_id'        => $staff->id,
                     'staff_name'      => $staff->name,
                     'month'           => $month,
                     'year'            => $year,
-                    'present'         => $totalPresent + $extraPresent,
+                    'present'         => $displayPresent,
                     'absent'          => $absent,
                     'extra_present'   => $extraPresent,
-                    'monthly_salary'  => $staff->salary,
+                    'working_days'    => $workingDaysInMonth,
+                    'monthly_salary'  => $monthlySalary,
+                    'calculated_salary' => $calculated['salary'],
+                    'suggested_extra_amount' => $calculated['extra_amount'],
+                    'per_day_salary'  => $calculated['per_day'],
                     'pending_advance' => $totalAdvance1,
                     'paid_advance'    => 0,
-                    'total_salary'    => $staff->salary,
+                    'total_salary'    => $calculated['salary'] + $calculated['extra_amount'],
                     'status'          => 'Pending',
                 ];
             }
@@ -284,6 +297,37 @@ class SalaryController extends Controller
         }
 
         return cal_days_in_month(CAL_GREGORIAN, (int)$month, (int)$year);
+    }
+
+    /**
+     * Pro-rate monthly salary from attendance counts.
+     *
+     * @return array{salary: float, extra_amount: float, per_day: float}
+     */
+    private function calculateSalaryFromAttendance(
+        float $monthlySalary,
+        int $workingDays,
+        float $presentDays,
+        int $extraPresentDays
+    ): array {
+        if ($monthlySalary <= 0 || $workingDays <= 0) {
+            return [
+                'salary'       => 0.0,
+                'extra_amount' => 0.0,
+                'per_day'      => 0.0,
+            ];
+        }
+
+        $perDay = $monthlySalary / $workingDays;
+        $regularPresent = max(0, $presentDays - $extraPresentDays);
+        $salaryAmount = round($perDay * $regularPresent, 2);
+        $extraAmount = round($perDay * $extraPresentDays, 2);
+
+        return [
+            'salary'       => $salaryAmount,
+            'extra_amount' => $extraAmount,
+            'per_day'      => round($perDay, 2),
+        ];
     }
 
 

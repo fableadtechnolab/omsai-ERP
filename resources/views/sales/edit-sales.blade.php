@@ -691,6 +691,21 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-lg-3 col-sm-6 col-6 edit-order-date-field">
+                        <div class="form-group">
+                            <label>Created Date</label>
+                            <div class="input-groupicon">
+                                <input type="hidden" id="order_date" name="order_date"
+                                    value="{{ \Carbon\Carbon::parse($sales->created_at)->format('Y-m-d') }}">
+                                <input type="text" class="datetimepicker form-control" id="order_date_display"
+                                    value="{{ \Carbon\Carbon::parse($sales->created_at)->format('d/m/Y') }}"
+                                    autocomplete="off" placeholder="DD/MM/YYYY">
+                                <a class="addonset">
+                                    <img src="{{ env('ImagePath') . 'admin/assets/img/icons/calendars.svg' }}" alt="Calendar">
+                                </a>
+                            </div>
+                        </div>
+                    </div>
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
                             <label>{{ $orderNumberLabel }}</label>
@@ -720,19 +735,6 @@
                         <input type="hidden" id="staff_id" name="staff_id"
                             value="{{ (int) ($sales->staff_id ?? 0) > 0 ? $sales->staff_id : auth()->id() }}">
                     @endif
-                    <div class="col-lg-3 col-sm-6 col-6 d-none">
-                        <div class="form-group">
-                            <label>Material Date</label>
-                            <div class="input-groupicon">
-                                <input type="hidden" id="order_date" name="order_date" value="{{ \Carbon\Carbon::parse($sales->created_at)->format('Y-m-d') }}">
-                                <input type="text" class="datetimepicker form-control" id="order_date_display"
-                                    value="{{ \Carbon\Carbon::parse($sales->created_at)->format('d/m/Y') }}" required>
-                                <a class="addonset">
-                                    <img src="{{ env('ImagePath') . 'admin/assets/img/icons/calendars.svg' }}" alt="img">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
                     <div class="col-lg-6 col-sm-12 col-12" id="editPackageDateSection" style="display:none;">
                         <div class="form-group">
                             <div id="editPackageDateSectionContent"></div>
@@ -2462,6 +2464,12 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             return `${day}/${month}/${year}`;
                         }
 
+                        function setEditOrderDate(value) {
+                            const apiValue = normalizeDateInputValue(value);
+                            $('#order_date').val(apiValue);
+                            $('#order_date_display').val(formatDateForDisplay(apiValue));
+                        }
+
                         function getPackageDurationDays(value) {
                             const parsed = parseInt(value, 10);
                             return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
@@ -4037,6 +4045,8 @@ addProductToTable(
                             clearOrderNumberError();
                             $('.error_customerphone').text('');
 
+                            setEditOrderDate($('#order_date_display').val());
+
                             // Collect all form data
                             const formData = {
                                 update_id: $('#update_selse_id').val(),
@@ -4048,7 +4058,7 @@ addProductToTable(
                                 entry_type: $('#order_entry_type_edit').val() || 'material',
                                 staff_id: $('#staff_id').val() ? parseInt($('#staff_id').val(), 10) : null,
                                 order_number: $('#order_number').val(),
-                                order_date: $('input[name="order_date"]').val(),
+                                order_date: normalizeDateInputValue($('#order_date').val()) || moment().format('YYYY-MM-DD'),
                                 product_ids: [],
                                 quantities: {},
                                 prices: {},
@@ -4271,12 +4281,13 @@ addProductToTable(
 
                         calculatePaymentBreakdown();
 
-                        // Initialize Order Date Picker
+                        // Initialize Created Date picker
                         const $orderDateDisplay = $('#order_date_display');
                         if ($orderDateDisplay.length && typeof $orderDateDisplay.datetimepicker === 'function') {
+                            $orderDateDisplay.val(formatDateForDisplay($('#order_date').val()));
                             $orderDateDisplay.datetimepicker({
                                 format: 'DD/MM/YYYY',
-                                useCurrent: true,
+                                useCurrent: false,
                                 showTodayButton: true,
                                 icons: {
                                     date: 'fa fa-calendar',
@@ -4289,9 +4300,14 @@ addProductToTable(
                             });
 
                             $orderDateDisplay.on('dp.change', function(e) {
-                                if (e.date) {
-                                    $('#order_date').val(e.date.format('YYYY-MM-DD'));
-                                }
+                                const formattedDate = e.date
+                                    ? e.date.format('YYYY-MM-DD')
+                                    : normalizeDateInputValue($(this).val());
+                                setEditOrderDate(formattedDate);
+                            });
+
+                            $orderDateDisplay.on('blur', function() {
+                                setEditOrderDate($(this).val());
                             });
                         }
                     });

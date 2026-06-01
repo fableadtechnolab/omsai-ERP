@@ -929,7 +929,8 @@
                             <div class="flex-fill">
                                 <label for="salaryAmount" class="form-label">Salary Amount</label>
                                 <input type="number" class="form-control" id="salaryAmount"
-                                    placeholder="Enter salary amount">
+                                    placeholder="Enter salary amount" step="0.01">
+                                <small class="text-muted" id="salaryCalcHint"></small>
                                 <div class="text-danger small" id="errorSalaryAmount"></div>
                             </div>
                             <div class="flex-fill">
@@ -1137,16 +1138,50 @@
 
 
 
+            function calculateSalaryFromAttendance(monthlySalary, workingDays, presentDays, extraPresentDays) {
+                const monthly = parseFloat(monthlySalary) || 0;
+                const daysInMonth = parseInt(workingDays, 10) || 0;
+                const present = parseFloat(presentDays) || 0;
+                const extraPresent = parseInt(extraPresentDays, 10) || 0;
+
+                if (monthly <= 0 || daysInMonth <= 0) {
+                    return { salary: 0, extra: 0, perDay: 0 };
+                }
+
+                const perDay = monthly / daysInMonth;
+                const regularPresent = Math.max(0, present - extraPresent);
+
+                return {
+                    salary: Math.round(perDay * regularPresent * 100) / 100,
+                    extra: Math.round(perDay * extraPresent * 100) / 100,
+                    perDay: Math.round(perDay * 100) / 100,
+                };
+            }
+
             $(document).on('click', '.make-payment', function() {
                 const staffId = $(this).data('staff-id');
                 const staffName = $(this).data('staff-name');
                 const presentDays = $(this).data('present');
                 const absentDays = $(this).data('absent');
                 const extraDays = $(this).data('extra-present');
-                const salary = $(this).data('salary');
-                const extra_amount = $(this).data('extra-amount');
-                const advance_pay = $(this).data('advance-paid');
+                const monthlySalary = parseFloat($(this).data('monthly-salary')) || 0;
+                const calculatedSalary = parseFloat($(this).data('calculated-salary'));
+                const suggestedExtra = parseFloat($(this).data('suggested-extra'));
+                const workingDays = parseInt($(this).data('working-days'), 10) || 0;
                 const pendingAdvance = $(this).data('pending-advance');
+
+                const computed = calculateSalaryFromAttendance(
+                    monthlySalary,
+                    workingDays,
+                    presentDays,
+                    extraDays
+                );
+                const salaryAmount = Number.isFinite(calculatedSalary)
+                    ? calculatedSalary
+                    : computed.salary;
+                const extraAmount = Number.isFinite(suggestedExtra)
+                    ? suggestedExtra
+                    : computed.extra;
 
                 // Display values in modal
                 $('#staffNameDisplay').text(staffName);
@@ -1154,22 +1189,33 @@
                 $('#absentDaysDisplay').text(`${absentDays} day(s)`).data('value', absentDays);
                 $('#extraDaysDisplay').text(`${extraDays} day(s)`).data('value', extraDays);
 
+                let salaryHint = '';
+                if (monthlySalary > 0 && workingDays > 0) {
+                    salaryHint = `Monthly: ₹${monthlySalary.toLocaleString('en-IN')} | Per day: ₹${(computed.perDay || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+                } else {
+                    salaryHint = 'Set Monthly Salary on staff profile to auto-calculate.';
+                }
+                $('#salaryCalcHint').text(salaryHint);
+
                 $('#advancePaymentDisplay').text(pendingAdvance);
                 $('#advancePaid').val(0).prop('disabled', pendingAdvance == 0);
                 $('#pendingAdvance').val(pendingAdvance);
                 $('#old_advance_pay').val(pendingAdvance);
 
-                // ✅ Disable Extra Amount input if no extra days
                 if (extraDays == 0) {
                     $('#extraAmount').val(0).prop('readonly', true);
                 } else {
-                    $('#extraAmount').prop('disabled', false);
+                    $('#extraAmount').val(extraAmount).prop('readonly', false);
                 }
 
-                // Reset others
                 $('#staffId').val(staffId);
-                $('#salaryAmount').val('');
+                $('#salaryAmount').val(salaryAmount > 0 ? salaryAmount : '');
                 $('#grandTotal').val('');
+
+                if (salaryAmount > 0 || extraAmount > 0) {
+                    const grandTotal = salaryAmount + extraAmount - (parseFloat($('#advancePaid').val()) || 0);
+                    $('#grandTotal').val(grandTotal.toFixed(2));
+                }
 
                 $('#paymentModal').modal('show');
             });
@@ -1741,6 +1787,10 @@
                 data-present="${salary.present}"
                 data-absent="${salary.absent}"
                 data-extra-present="${salary.extra_present}"
+                data-monthly-salary="${salary.monthly_salary || 0}"
+                data-working-days="${salary.working_days || 0}"
+                data-calculated-salary="${salary.calculated_salary ?? ''}"
+                data-suggested-extra="${salary.suggested_extra_amount ?? ''}"
                 data-pending-advance="${salary.pending_advance}"
                 style="background-color: #ff9f43; border-color: #ff9f43; color: white;">
                 Make Payment
@@ -2137,6 +2187,10 @@
             data-present="${salary.present}"
             data-absent="${salary.absent}"
             data-extra-present="${salary.extra_present}"
+            data-monthly-salary="${salary.monthly_salary || 0}"
+            data-working-days="${salary.working_days || 0}"
+            data-calculated-salary="${salary.calculated_salary ?? ''}"
+            data-suggested-extra="${salary.suggested_extra_amount ?? ''}"
             data-pending-advance="${salary.pending_advance}"
             style="background-color: #ff9f43; border-color: #ff9f43; color: white; padding: 5px 12px; font-size: 12px;">
             Make Payment

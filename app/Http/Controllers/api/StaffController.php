@@ -164,6 +164,7 @@ class StaffController extends Controller
             },
         ],
         'attendance_address_id' => 'nullable|integer',
+        'salary'                => 'nullable|numeric|min:0',
     ];
 
     $messages = [];
@@ -208,6 +209,7 @@ class StaffController extends Controller
         $customer->password      = Hash::make($request->password);
         $customer->branch_id     = $userBranchId;
         $customer->attendance_address_id = $request->attendance_address_id;
+        $customer->salary        = $request->input('salary', 0);
         $customer->role          = 'staff';
         $customer->status        = 1;
 
@@ -384,6 +386,7 @@ class StaffController extends Controller
                 },
             ],
             'attendance_address_id' => 'nullable|integer',
+            'salary'                => 'nullable|numeric|min:0',
         ]);
 
         if ($validator->fails()) {
@@ -429,6 +432,7 @@ class StaffController extends Controller
             $customer->pan_number    = $request->pan_number;
             $customer->haspermission = $request->permission_type;
             $customer->attendance_address_id = $request->attendance_address_id;
+            $customer->salary        = $request->input('salary', $customer->salary ?? 0);
             $customer->role          = 'staff';
 
             if ($request->filled('password')) {

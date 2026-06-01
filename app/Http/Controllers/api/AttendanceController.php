@@ -623,14 +623,14 @@ class AttendanceController extends Controller
         $sundayOffDates = [];
         for ($day = clone $startDate; $day->lte($endDate); $day->addDay()) {
             if ($day->dayOfWeek === Carbon::SATURDAY) {
-                $satOff = $settings->saturday_off ?? 'yes';
-                if (in_array(strtolower((string)$satOff), ['yes', '1', 'true'], true) || $satOff === 1 || $satOff === true) {
+                $satOff = $settings->saturday_off ?? 'no';
+                if ($this->isWeeklyOffEnabled($satOff)) {
                     $saturdayOffDates[] = $day->toDateString();
                 }
             }
             if ($day->dayOfWeek === Carbon::SUNDAY) {
                 $sunOff = $settings->sunday_off ?? 'yes';
-                if (in_array(strtolower((string)$sunOff), ['yes', '1', 'true'], true) || $sunOff === 1 || $sunOff === true) {
+                if ($this->isWeeklyOffEnabled($sunOff)) {
                     $sundayOffDates[] = $day->toDateString();
                 }
             }
@@ -704,5 +704,12 @@ class AttendanceController extends Controller
             }
         }
         return response()->json(['status' => 'success', 'message' => 'Bulk attendance updated successfully.']);
+    }
+
+    private function isWeeklyOffEnabled(mixed $value): bool
+    {
+        return in_array(strtolower((string) $value), ['yes', '1', 'true'], true)
+            || $value === 1
+            || $value === true;
     }
 }

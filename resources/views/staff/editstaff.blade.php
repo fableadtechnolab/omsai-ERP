@@ -122,6 +122,15 @@
                     </div>
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
+                            <label>Monthly Salary (₹)</label>
+                            <input type="number" name="salary" id="salary" class="form-control" min="0" step="0.01"
+                                placeholder="e.g. 15000">
+                            <small class="text-muted">Used to calculate salary from attendance.</small>
+                            <div class="text-danger error-salary"></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-sm-6 col-6">
+                        <div class="form-group">
                             <label>Country</label>
                             <input type="text" id="country" name="country" class="form-control">
                             <div class="text-danger error-country"></div>
@@ -466,6 +475,7 @@
                         $("#customer_name").val(customer.name);
                         $("#email").val(customer.email || ""); // Use empty string if email is null
                         $("#phone").val(customer.phone);
+                        $("#salary").val(customer.salary ?? '');
                         $("#gst_number").val(customer.gst_number);
                         $("#pan_number").val(customer.pan_number);
                         $("#country").val(customer.details.country ||
@@ -664,6 +674,7 @@
                 formData.append("staff_name", $("#customer_name").val());
                 formData.append("email", $("#email").val());
                 formData.append("phone", $("#phone").val());
+                formData.append("salary", $("#salary").val() || 0);
                 formData.append("gst_number", $("#gst_number").val());
                 formData.append("pan_number", $("#pan_number").val());
                 formData.append("country", $("#country").val());

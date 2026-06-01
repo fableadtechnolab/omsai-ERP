@@ -37,6 +37,7 @@ class User extends Authenticatable
         'haspermission',
         'created_by',
         'attendance_address_id',
+        'salary',
     ];
 
     /**
@@ -61,6 +62,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
         'face_descriptor'   => 'array',
+        'salary'            => 'decimal:2',
     ];
 
     public function details()
