@@ -2153,6 +2153,24 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <div class="col-md-4 col-6 mt-2 pos-customer-field">
+                                        <div class="select-split pos-order-date-group">
+                                            <div class="select-group w-100">
+                                                <label>Created Date</label>
+                                                <input type="hidden" id="order_date" name="order_date"
+                                                    value="{{ now()->format('Y-m-d') }}">
+                                                <div class="input-groupicon">
+                                                    <input type="text" id="order_date_display" class="form-control"
+                                                        value="{{ now()->format('d/m/Y') }}" autocomplete="off"
+                                                        placeholder="DD/MM/YYYY">
+                                                    <a class="addonset">
+                                                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/calendars.svg' }}"
+                                                            alt="Calendar">
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                     @if (auth()->user()->role !== 'staff')
                                         <div class="col-md-4 col-6 mt-2" id="posStaffField">
                                             <div class="select-split">
@@ -2173,23 +2191,6 @@
                                     @else
                                         <input type="hidden" id="staff_id" name="staff_id" value="{{ auth()->id() }}">
                                     @endif
-                                    <div class="col-md-4 col-12 mt-2 d-none">
-                                        <div class="select-split pos-order-date-group">
-                                            <div class="select-group w-100">
-                                                <label>Order Date</label>
-                                                <input type="hidden" id="order_date" name="order_date"
-                                                    value="{{ now()->format('Y-m-d') }}">
-                                                <div class="input-groupicon">
-                                                    <input type="text" id="order_date_display" class="form-control"
-                                                        value="{{ now()->format('d/m/Y') }}" autocomplete="off">
-                                                    <a class="addonset">
-                                                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/calendars.svg' }}"
-                                                            alt="Calendar">
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -5286,7 +5287,8 @@
                 let customerUsername = $("input[name='customer_username']").val().trim();
                 let customerAddress = $("input[name='customer_address']").val().trim();
                 let staffId = $("#staff_id").val();
-                let orderDate = $("#order_date").val();
+                setPosOrderDate($("#order_date_display").val());
+                let orderDate = normalizeDateInputValue($("#order_date").val()) || moment().format('YYYY-MM-DD');
                 let selectedPayment = $("input[name='payment_method']:checked").val();
                 let bank_id = $("#bank_id").val();
                 let subtotal = parseFloat($("input[name='subtotal']").val()) || 0;

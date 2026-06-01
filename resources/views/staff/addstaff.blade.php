@@ -159,6 +159,17 @@
                             </div>
                         </div>
 
+                        <!-- Monthly Salary -->
+                        <div class="col-lg-3 col-sm-6 col-6">
+                            <div class="form-group">
+                                <label>Monthly Salary (₹)</label>
+                                <input type="number" name="salary" id="salary" class="form-control" min="0" step="0.01"
+                                    placeholder="e.g. 15000">
+                                <small class="text-muted">Used to calculate salary from attendance.</small>
+                                <div class="text-danger error-salary"></div>
+                            </div>
+                        </div>
+
                         <!-- Country -->
                         <div class="col-lg-3 col-sm-6 col-6">
                             <div class="form-group">

@@ -258,6 +258,7 @@ class GeneralSettingController extends Controller
         $validator = Validator::make($request->all(), [
             'working_hours'          => 'required',
             'sunday_off'             => 'required|in:yes,no',
+            'saturday_off'           => 'required|in:yes,no',
             'grace_period'           => 'required',
             'lunch_break'            => 'nullable',
             'open_time'              => 'required|date_format:H:i',
@@ -288,6 +289,7 @@ class GeneralSettingController extends Controller
         $settings->update([
             'working_hours'          => $request->working_hours,
             'sunday_off'             => $request->sunday_off,
+            'saturday_off'           => $request->saturday_off,
             'grace_period'           => $request->grace_period,
             'lunch_break'            => $request->lunch_break,
             'open_time'              => $request->open_time,

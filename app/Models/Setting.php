@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
             'favicon',
             'working_hours',
             'sunday_off',
+            'saturday_off',
             'grace_period',
             'lunch_break',
             'open_time',
