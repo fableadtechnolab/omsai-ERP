@@ -224,10 +224,10 @@
                                     // $finalTotal += $item->total_amount ?? 0;
                                 }
 
-                                $afterDiscount = $subtotal - $totalDiscountAmount; // 1045
-                                $grandTotal = $afterDiscount;
+                                $subtotalAfterGst = $subtotal + $totalTaxAmount - $totalDiscountAmount;
+                                $grandTotal = $subtotalAfterGst;
 
-                                $finalTotal = $afterDiscount + $totalTaxAmount;
+                                $finalTotal = $subtotalAfterGst;
 
                                 $totalTaxAmount = 0;
                                 $taxDetails = [];
@@ -436,6 +436,9 @@
                         }
 
                         let labourSubTotal = 0;
+                        let materialSubtotal = 0;
+                        let gstAmountTotal = 0;
+                        let discountAmountTotal = 0;
 
                         const labourItems = response.labour_items || [];
 
@@ -445,6 +448,25 @@
 
                             labourSubTotal += price * qty;
                         });
+
+                        (response.order_items || []).forEach(item => {
+                            materialSubtotal += parseFloat(item.price || 0) * parseFloat(item.quantity || 0);
+                            gstAmountTotal += parseFloat(item.product_gst_total || 0);
+                            discountAmountTotal += parseFloat(item.discount_amount || 0);
+                        });
+
+                        const subtotalAfterGst = materialSubtotal + gstAmountTotal - discountAmountTotal;
+                        $("#summaryTotalLabel").text("Total (Material)");
+                        $("#totalGstSummaryRow h5").text(
+                            formatCurrency(gstAmountTotal, response.currency_symbol, response.currency_position)
+                        );
+                        $("#discountAmountSummaryRow h5").text(
+                            formatCurrency(discountAmountTotal, response.currency_symbol, response.currency_position)
+                        );
+                        $("#priceAfterDiscountSummaryRow h4").text("Subtotal");
+                        $("#priceAfterDiscountSummaryRow h5").text(
+                            formatCurrency(subtotalAfterGst, response.currency_symbol, response.currency_position)
+                        );
                         $("#labourChargeText").text(
                             formatCurrency(
                                 labourSubTotal,
@@ -454,8 +476,7 @@
                         );
                         $(".laborcharge").toggle(labourSubTotal > 0);
 
-                        let grandTotal =
-                            parseFloat(response.sales.total_amount || 0);
+                        let grandTotal = subtotalAfterGst;
                         $(".total h5").text(
                             formatCurrency(
                                 grandTotal,
@@ -601,7 +622,7 @@
                         const hasPackageItems = items.some(item => Number(item?.product?.is_plan ?? 0) === 1);
                         const hasMaterialItems = items.some(item => Number(item?.product?.is_plan ?? 0) !== 1);
                         const isMaterialEntry = String(sale.entry_type || '').toLowerCase() === 'material';
-                        const hasSerialNo = isMaterialEntry && items.some(item => item.serial_no && String(item.serial_no).trim() !== '');
+                        const hasSerialNo = items.some(item => item.serial_no && String(item.serial_no).trim() !== '');
                         const orderRemarks = String(sale.remarks || '').trim();
                         const formattedOrderRemarks = orderRemarks.replace(/\n/g, '<br>');
                         const itemNameColumnLabel = hasPackageItems && !hasMaterialItems

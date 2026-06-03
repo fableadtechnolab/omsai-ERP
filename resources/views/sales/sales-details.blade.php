@@ -208,8 +208,8 @@
                                     $totalTaxAmount += $item->product_gst_total ?? 0;
                                 }
 
-                                $afterDiscount = $subtotal - $totalDiscountAmount;
-                                $finalTotal = $afterDiscount + $totalTaxAmount;
+                                $subtotalAfterGst = $subtotal + $totalTaxAmount - $totalDiscountAmount;
+                                $finalTotal = $subtotalAfterGst;
 
                                 $totalTaxAmount = 0;
                                 $taxDetails = [];
@@ -279,7 +279,7 @@
 
                                         <li id="priceAfterDiscountSummaryRow" @if ($totalDiscountAmount <= 0) style="display:none;" @endif>
                                             <h4>Subtotal</h4>
-                                            <h5>{{ formatCurrency($afterDiscount, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}</h5>
+                                            <h5>{{ formatCurrency($subtotalAfterGst, $setting->currency_symbol ?? '₹', $setting->currency_position ?? 'left') }}</h5>
                                         </li>
 
 
@@ -544,7 +544,7 @@
                         const hasMaterialItems = items.some(item => Number(item?.product?.is_plan ?? 0) !== 1);
                         const isPackageView = entryType === 'package' || (hasPackageItems && !hasMaterialItems);
                         const isMaterialEntry = entryType === 'material' || (!isPackageView && hasMaterialItems);
-                        const hasSerialNo = isMaterialEntry && items.some(item => item.serial_no && String(item.serial_no).trim() !== '');
+                        const hasSerialNo = items.some(item => item.serial_no && String(item.serial_no).trim() !== '');
                         const detailsTitle = isQuotation
                             ? (isPackageView ? 'Package Quotation Details' : 'Material Out Quotation Details')
                             : (isPackageView ? 'Subscription Details' : 'Material Out Details');

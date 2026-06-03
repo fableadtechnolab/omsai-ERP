@@ -151,7 +151,7 @@ class SalesController extends Controller
 
     private function isMaterialSerialEntryType(?string $entryType): bool
     {
-        return strtolower(trim((string) $entryType)) === 'material';
+        return in_array(strtolower(trim((string) $entryType)), ['material', 'package'], true);
     }
 
     private function normalizeSerialNumberValue($value): ?string
@@ -196,7 +196,7 @@ class SalesController extends Controller
         $query = DB::table('order_items as oi')
             ->join('orders as o', 'o.id', '=', 'oi.order_id')
             ->whereIn('oi.product_id', $productIds)
-            ->where('o.entry_type', 'material')
+            ->whereIn('o.entry_type', ['material', 'package'])
             ->where('o.isDeleted', '!=', 1)
             ->where('oi.isDeleted', '!=', 1)
             ->where(function ($q) {
@@ -2747,11 +2747,7 @@ public function update_sale(Request $request)
             ->filter(fn($productId) => $productId !== '')
             ->values();
 
-        if ($resolvedEntryType === 'package' && $submittedProductIds->isNotEmpty()) {
-            $submittedProductIds = collect([$submittedProductIds->last()]);
-        } else {
-            $submittedProductIds = $submittedProductIds->unique()->values();
-        }
+        $submittedProductIds = $submittedProductIds->unique()->values();
 
         $normalizedProductIds = $submittedProductIds
             ->map(fn($productId) => (int) $productId)
@@ -2877,7 +2873,9 @@ public function update_sale(Request $request)
         foreach ($normalizedProductIds as $productId) {
             $product = $products->firstWhere('id', $productId);
             if ($product) {
-                $quantity = $request->quantities[$productId] ?? 0;
+                $quantity = ((int) ($product->is_plan ?? 0) === 1)
+                    ? 1
+                    : ($request->quantities[$productId] ?? 0);
                 $oldQty = $oldQuantities[$productId] ?? 0;
                 $isPackageProduct = ((int) ($product->is_plan ?? 0) === 1);
 
@@ -2951,7 +2949,9 @@ public function update_sale(Request $request)
         foreach ($normalizedProductIds as $productId) {
             $product = $products->firstWhere('id', $productId);
             if ($product) {
-                $quantity = $request->quantities[$productId] ?? 0;
+                $quantity = ((int) ($product->is_plan ?? 0) === 1)
+                    ? 1
+                    : ($request->quantities[$productId] ?? 0);
                 $discountPercent = $request->discounts[$productId] ?? 0;
                 $price = $resolveSubmittedPrice($productId, $product);
                 $baseProductTotal = $price * $quantity;
@@ -3246,7 +3246,7 @@ public function update_sale(Request $request)
                     'user_id'             => $order->user_id ?? null,
                     'category_id'         => $product->category_id ?? null,
                     'product_id'          => $productId,
-                    'quantity'            => $quantity,
+                    'quantity'            => ((int) ($product->is_plan ?? 0) === 1) ? 1 : $quantity,
                     'price'               => $price,
                     'start_date'          => $resolvedStartDate,
                     'end_date'            => $resolvedEndDate,
