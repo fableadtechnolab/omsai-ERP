@@ -5781,3 +5781,5 @@
 [2026-06-03 15:32:56] local.INFO: Order email skipped for order #2026060300075: send_mail is off for branch 1.  
 [2026-06-03 15:34:27] local.INFO: Order email skipped for order #2026060300076: send_mail is off for branch 1.  
 [2026-06-03 15:35:39] local.INFO: Order email skipped for order #2026060300077: customer email not found.  
+[2026-06-03 17:49:47] local.INFO: Order email skipped for order #2026060300078: send_mail is off for branch 1.  
+[2026-06-03 17:51:44] local.INFO: Order email skipped for order #2026060300079: send_mail is off for branch 1.  

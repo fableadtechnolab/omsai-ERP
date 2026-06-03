@@ -1928,9 +1928,18 @@ class SalesController extends Controller
             // ✅ Package items: name, start_date, end_date
             $order->package_items = $order->orderItems->map(function ($item) {
                 return [
-                    'name'       => $item->product->name ?? 'N/A',
-                    'start_date' => $item->start_date ? \Carbon\Carbon::parse($item->start_date)->format('d-M-Y') : '-',
-                    'end_date'   => $item->end_date   ? \Carbon\Carbon::parse($item->end_date)->format('d-M-Y')   : '-',
+                    'id' => $item->id,
+                    'order_id' => $item->order_id,
+                    'product_id' => $item->product_id,
+                    'name' => $item->product->name ?? 'N/A',
+                    'start_date' => $item->start_date,
+                    'end_date' => $item->end_date,
+                    'start_date_display' => $item->start_date
+                        ? \Carbon\Carbon::parse($item->start_date)->format('d-M-Y')
+                        : null,
+                    'end_date_display' => $item->end_date
+                        ? \Carbon\Carbon::parse($item->end_date)->format('d-M-Y')
+                        : null,
                 ];
             })->values()->toArray();
 
