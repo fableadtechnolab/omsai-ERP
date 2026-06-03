@@ -4094,10 +4094,10 @@ addProductToTable(
                             setEditOrderDate($('#order_date_display').val());
 
                             // Collect all form data
-                            const formData = {
-                                update_id: $('#update_selse_id').val(),
-                                customer_id: $('#customer_id').val(),
-                                party_type: String($('#editPartyTypeSelector').val() || 'customer'),
+                             const formData = {
+                                 update_id: $('#update_selse_id').val(),
+                                 customer_id: $('#customer_id').val(),
+                                 party_type: String($('#editPartyTypeSelector').val() || 'customer'),
                                 customer_phone: normalizeCustomerPhone($('#customer_phone').val()),
                                 customer_username: $('#customer_username').val(),
                                 customer_address: $('#customer_address').val(),
@@ -4137,10 +4137,11 @@ addProductToTable(
                                 pending_date: $('#pending_date').val() || null,
                                 quotation_status: ($('#quotation_status').val() || 'sales').toLowerCase() === 'quotation' ? 'quotation' : 'sales',
                                 labour_item_ids: [],
-                                labour_qtys: [],
-                                labour_prices: []
-                            };
-                            $('#customer_phone').val(formData.customer_phone);
+                                 labour_qtys: [],
+                                 labour_prices: []
+                             };
+                             const selectedPartyType = String(formData.party_type || 'customer');
+                              $('#customer_phone').val(formData.customer_phone);
 
                             // Collect labour items
                             $('.labour-item-row').each(function() {
@@ -4237,16 +4238,21 @@ addProductToTable(
                                     !!formData.paid_type ||
                                     !!formData.bank_id
                                 );
-                            if (formData.quotation_status !== 'quotation' && normalizedPaymentMethod === 'pending' && !formData.pending_date) {
-                                Swal.fire({
-                                    title: "Error",
-                                    text: "Please select pending date for pending payment.",
-                                    icon: "error",
-                                    confirmButtonText: "OK",
-                                    confirmButtonColor: "#ff9f43"
-                                });
-                                return;
-                            }
+                             if (formData.quotation_status !== 'quotation' && normalizedPaymentMethod === 'pending' && !formData.pending_date) {
+                                 if (selectedPartyType === 'staff') {
+                                     formData.pending_date = formData.order_date || $('#order_date').val() || moment().format('YYYY-MM-DD');
+                                     $('#pending_date').val(formData.pending_date);
+                                 } else {
+                                     Swal.fire({
+                                         title: "Error",
+                                         text: "Please select pending date for pending payment.",
+                                         icon: "error",
+                                         confirmButtonText: "OK",
+                                         confirmButtonColor: "#ff9f43"
+                                     });
+                                     return;
+                                 }
+                             }
 
                             if (normalizedPaymentMethod !== 'pending') {
                                 formData.pending_date = null;

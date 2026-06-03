@@ -159,16 +159,17 @@
 
         /* Keep long table values from breaking the package list layout */
         @if ($isPackageListing)
-            .datanew th:nth-child(3),
-            .datanew td:nth-child(3) {
+            /* Package Name column */
+            .datanew th:nth-child(4),
+            .datanew td:nth-child(4) {
                 white-space: normal !important;
                 overflow-wrap: anywhere;
                 word-break: break-word;
                 min-width: 150px;
             }
 
-            .datanew th:nth-child(4),
-            .datanew td:nth-child(4) {
+            .datanew th:nth-child(5),
+            .datanew td:nth-child(5) {
                 white-space: nowrap !important;
                 min-width: 140px;
             }
@@ -880,6 +881,13 @@
             white-space: normal;
             overflow-wrap: anywhere;
             line-height: 1.4;
+        }
+
+        .mobile-select-wrap .order-staff-select,
+        .mobile-select-wrap .order-approved-status-select {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
         }
 
         .mobile-action-buttons {
@@ -2071,6 +2079,10 @@
                 });
                 const displayAmount = currencyPosition === 'right' ?
                     amount + currencySymbol : currencySymbol + amount;
+                const packageItems = Array.isArray(order.package_items) ? order.package_items : [];
+                const packageNameText = packageItems.map((item) => item?.name || '').filter(Boolean).join(', ');
+                const packageStartDateText = packageItems.map((item) => item?.start_date || '').filter(Boolean).join(', ');
+                const packageEndDateText = packageItems.map((item) => item?.end_date || '').filter(Boolean).join(', ');
 
 
                 // Build action buttons HTML
@@ -2153,29 +2165,57 @@
                                 <span class="mobile-detail-label">Customer Name:</span>
                                 <span class="mobile-detail-value">${getOrderCustomerDisplay(order)}</span>
                             </div>
-                            <div class="mobile-detail-row">
-                                <span class="mobile-detail-label">Quotation/Sale:</span>
-                                <span class="mobile-detail-value">${getMobileStatusBadge(order.quotation_status || 'sales', 'quotation')}</span>
-                            </div>
-            <div class="mobile-detail-row">
-                <span class="mobile-detail-label">Payment Status:</span>
-                <span class="mobile-detail-value">
-                    ${getMobileStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
-                </span>
-            </div>
-            <div class="mobile-detail-row">
-                <span class="mobile-detail-label">Approved Status:</span>
-                <span class="mobile-detail-value">
-                    ${renderApprovedStatusSelect(order)}
-                </span>
-            </div>
-            <div class="mobile-detail-row">
-                <span class="mobile-detail-label">Return Status:</span>
-                <span class="mobile-detail-value">
-                    ${getMobileStatusBadge(parseFloat(order.total_return || 0) > 0 ? 'returned' : '', 'return')}
-                </span>
-            </div>
-            ${order.extra_paid > 0 ? `
+                            ${currentEntryType === 'package' ? `
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Package Name:</span>
+                                    <span class="mobile-detail-value" style="white-space: normal; overflow-wrap: anywhere;">${packageNameText || 'N/A'}</span>
+                                </div>
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Start Date:</span>
+                                    <span class="mobile-detail-value">${packageStartDateText || 'N/A'}</span>
+                                </div>
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">End Date:</span>
+                                    <span class="mobile-detail-value">${packageEndDateText || 'N/A'}</span>
+                                </div>
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Payment Status:</span>
+                                    <span class="mobile-detail-value">
+                                        ${getMobileStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
+                                    </span>
+                                </div>
+                            ` : currentEntryType === 'material' ? `
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Approved Status:</span>
+                                    <span class="mobile-detail-value">
+                                        ${renderApprovedStatusSelect(order)}
+                                    </span>
+                                </div>
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Assign Staff:</span>
+                                    <span class="mobile-detail-value mobile-select-wrap">
+                                        ${renderStaffSelect(order)}
+                                    </span>
+                                </div>
+                            ` : `
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Quotation/Sale:</span>
+                                    <span class="mobile-detail-value">${getMobileStatusBadge(order.quotation_status || 'sales', 'quotation')}</span>
+                                </div>
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Payment Status:</span>
+                                    <span class="mobile-detail-value">
+                                        ${getMobileStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
+                                    </span>
+                                </div>
+                                <div class="mobile-detail-row">
+                                    <span class="mobile-detail-label">Approved Status:</span>
+                                    <span class="mobile-detail-value">
+                                        ${renderApprovedStatusSelect(order)}
+                                    </span>
+                                </div>
+                            `}
+            ${currentEntryType !== 'material' && order.extra_paid > 0 ? `
                                                         <div class="mobile-detail-row">
                                                             <span class="mobile-detail-label" style="color: #dc3545;">Extra Paid:</span>
                                                             <span class="mobile-detail-value" style="color: #dc3545; font-weight: bold;">
@@ -2183,23 +2223,19 @@
                                                             </span>
                                                         </div>
                                                     ` : ''}
-            <div class="mobile-detail-row">
-                <span class="mobile-detail-label">Payment Method:</span>
-                <span class="mobile-detail-value">
-                    ${getMobileStatusBadge(order.payment_method, 'method')}
-                </span>
-            </div>
+                            ${currentEntryType !== 'material' ? `
                             <div class="mobile-detail-row">
                                 <span class="mobile-detail-label">Total:</span>
                                 <span class="mobile-detail-value" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
                             </div>
-                            ${currentEntryType !== 'package' ? `
+                            ` : ''}
+                            ${currentEntryType !== 'package' && currentEntryType !== 'material' ? `
                                 <div class="mobile-detail-row">
                                     <span class="mobile-detail-label">Staff:</span>
                                     <span class="mobile-detail-value">${order.staff_name || getStaffNameById(order.staff_id) || 'N/A'}</span>
                                 </div>
                                 ` : ''}
-                            ${parseFloat(order.remaining_amount || 0) > 0 &&
+                            ${currentEntryType !== 'material' && parseFloat(order.remaining_amount || 0) > 0 &&
                             (order.quotation_status || 'sales').toLowerCase() === 'sales' ? `
                                                                         <div class="mobile-detail-row">
                                                                             <span class="mobile-detail-label">Remaining:</span>
@@ -2243,6 +2279,10 @@
             });
             const displayAmount = currencyPosition === 'right' ?
                 amount + currencySymbol : currencySymbol + amount;
+            const packageItems = Array.isArray(order.package_items) ? order.package_items : [];
+            const packageNameText = packageItems.map((item) => item?.name || '').filter(Boolean).join(', ');
+            const packageStartDateText = packageItems.map((item) => item?.start_date || '').filter(Boolean).join(', ');
+            const packageEndDateText = packageItems.map((item) => item?.end_date || '').filter(Boolean).join(', ');
 
             let actionBtns = '';
 
@@ -2319,24 +2359,39 @@
                     <span class="order-detail-label-simple">Customer Name:</span>
                     <span class="order-detail-value-simple">${getOrderCustomerDisplay(order)}</span>
                 </div>
-                <div class="order-detail-row-simple">
-                    <span class="order-detail-label-simple">Payment Status:</span>
-                    <span class="order-detail-value-simple">
-                        ${getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
-                    </span>
-                </div>
-                <div class="order-detail-row-simple">
-                    <span class="order-detail-label-simple">Approved Status:</span>
-                    <span class="order-detail-value-simple">
-                        ${renderApprovedStatusSelect(order)}
-                    </span>
-                </div>
-                <div class="order-detail-row-simple">
-                    <span class="order-detail-label-simple">Return Status:</span>
-                    <span class="order-detail-value-simple">
-                        ${getStatusBadge(parseFloat(order.total_return || 0) > 0 ? 'returned' : '', 'return')}
-                    </span>
-                </div>
+                ${currentEntryType === 'package' ? `
+                    <div class="order-detail-row-simple">
+                        <span class="order-detail-label-simple">Package Name:</span>
+                        <span class="order-detail-value-simple" style="white-space: normal; overflow-wrap: anywhere;">${packageNameText || 'N/A'}</span>
+                    </div>
+                    <div class="order-detail-row-simple">
+                        <span class="order-detail-label-simple">Start Date:</span>
+                        <span class="order-detail-value-simple">${packageStartDateText || 'N/A'}</span>
+                    </div>
+                    <div class="order-detail-row-simple">
+                        <span class="order-detail-label-simple">End Date:</span>
+                        <span class="order-detail-value-simple">${packageEndDateText || 'N/A'}</span>
+                    </div>
+                    <div class="order-detail-row-simple">
+                        <span class="order-detail-label-simple">Payment Status:</span>
+                        <span class="order-detail-value-simple">
+                            ${getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
+                        </span>
+                    </div>
+                ` : `
+                    <div class="order-detail-row-simple">
+                        <span class="order-detail-label-simple">Payment Status:</span>
+                        <span class="order-detail-value-simple">
+                            ${getStatusBadge(order.payment_status, 'payment', order.extra_paid || 0)}
+                        </span>
+                    </div>
+                    <div class="order-detail-row-simple">
+                        <span class="order-detail-label-simple">Approved Status:</span>
+                        <span class="order-detail-value-simple">
+                            ${renderApprovedStatusSelect(order)}
+                        </span>
+                    </div>
+                `}
                 ${(order.extra_paid || 0) > 0 ? `
                                                             <div class="order-detail-row-simple">
                                                                 <span class="order-detail-label-simple" style="color: #dc3545;">Extra Paid:</span>
@@ -2345,12 +2400,6 @@
                                                                 </span>
                                                             </div>
                                                         ` : ''}
-                <div class="order-detail-row-simple">
-                    <span class="order-detail-label-simple">Payment Method:</span>
-                    <span class="order-detail-value-simple">
-                        ${getStatusBadge(order.payment_method, 'method')}
-                    </span>
-                </div>
                 <div class="order-detail-row-simple">
                     <span class="order-detail-label-simple">Total:</span>
                     <span class="order-detail-value-simple" style="font-weight: bold; color: #ff9f43;">${displayAmount}</span>
@@ -3701,11 +3750,17 @@
 
                                 if (isPackageListing) {
                                     const pkgItems = order.package_items || [];
-                                    tableRow.push(pkgItems.map(i => i.name).join(', ') || '-');
-                                    tableRow.push(pkgItems.map(i => i.start_date).join(', ') ||
-                                        '-');
-                                    tableRow.push(pkgItems.map(i => i.end_date).join(', ') ||
-                                        '-');
+                                    const pkgNames = pkgItems.map(i => i.name).filter(Boolean);
+                                    const pkgStartDates = pkgItems
+                                        .map(i => i.start_date_display || i.start_date)
+                                        .filter((value) => value && value !== '-');
+                                    const pkgEndDates = pkgItems
+                                        .map(i => i.end_date_display || i.end_date)
+                                        .filter((value) => value && value !== '-');
+
+                                    tableRow.push(pkgNames.join(', ') || '-');
+                                    tableRow.push(pkgStartDates.join(', ') || '-');
+                                    tableRow.push(pkgEndDates.join(', ') || '-');
                                 } else {
                                     tableRow.push(
                                         renderApprovedStatusSelect(order),
@@ -4302,9 +4357,17 @@
 
                 if (isPackageListing) {
                     const pkgItems = order.package_items || [];
-                    tableRow.push(pkgItems.map(i => i.name).join(', ') || '-');
-                    tableRow.push(pkgItems.map(i => i.start_date).join(', ') || '-');
-                    tableRow.push(pkgItems.map(i => i.end_date).join(', ') || '-');
+                    const pkgNames = pkgItems.map(i => i.name).filter(Boolean);
+                    const pkgStartDates = pkgItems
+                        .map(i => i.start_date_display || i.start_date)
+                        .filter((value) => value && value !== '-');
+                    const pkgEndDates = pkgItems
+                        .map(i => i.end_date_display || i.end_date)
+                        .filter((value) => value && value !== '-');
+
+                    tableRow.push(pkgNames.join(', ') || '-');
+                    tableRow.push(pkgStartDates.join(', ') || '-');
+                    tableRow.push(pkgEndDates.join(', ') || '-');
                 } else {
                     tableRow.push(
                         renderApprovedStatusSelect(order),

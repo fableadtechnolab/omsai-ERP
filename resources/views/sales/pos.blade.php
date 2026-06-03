@@ -260,17 +260,17 @@
         /* Mobile: Full width product boxes */
         @media screen and (max-width: 480px) {
             .product-catalog-track .productset-shell {
-                flex: 0 0 calc(50% - 6px);
-                max-width: calc(50% - 6px);
+                flex: 0 0 100%;
+                max-width: 100%;
                 min-width: 0;
             }
         }
 
-        /* Tablet: Wider boxes */
+        /* Small screens: keep cards full width */
         @media screen and (min-width: 481px) and (max-width: 767px) {
             .product-catalog-track .productset-shell {
-                flex: 0 0 calc(50% - 6px);
-                max-width: calc(50% - 6px);
+                flex: 0 0 100%;
+                max-width: 100%;
                 min-width: 0;
             }
         }
@@ -794,9 +794,9 @@
                     margin: 0.25rem 0 !important;
                 }
 
-                .productsetimg {
+                /* .productsetimg {
                     margin: 0.5rem auto 0.25rem;
-                }
+                } */
 
                 .productsetimgin {
                     height: 70px;
