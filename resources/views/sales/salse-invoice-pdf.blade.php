@@ -566,7 +566,7 @@
         }
 
         $serialNo = trim((string) ($item->serial_no ?? ''));
-        if (!$isPackageView && $serialNo !== '') {
+        if ($serialNo !== '') {
             $description .= '<span class="description-secondary"><strong>Serial No:</strong> ' . e($serialNo) . '</span>';
         }
 

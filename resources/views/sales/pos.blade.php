@@ -121,7 +121,7 @@
         .product-catalog-toolbar .product-type-select {
             /* min-width: 165px;
             max-width: 161px; */
-            border: 1px solid #ff9f43;
+            border: 1px solid #221d19;
             border-radius: 6px;
             font-size: 14px;
             font-weight: 500;
@@ -149,6 +149,132 @@
             border-radius: 6px;
         }
 
+        @media screen and (max-width: 480px) {
+            .product-catalog-toolbar {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .product-catalog-toolbar .product-type-select {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .product-catalog-search {
+                flex: 1 1 100%;
+                width: 100%;
+            }
+
+            .product-catalog-search input {
+                width: 100%;
+                height: 36px;
+                font-size: 13px;
+            }
+        }
+
+        @media screen and (min-width: 481px) and (max-width: 767px) {
+            .product-catalog-toolbar {
+                gap: 8px;
+            }
+
+            .product-catalog-toolbar .product-type-select {
+                flex: 0 0 auto;
+                width: 120px;
+            }
+
+            .product-catalog-search {
+                flex: 1 1 auto;
+            }
+        }
+
+        .pos-catalog-section {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 0;
+        }
+
+        .pos-catalog-section.is-packaged-layout {
+            /* border-color: #e5e7eb; */
+            /* padding: 12px; */
+            /* background: #fff; */
+        }
+
+        .pos-catalog-section + .pos-catalog-section {
+            margin-top: 14px;
+        }
+
+        .pos-catalog-section .section-heading {
+            display: none;
+            margin: 0 0 10px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .pos-catalog-section.is-packaged-layout .section-heading {
+            display: block;
+        }
+
+        @media screen and (max-width: 767px) {
+            .pos-catalog-section {
+                padding: 0 2px;
+            }
+        }
+
+        .product-catalog-track {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            overflow: visible;
+            overflow-y: visible;
+            padding: 4px 4px 4px;
+            width: 100%;
+            scroll-behavior: auto;
+        }
+
+        @media screen and (max-width: 767px) {
+            .product-catalog-track {
+                gap: 8px;
+                padding: 4px 2px 4px;
+            }
+        }
+
+        .product-catalog-track::-webkit-scrollbar {
+            height: 0;
+        }
+
+        .product-catalog-track::-webkit-scrollbar-thumb {
+            background: #d7dce8;
+            border-radius: 999px;
+        }
+
+        .product-catalog-track::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .product-catalog-track .productset-shell {
+            flex: 0 0 129px;
+            max-width: 130px;
+        }
+
+        /* Mobile: Full width product boxes */
+        @media screen and (max-width: 480px) {
+            .product-catalog-track .productset-shell {
+                flex: 0 0 calc(50% - 6px);
+                max-width: calc(50% - 6px);
+                min-width: 0;
+            }
+        }
+
+        /* Tablet: Wider boxes */
+        @media screen and (min-width: 481px) and (max-width: 767px) {
+            .product-catalog-track .productset-shell {
+                flex: 0 0 calc(50% - 6px);
+                max-width: calc(50% - 6px);
+                min-width: 0;
+            }
+        }
+
         @media screen and (min-width: 1025px) {
             .product-catalog-toolbar {
                 flex-wrap: nowrap;
@@ -157,9 +283,12 @@
 
             .product-catalog-toolbar .product-type-select {
                 flex: 0 0 180px;
-                width: 180px;
+                /* width: 180px;
                 min-width: 180px;
-                max-width: 180px;
+                max-width: 180px; */
+                width: 145px;
+                min-width: 118px;
+                max-width: 128px;
             }
 
             .product-catalog-search {
@@ -643,6 +772,41 @@
 
             .productsetcontent {
                 text-align: left !important;
+            }
+
+            @media screen and (max-width: 767px) {
+                .productsetcontent {
+                    padding: 0.3rem !important;
+                }
+
+                .productsetcontent h4 {
+                    font-size: 12px !important;
+                    line-height: 1.2;
+                    word-break: break-word;
+                }
+
+                .productsetcontent h5 {
+                    font-size: 11px !important;
+                }
+
+                .productsetcontent h6 {
+                    font-size: 13px !important;
+                    margin: 0.25rem 0 !important;
+                }
+
+                .productsetimg {
+                    margin: 0.5rem auto 0.25rem;
+                }
+
+                .productsetimgin {
+                    height: 70px;
+                    max-width: 100%;
+                }
+
+                .productset {
+                    min-height: auto;
+                    padding: 0.5rem;
+                }
             }
 
 
@@ -1814,7 +1978,6 @@
             $entryType = request('entry_type');
             $resolvedEntryType = in_array($entryType, ['material', 'package'], true) ? $entryType : null;
             $lockedProductType = match ($resolvedEntryType) {
-                'package' => '1',
                 'material' => '0',
                 default => null,
             };
@@ -1973,15 +2136,13 @@
                             ->sortBy(fn($value) => strtolower($value))
                             ->values();
                     @endphp
-                    <select id="productTypeFilter" class="form-select product-type-select d-none">
-                        @if ($lockedProductType === '1')
-                            <option value="1" selected>Package</option>
-                        @elseif ($lockedProductType === '0')
+                    <select id="productTypeFilter" class="form-select product-type-select {{ $resolvedEntryType === 'package' ? '' : 'd-none' }}">
+                        @if ($lockedProductType === '0')
                             <option value="0" selected>Material</option>
                         @else
                             <option value="all">All (Material + Package)</option>
-                            <option value="0" selected>Material</option>
-                            <option value="1">Package</option>
+                            <option value="0" {{ $resolvedEntryType === 'package' ? '' : 'selected' }}>Material</option>
+                            <option value="1" {{ $resolvedEntryType === 'package' ? 'selected' : '' }}>Package</option>
                         @endif
                     </select>
                     <select id="productLocationFilter" class="form-select product-type-select">
@@ -2004,7 +2165,10 @@
                     </div>
                 </div>
 
-                <div class="tabs_container" id="productCatalogContainer"></div>
+                <div class="pos-catalog-section {{ $resolvedEntryType === 'package' ? 'is-packaged-layout' : '' }}">
+                    {{-- <div class="section-heading">Package Products</div> --}}
+                    <div class="tabs_container" id="productCatalogContainer"></div>
+                </div>
             </div>
             <div class="col-lg-6 col-sm-12 ">
 
@@ -2142,8 +2306,9 @@
                                                 <input type="text" id="customer_username" class="form-control"
                                                     placeholder="Customer username" name="customer_username">
                                             </div>
-                                        </div>
                                     </div>
+                                </div>
+                                
                                     <div class="col-md-4 col-6 mt-2 pos-customer-field">
                                         <div class="select-split">
                                             <div class="select-group w-100">
@@ -2220,6 +2385,7 @@
                                 document.getElementById('customer_address').value = address || '';
                             });
                         </script>
+
                         <div class="split-card">
 
                         </div>
@@ -2949,6 +3115,13 @@
                 .filter((serial) => serial !== null);
         }
 
+        function getSerialNumbersFromProduct(product) {
+            // Only show serials that are explicitly available for this product.
+            // Do not fall back to the raw serial_no field because it can contain
+            // serials that are already assigned or otherwise unavailable.
+            return getAvailableSerialsFromProduct(product);
+        }
+
         function fetchAvailableSerialsByProduct(productId, options = {}) {
             const entryType = String(options.entryType || $('#order_entry_type').val() || 'material').trim();
             const orderId = options.orderId ? `&order_id=${encodeURIComponent(options.orderId)}` : '';
@@ -3142,18 +3315,17 @@
             }
 
             // Determine if this product has serial numbers defined.
-            // A product only goes through serial-selection when it is a material
-            // entry AND the product actually has serial numbers configured.
-            // Products without serial numbers are added via the normal flow.
-            let availableSerialNumbers = getAvailableSerialsFromProduct(product);
+            // Any item in material or package entry mode should use the same
+            // serial-selection flow when serial numbers exist.
+            let availableSerialNumbers = getSerialNumbersFromProduct(product);
             let selectedSerialNo = normalizeSerialNoValue(product.serial_no_selected);
 
             // Pre-fetch serials from the API only when the product already has
             // some serial data attached (i.e. the API returned available_serial_numbers).
             // This avoids a blocking API call for products that have no serials at all.
-            const productHasSerialsDefined = isMaterialEntryModeEnabled() && !isPackageProduct && availableSerialNumbers.length > 0;
+            const productHasSerialsDefined = (isMaterialEntryModeEnabled() || isPackageEntryModeEnabled()) && availableSerialNumbers.length > 0;
 
-            if (isMaterialEntryModeEnabled() && !isPackageProduct && !availableSerialNumbers.length) {
+            if ((isMaterialEntryModeEnabled() || isPackageEntryModeEnabled()) && !availableSerialNumbers.length) {
                 // Try fetching from API to confirm whether this product has serials
                 const fetched = await fetchAvailableSerialsByProduct(numericId, {
                     entryType: $('#order_entry_type').val() || 'material'
@@ -3165,7 +3337,7 @@
 
             // requiresSerialSelection is true only when the product actually has
             // serial numbers available (either from the catalog response or the API).
-            const requiresSerialSelection = isMaterialEntryModeEnabled() && !isPackageProduct && availableSerialNumbers.length > 0;
+            const requiresSerialSelection = (isMaterialEntryModeEnabled() || isPackageEntryModeEnabled()) && availableSerialNumbers.length > 0;
 
             // ----------------------------------------------------------------------
             // 8. Check if product already exists in cart (use string ID as key)
@@ -3576,10 +3748,15 @@
                 return true;
             }
 
-            // Automatically remove existing package instead of showing popup
-            selectedItems.delete(String(existingPackageItem.productId));
-            updateTotalItems();
-            return true;
+            // Keep the existing package in the cart. The current flow allows
+            // package + material items to coexist, so we only block duplicate
+            // package selections for the same product.
+            Swal.fire({
+                icon: 'info',
+                title: 'Package Already Added',
+                text: 'This package is already selected.'
+            });
+            return false;
         }
 
         function updatePosPageTitle(isQuotationMode) {
@@ -3592,13 +3769,17 @@
         function applyEntryTypeModeUi() {
             const isMaterialMode = isMaterialEntryModeEnabled();
             const isPackageMode = isPackageEntryModeEnabled();
-            const isMaterialCustomerMode = isMaterialMode && String($('#posPartyTypeSelector').val() || 'customer') === 'customer';
+            const selectedType = String($('#productTypeFilter').val() || '0');
+            const selectedPartyType = String($('#posPartyTypeSelector').val() || 'customer');
+            const isMaterialCustomerMode = (isMaterialMode || isPackageMode) && selectedPartyType === 'customer';
             const actionLabels = getPosPrimaryActionLabels();
 
-            const showGstOptions = isPackageMode || isMaterialCustomerSelectedForGst();
+            // Keep GST controls visible for both package and material flows.
+            // The selected GST state is still used later for calculation and submission.
+            const showGstOptions = isPackageMode || isMaterialMode;
             $('#mobileGstOptions').toggle(showGstOptions);
             $('#desktopGstOptions').toggle(showGstOptions);
-            $('#productLocationFilter').toggle(!isMaterialMode);
+            $('#productLocationFilter').toggle(!isMaterialMode && selectedType !== '0');
             $('#materialShippingSection').toggle(!isMaterialMode && !isPackageMode);
             $('#posTotalItemsRow').toggle(!isPackageMode);
             $('#materialTdsSection').toggle(!isMaterialMode);
@@ -3606,6 +3787,9 @@
             $('#paymentSection').toggle(!isMaterialMode || isMaterialCustomerMode);
             $('#posBottomTotalLabel').toggle(!isMaterialMode);
             $('#posPartyTypeSelectorWrap').toggle(isMaterialMode);
+            if (isPackageMode && $('#posPartyTypeSelector').val() !== 'customer') {
+                $('#posPartyTypeSelector').val('customer').trigger('change.select2');
+            }
             $('#posPrimaryActionLabel').text(actionLabels.action);
 
             if (isMaterialMode && !isMaterialCustomerMode) {
@@ -3635,6 +3819,10 @@
                 }
             }
 
+            if (selectedType === '0') {
+                $('#productLocationFilter').val('');
+            }
+
             if (typeof requestPosPaymentPanelLayoutSync === "function") {
                 requestPosPaymentPanelLayoutSync();
             }
@@ -3644,13 +3832,14 @@
 
         function applyPosPartyTypeUi() {
             const isMaterialMode = isMaterialEntryModeEnabled();
+            const isPackageMode = isPackageEntryModeEnabled();
             const hasStaffField = $('#posStaffField').length > 0;
             if (!hasStaffField) {
                 $('#posPartyTypeSelectorWrap').toggle(false);
             }
             const selectedPartyType = String($('#posPartyTypeSelector').val() || 'customer');
             const showCustomer = true;
-            const showStaff = isMaterialMode && hasStaffField && selectedPartyType === 'staff';
+            const showStaff = isMaterialMode && !isPackageMode && hasStaffField && selectedPartyType === 'staff';
 
             $('.pos-customer-field').toggle(showCustomer);
             $('#posStaffField').toggle(showStaff);
@@ -4366,7 +4555,8 @@
                     let productGst = 0;
 
                     // ===== GST CALCULATION =====
-                    if (gstOption === "with" && item.gst_option === "with_gst" && item.product_gst) {
+                    // Apply GST if: user selected "with" AND product has GST data
+                    if (gstOption === "with" && item.product_gst) {
                         try {
                             const gstData = Array.isArray(item.product_gst) ?
                                 item.product_gst :
@@ -4577,7 +4767,8 @@
                     const globalGstOption = $("input[name='gst_option']:checked").val();
 
                     selectedItems.forEach(function(item) {
-                        const hasProductGST = item.gst_option === "with_gst";
+                        // Product has GST if it has product_gst data
+                        const hasProductGST = item.product_gst && item.product_gst.length > 0;
                         const gstRate = item.product_gst || null;
                         const showNoGstMessage = globalGstOption === "with" && !hasProductGST;
                         const isPackageItem = isPackagePlan(item.is_plan);
@@ -4596,31 +4787,33 @@
                         let discountAmount = 0;
                         let finalProductTotal = productTotal;
 
-                        if (globalGstOption === "with" && hasProductGST && gstRate) {
+                        if (globalGstOption === "with" && gstRate) {
 
                             try {
                                 const gstData = Array.isArray(gstRate) ? gstRate : JSON.parse(gstRate);
-
-                                gstDisplay = gstData.map(tax => {
+                                
+                                if (Array.isArray(gstData) && gstData.length > 0) {
+                                    gstDisplay = gstData.map(tax => {
                                     const taxRate = parseFloat(tax.tax_rate) / 100;
                                     const taxAmount = productTotal * taxRate;
 
 
                                 productGstTotal += taxAmount;
                                 // console.log(productGstTotal);
-                                return `<small class="d-block" style="font-size: 11px; color: #666;">
+                                    return `<small class="d-block" style="font-size: 11px; color: #666;">
                                 ${tax.tax_name}: ${tax.tax_rate}%
                                 (${formatCurrency(taxAmount.toFixed(2), '{{ $currency_symbol }}', '{{ $currency_position }}')})
                             </small>`;
-                                }).join('');
+                                    }).join('');
 
-                                // ✅ GST Included Total
-                                gstIncludedTotal = productTotal + productGstTotal;
+                                    // ✅ GST Included Total
+                                    gstIncludedTotal = productTotal + productGstTotal;
 
-                                // ✅ Discount on GST Included Amount
-                                discountAmount = (gstIncludedTotal * (item.discount_percentage || 0)) / 100;
+                                    // ✅ Discount on GST Included Amount
+                                    discountAmount = (gstIncludedTotal * (item.discount_percentage || 0)) / 100;
 
-                                finalProductTotal = gstIncludedTotal - discountAmount;
+                                    finalProductTotal = gstIncludedTotal - discountAmount;
+                                }
 
                             } catch (e) {
                                 console.error("GST parse error:", e);
@@ -4682,7 +4875,7 @@
                                                             <input type="text" name="quantity" value="${formatQuantityValue(item.quantity)}" class="quantity-field" data-id="${item.id}" data-stock="${item.stock}" inputmode="decimal" style="width: 50px;">
                                                             <input type="button" value="+" class="button-plus inc button" data-id="${item.id}">
                                                         </div>
-                                                        ${isMaterialEntryModeEnabled() && !isPackageItem && (item.available_serial_numbers || []).length > 0 ? `
+                                                        ${(item.available_serial_numbers || []).length > 0 ? `
                                                         <div class="mt-2 w-100">
                                                             <label class="mb-1" style="font-size: 11px; font-weight: 600; color: #374151;">Serial No</label>
                                                             <select class="form-control serial-number-select" data-id="${item.id}" style="width: 100%;">
@@ -4995,7 +5188,6 @@
 
                 if (
                     globalGstOption === "with" &&
-                    item.gst_option === "with_gst" &&
                     item.product_gst
                 ) {
                     try {
@@ -5768,31 +5960,47 @@
             }
 
             function pruneSelectedItemsByType(selectedType) {
+                // Mixed carts are now allowed when entry_type is package.
+                // Keep already selected package items when the catalog filter
+                // changes so users can add material items alongside them.
                 if (selectedType !== '0' && selectedType !== '1') {
                     return 0;
                 }
 
-                const removedItemIds = [];
-                selectedItems.forEach(function(item, itemId) {
-                    if (String(item?.is_plan ?? '0') !== selectedType) {
-                        removedItemIds.push(itemId);
-                    }
-                });
+                return 0;
+            }
 
-                if (!removedItemIds.length) {
-                    return 0;
+            function loadPackageProducts() {
+                const searchTerm = ($('#packageProductSearch').val() || '').trim();
+                const requestData = {
+                    is_plan: 0,
+                    selectedSubAdminId: selectedSubAdminId,
+                    entry_type: 'package'
+                };
+
+                if (searchTerm) {
+                    requestData.search = searchTerm;
                 }
 
-                removedItemIds.forEach(function(itemId) {
-                    const item = selectedItems.get(itemId);
-                    if (item) {
-                        $(".productset[data-id='" + item.productId + "'] .check-product i").removeClass("selected");
+                $.ajax({
+                    url: "/api/getProductsByCategory/0",
+                    type: "GET",
+                    dataType: "json",
+                    data: requestData,
+                    headers: {
+                        "Authorization": "Bearer " + authToken,
+                        "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr('content')
+                    },
+                    success: function(response) {
+                        const currencySymbol = response.currency_symbol || 'Rs.';
+                        const currencyPosition = response.currency_position || 'left';
+                        const responseProducts = response && response.status && Array.isArray(response.data) ? response.data : [];
+                        renderPackageProducts(responseProducts, currencySymbol, currencyPosition);
+                    },
+                    error: function() {
+                        renderPackageProducts([], 'Rs.', 'left');
                     }
-                    selectedItems.delete(itemId);
                 });
-
-                updateTotalItems();
-                return removedItemIds.length;
             }
 
             function loadCatalogProducts() {
@@ -5837,6 +6045,7 @@
                         } else {
                             renderCatalogProducts([], currencySymbol, currencyPosition);
                         }
+
                     },
                     error: function() {
                         renderCatalogProducts([], 'Rs.', 'left');
@@ -5881,6 +6090,86 @@
                 if (currentValue && uniqueLocations.includes(currentValue)) {
                     $productLocationFilter.val(currentValue);
                 }
+            }
+
+            function renderPackageProducts(products, currencySymbol, currencyPosition) {
+                const $container = $('#packageCatalogContainer');
+                if (!$container.length) {
+                    return;
+                }
+
+                if (!Array.isArray(products) || products.length === 0) {
+                    $container.html('<div style="padding: 20px; text-align: center; color: #999;">No package products found</div>');
+                    return;
+                }
+
+                let html = '';
+                products.forEach(function(product) {
+                    const normalizedPackageProduct = {
+                        ...product,
+                        available_serial_numbers: getSerialNumbersFromProduct(product)
+                    };
+                    let productImage = '{{ env('ImagePath') . '/admin/assets/img/product/noimage.png' }}';
+                    if (product.image) {
+                        try {
+                            let cleanImageString = product.image.replace(/\\/g, '').replace(/^"(.*)"$/, '$1');
+                            const imageBasePath = '{{ env('ImagePath') }}';
+                            if (cleanImageString.startsWith('[')) {
+                                const imagesArray = JSON.parse(cleanImageString);
+                                if (Array.isArray(imagesArray) && imagesArray.length > 0) {
+                                    productImage = `${imageBasePath}/storage/${imagesArray[0]}`;
+                                }
+                            } else {
+                                productImage = `${imageBasePath}/storage/${cleanImageString}`;
+                            }
+                        } catch (e) {}
+                    }
+
+                    // Build GST badge
+                    let gstBadge = '';
+                    let gstOption = product.gst_option || "without_gst";
+                    let productGst = product.product_gst || null;
+
+                    if (gstOption === "with_gst" && productGst) {
+                        try {
+                            const gstData = JSON.parse(productGst);
+                            const totalRate = gstData.reduce((sum, tax) => sum + parseFloat(tax.tax_rate), 0);
+                            gstBadge = `<span class="gst-hover-badge with-gst">GST: ${totalRate}%</span>`;
+                        } catch (e) {
+                            gstBadge = `<span class="gst-hover-badge with-gst">With GST</span>`;
+                        }
+                    } else {
+                        gstBadge = `<span class="gst-hover-badge no-gst">No GST</span>`;
+                    }
+
+                    html += `
+                        <div class="productset-shell position-relative">
+                            <div class="productset flex-fill text-center" data-id="${product.id}"
+                                 data-stock="${product.quantity}"
+                                 data-is-plan="${product.is_plan ?? 0}"
+                                 data-plan-duration-days="${product.plan_duration_days ?? 0}"
+                                 data-available-serials='${JSON.stringify(normalizedPackageProduct.available_serial_numbers).replace(/'/g, "&#39;")}'
+                                 data-product='${JSON.stringify(normalizedPackageProduct).replace(/'/g, "&#39;")}'
+                                 style="position: relative;">
+                                <div class="productsetimg">
+                                    <img src="${productImage}" alt="${product.name || ''}" class="productsetimgin">
+                                    <h6>Qty: ${product.quantity || '0'}</h6>
+                                    ${gstBadge}
+                                </div>
+                                <div class="productsetcontent" style="padding: 0.5rem;">
+                                    <h4 style="font-size: 14px;text-transform: capitalize; font-weight: 600; margin: 0.5rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                        ${product.name || ''}
+                                    </h4>
+                                    <h6>${formatCurrency(product.price || 0, currencySymbol, currencyPosition)}</h6>
+                                </div>
+                                <div class="productsetbtn">
+                                    <button class="btn btn-added">+ Add</button>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+
+                $container.html(`<div class="product-catalog-track">${html}</div>`);
             }
 
             function renderCatalogProducts(products, currencySymbol, currencyPosition) {
@@ -5941,7 +6230,7 @@
 
                         let displayPrice = formatCurrency(product.price || 0, currencySymbol, currencyPosition);
                         const isPackageProduct = isPackagePlan(product.is_plan);
-                        const availableSerialsJson = JSON.stringify(product.available_serial_numbers || []).replace(/'/g, "&#39;");
+                        const availableSerialsJson = JSON.stringify(getSerialNumbersFromProduct(product)).replace(/'/g, "&#39;");
                         let outOfStockBadge = '';
                         let disabledClass = '';
                         let addButtonDisabled = '';
@@ -5967,7 +6256,7 @@
                         }
 
                         productsHtml += `
-                <div class="col-lg-3 col-sm-6 d-flex position-relative">
+                <div class="productset-shell position-relative">
                     <div class="productset flex-fill text-center ${disabledClass}"
                          data-id="${product.id}"
                          data-stock="${product.quantity}"
@@ -6003,28 +6292,15 @@
                     });
                 }
 
-                $productCatalogContainer.html('<div class="row">' + productsHtml + '</div>');
+                $productCatalogContainer.html('<div class="product-catalog-track">' + productsHtml + '</div>');
                 window.refreshProductAvailabilityUI();
                 applyRenewalPrefillIfNeeded();
             }
 
             $productTypeFilter.on('change', function() {
                 const selectedType = String($(this).val() || '0');
-                if (selectedType === '0') {
-                    $orderEntryType.val('material');
-                } else if (selectedType === '1') {
-                    $orderEntryType.val('package');
-                }
                 if (selectedType !== '1') {
                     $productLocationFilter.val('');
-                }
-                const removedCount = pruneSelectedItemsByType(selectedType);
-                if (removedCount > 0) {
-                    Swal.fire({
-                        icon: 'info',
-                        title: 'Selection Updated',
-                        text: 'Previously selected items from another type were removed automatically.'
-                    });
                 }
                 updateCatalogSearchPlaceholder();
                 loadCatalogProducts();
@@ -6040,6 +6316,52 @@
                 catalogSearchDebounceTimer = setTimeout(function() {
                     loadCatalogProducts();
                 }, 250);
+            });
+
+            $(document).on('input', '#packageProductSearch', function() {
+                const searchTerm = ($(this).val() || '').trim();
+                if (!searchTerm) {
+                    loadPackageProducts();
+                    return;
+                }
+
+                $.ajax({
+                    url: "/api/getProductsByCategory/0",
+                    type: "GET",
+                    dataType: "json",
+                    data: {
+                        search: searchTerm,
+                        is_plan: 0,
+                        entry_type: 'package',
+                        selectedSubAdminId: selectedSubAdminId
+                    },
+                    headers: {
+                        "Authorization": "Bearer " + authToken,
+                        "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr('content')
+                    },
+                    success: function(response) {
+                        const currencySymbol = response.currency_symbol || 'Rs.';
+                        const currencyPosition = response.currency_position || 'left';
+                        const products = response && response.status && Array.isArray(response.data) ? response.data.filter(function(product) {
+                            return Number(product.is_plan || 0) === 0;
+                        }) : [];
+                        renderPackageProducts(products, currencySymbol, currencyPosition);
+                    },
+                    error: function() {
+                        renderPackageProducts([], 'Rs.', 'left');
+                    }
+                });
+            });
+
+            $(document).on('click', '#packageSearchResults .productset, #packageSearchResults .btn-added', function() {
+                const product = $(this).closest('.productset').data('product') || $(this).data('product');
+                if (!product) return;
+                if (!Array.isArray(product.available_serial_numbers) || product.available_serial_numbers.length === 0) {
+                    product.available_serial_numbers = getSerialNumbersFromProduct(product);
+                }
+                addProductToCart(product);
+                $('#packageSearchResults').hide().empty();
+                $('#packageProductSearch').val('');
             });
 
             updateCatalogSearchPlaceholder();
@@ -6297,7 +6619,9 @@
                     category_id: $btn.data("category"),
                     gst_option: $btn.data("gst-option") || "without_gst",
                     product_gst: productGst,
-                    available_serial_numbers: Array.isArray($btn.data("available-serials")) ? $btn.data("available-serials") : []
+                    available_serial_numbers: Array.isArray($btn.data("available-serials")) ? $btn.data("available-serials") : getSerialNumbersFromProduct({
+                        serial_no: $btn.data("serial-no")
+                    })
                 };
 
                 await addProductToCart(productData);

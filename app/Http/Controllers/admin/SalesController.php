@@ -133,10 +133,14 @@ class SalesController extends Controller
             }) ? 'package' : 'material';
         }
 
-        $products = Product::where('status', 'active')
-            ->where('isDeleted', 0)
-            ->where('is_plan', $resolvedSalesEntryType === 'package' ? 1 : 0)
-            ->get();
+        $productsQuery = Product::where('status', 'active')
+            ->where('isDeleted', 0);
+
+        if ($resolvedSalesEntryType !== 'package') {
+            $productsQuery->where('is_plan', 0);
+        }
+
+        $products = $productsQuery->get();
 
         $setting = Setting::where('branch_id', $branchIdToUse)->first();
         $labourItems = LabourItem::where('created_by', $branchIdToUse)

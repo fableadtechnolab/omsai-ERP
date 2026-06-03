@@ -27,7 +27,7 @@
         }
         $isSalesQuotation = ($sales->quotation_status ?? 'sales') === 'quotation';
         $editPageTitle = $isSalesQuotation ? 'Edit Quotation' : ($resolvedSalesEntryType === 'package' ? 'Edit Subscription' : 'Edit Material Out');
-        $lockedEditProductType = $resolvedSalesEntryType === 'package' ? '1' : '0';
+        $lockedEditProductType = $resolvedSalesEntryType === 'package' ? 'all' : '0';
         $productEntityLabel = $resolvedSalesEntryType === 'package' ? 'Subscription' : 'Material';
         $salesListRouteParams = $resolvedSalesEntryType === 'package' ? ['entry_type' => 'package'] : [];
         $orderNumberLabel = $resolvedSalesEntryType === 'package' ? 'Subscription No' : 'Material Out No';
@@ -747,8 +747,8 @@
                                 <div class="material-type-col d-none">
                                     <div class="mb-0">
                                         <select id="productTypeFilterEdit" class="form-control form-select ">
-                                            @if ($lockedEditProductType === '1')
-                                                <option value="1" selected>Package</option>
+                                            @if ($lockedEditProductType === 'all')
+                                                <option value="all" selected>All Products</option>
                                             @else
                                                 <option value="0" selected>Material</option>
                                             @endif
@@ -2731,6 +2731,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
                         }
 
                         function normalizeSinglePackageRows() {
+                            if (isEditPackageEntryModeEnabled()) {
+                                return;
+                            }
+
                             const $packageRows = $('#product-table-body tr[data-product-id]').filter(function() {
                                 return Number($(this).data('is-plan') || 0) === 1;
                             });
@@ -2812,6 +2816,10 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                         function applyProductTypeFilterSelection() {
                             const selectedPlanType = String($('#productTypeFilterEdit').val() || 'all');
+                            if (isEditPackageEntryModeEnabled()) {
+                                return 0;
+                            }
+
                             if (selectedPlanType !== '0' && selectedPlanType !== '1') {
                                 return 0;
                             }
@@ -2843,6 +2851,15 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                         $('#productTypeFilterEdit').on('change', function() {
                             $('.product-select').select2('close');
+
+                            if (isEditPackageEntryModeEnabled()) {
+                                $('.product-select').trigger('change.select2');
+                                applyEditMaterialModeUi();
+                                calculateAllTotals();
+                                calculatePaymentBreakdown();
+                                return;
+                            }
+
                             const removedCount = applyProductTypeFilterSelection();
                             $('.product-select').trigger('change.select2');
                             applyEditMaterialModeUi();
@@ -2996,8 +3013,13 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const normalizedStartDate = resolvedPackageDates.start_date;
                             const normalizedEndDate = resolvedPackageDates.end_date;
 
+                            const isPackageProduct = Number(isPlan) === 1;
+                            const quantityInputAttrs = isPackageProduct
+                                ? 'value="1" readonly data-fixed-qty="1"'
+                                : 'value="1"';
+
                             const newRow = `
-<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${Number(isPlan) === 1 ? 1 : 0}" data-plan-duration-days="${getPackageDurationDays(planDurationDays)}" data-default-price="${resolvedPrice.toFixed(2)}" data-serial-no="" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
+<tr data-product-id="${productId}" data-gst-option="${gstOption}" data-product-gst='${JSON.stringify(gstDetails).replace(/'/g, "&#39;")}' data-stock="${stock || 999999}" data-is-plan="${isPackageProduct ? 1 : 0}" data-plan-duration-days="${getPackageDurationDays(planDurationDays)}" data-default-price="${resolvedPrice.toFixed(2)}" data-serial-no="" data-start-date="${normalizedStartDate}" data-end-date="${normalizedEndDate}">
                 <td>${rowCount}</td>
                 <td class="">
                     <a class="product-img">
@@ -3011,7 +3033,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                     <input type="text"
                            name="quantities[${productId}]"
                            class="form-control quantity-input"
-                           value="1"
+                           ${quantityInputAttrs}
                            step="1"
                            min="0"
                            style="width: 80px;">
@@ -3087,6 +3109,11 @@ $(document).on('blur', '#tds-percentage-input', function() {
 
                             $('#no-products-row').remove();
                             $('tbody').append(newRow);
+                            if (isPackageProduct) {
+                                const $newRow = $('tbody tr[data-product-id="' + productId + '"]');
+                                $newRow.find('.quantity-input').val('1');
+                                $newRow.data('is-plan', 1);
+                            }
                             initPackageDatePickers($('tbody tr[data-product-id="' + productId + '"]'));
                             updatePackageDateColumnVisibility();
                             renderEditPackageDateSection();
@@ -3106,6 +3133,7 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             });
 
                             hydrateEditRowSerialSelector($('tbody tr[data-product-id="' + productId + '"]'));
+                            calculateAllTotals();
                         }
 
                         // Update product selection in dropdown
@@ -3134,10 +3162,18 @@ $(document).on('blur', '#tds-percentage-input', function() {
                             const gstOption = $('input[name="gst_option"]:checked').val();
                             const hasGlobalGst = gstOption === 'with_gst';
 
+                            function getRowQuantity($row) {
+                                if (Number($row.data('is-plan') || 0) === 1) {
+                                    return 1;
+                                }
+
+                                return parseFloat($row.find('.quantity-input').val()) || 0;
+                            }
+
                             // Calculate for each product
                             $('tbody tr[data-product-id]').each(function() {
                                 const $row = $(this);
-                                const quantity = parseFloat($row.find('.quantity-input').val()) || 0;
+                                const quantity = getRowQuantity($row);
                                 const price = resolveRowPrice($row);
                                 const discountPercent = Math.max(0, Math.min(100, parseFloat($row.find('.discount-input').val()) || 0));
                                 const productGstOption = $row.data('gst-option');
@@ -3229,6 +3265,9 @@ $(document).on('blur', '#tds-percentage-input', function() {
                                     </div>`;
 
                                 $row.find('.total-amount').html(rowTotalHtml);
+                                if (Number($row.data('is-plan') || 0) === 1) {
+                                    $row.find('.quantity-input').val('1');
+                                }
                             });
 
                             // Update summary display
@@ -3352,6 +3391,9 @@ $(document).on('input', '.quantity-input', function() {
                         $row.find('td:nth-child(2) a').last().text().trim() || 'this product';
 
     if (isPackageRow) {
+        if ($input.val() !== '1') {
+            $input.val('1');
+        }
         calculateAllTotals();
         return;
     }
@@ -3595,7 +3637,7 @@ $('#cash_amount, #online_amount').on('input', function() {
                                 }
                             }
 
-                            if (!isApplyingProductTypeFilter) {
+                            if (!isEditPackageEntryModeEnabled() && !isApplyingProductTypeFilter) {
                                 const selectedPlanType = String($('#productTypeFilterEdit').val() || 'all');
                                 if (selectedPlanType === '0' || selectedPlanType === '1') {
                                     const filteredProducts = selectedProducts.filter(productId => getPlanTypeByProductId(productId) === selectedPlanType);
@@ -3709,6 +3751,8 @@ addProductToTable(
                                 }
                             });
 
+                            $('tbody tr[data-product-id][data-is-plan="1"]').find('.quantity-input').val('1');
+
                             toggleNoProductsMessage();
                             updatePackageDateColumnVisibility();
                             renderEditPackageDateSection();
@@ -3814,7 +3858,9 @@ addProductToTable(
                             });
                         });
 
-                        normalizeSinglePackageRows();
+                        if (!isEditPackageEntryModeEnabled()) {
+                            normalizeSinglePackageRows();
+                        }
                         updatePackageDateColumnVisibility();
                         renderEditPackageDateSection();
                         hydrateAllEditSerialSelectors();
@@ -4110,14 +4156,17 @@ addProductToTable(
                             $('tbody tr[data-product-id]').each(function() {
                                 const $row = $(this);
                                 const productId = $row.data('product-id');
-                                const quantity = parseFloat($row.find('.quantity-input').val()) || 0;
+                                const isPackageRow = Number($row.data('is-plan') || 0) === 1;
+                                const quantity = isPackageRow
+                                    ? 1
+                                    : (parseFloat($row.find('.quantity-input').val()) || 0);
 
                                 if (quantity <= 0) {
                                     return;
                                 }
 
                                 formData.product_ids.push(productId.toString());
-                                formData.quantities[productId] = $row.find('.quantity-input').val();
+                                formData.quantities[productId] = isPackageRow ? '1' : $row.find('.quantity-input').val();
                                 formData.prices[productId] = resolveRowPrice($row).toFixed(2);
                                 formData.discounts[productId] = $row.find('.discount-input').val();
                                 const selectedSerialNo = normalizeEditSerialNo($row.find('.serial-number-edit-select').val());
