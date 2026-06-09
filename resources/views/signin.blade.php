@@ -105,7 +105,7 @@
         }
 
         .login-wrapper .login-content {
-            width: min(100%, 480px) !important;
+            width: min(100%, 560px) !important;
             max-width: none !important;
             padding: 0 !important;
             box-shadow: none !important;
@@ -125,7 +125,6 @@
             box-shadow: 0 24px 60px rgba(31, 41, 55, .13);
             backdrop-filter: blur(16px);
             overflow: visible;
-            m
         }
 
         .login-userset::before {
@@ -257,6 +256,38 @@
             color: var(--auth-secondary);
             font-size: 15px;
             background: transparent;
+        }
+
+        /* Override browser autofill styles to remove default background and borders */
+        .form-addons input:-webkit-autofill,
+        .pass-group input:-webkit-autofill,
+        .form-addons input:-webkit-autofill:hover,
+        .pass-group input:-webkit-autofill:hover,
+        .form-addons input:-webkit-autofill:focus,
+        .pass-group input:-webkit-autofill:focus,
+        .form-addons input:-webkit-autofill:active,
+        .pass-group input:-webkit-autofill:active,
+        .form-addons input:autofill,
+        .pass-group input:autofill,
+        .form-addons input:autofill:hover,
+        .pass-group input:autofill:hover,
+        .form-addons input:autofill:focus,
+        .pass-group input:autofill:focus,
+        .form-addons input:autofill:active,
+        .pass-group input:autofill:active {
+            -webkit-box-shadow: 0 0 0 1000px #e8f0fe inset !important;
+            -webkit-text-fill-color: var(--auth-secondary) !important;
+            border: 0 !important;
+            outline: 0 !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        /* When inputs are autofilled, color the entire parent container background to prevent gaps on the right */
+        .form-addons:has(input:-webkit-autofill),
+        .pass-group:has(input:-webkit-autofill),
+        .form-addons:has(input:autofill),
+        .pass-group:has(input:autofill) {
+            background-color: #e8f0fe !important;
         }
 
         .form-addons input::placeholder,
