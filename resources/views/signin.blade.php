@@ -325,11 +325,13 @@
             transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
         }
 
-        .btn-login:hover,
-        .btn-login:focus {
+        .login-wrapper .login-content .form-login .btn-login:hover,
+        .login-wrapper .login-content .form-login .btn-login:focus {
+            color: #fff !important;
+            background: linear-gradient(135deg, #ff9b45 0%, #F5A623 54%, #f47d23 100%) !important;
+            box-shadow: 0 16px 30px rgba(247, 147, 58, .36) !important;
             transform: translateY(-1px);
             filter: saturate(1.04);
-            box-shadow: 0 16px 30px rgba(247, 147, 58, .36);
         }
 
         .btn-login:active {
