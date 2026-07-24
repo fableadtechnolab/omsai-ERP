@@ -202,7 +202,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-3 col-sm-6 col-6">
+                            <div class="col-lg-3 col-sm-6 col-6 d-none">
                                 <div class="form-group">
                                     <label>Shop Favicon</label>
                                     <div class="image-upload">
