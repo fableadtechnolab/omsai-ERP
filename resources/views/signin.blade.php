@@ -13,7 +13,7 @@
     <title>{{ (!empty($settings) && !empty($settings->name)) ? $settings->name : 'Login' }}</title>
 
     <link rel="shortcut icon" type="image/x-icon"
-        href="{{ (!empty($settings) && !empty($settings->favicon)) ? env('ImagePath') . 'storage/' . $settings->favicon : env('ImagePath') . 'admin/assets/img/favicon.png' }}">
+        href="{{ asset('public/admin/assets/img/favicon-192x192.webp') }}">
     <link rel="stylesheet" href="{{ env('ImagePath') . 'admin/assets/css/bootstrap.min.css' }}">
     <link rel="stylesheet" href="{{ env('ImagePath') . 'admin/assets/plugins/fontawesome/css/fontawesome.min.css'}}">
     <link rel="stylesheet" href="{{ env('ImagePath') . 'admin/assets/plugins/fontawesome/css/all.min.css'}}">
