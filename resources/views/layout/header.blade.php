@@ -1522,7 +1522,7 @@
 
 
             <!-- Search Field Container -->
-            <div class="header-search d-flex align-items-center position-relative me-3 ">
+            <div class="header-search d-flex align-items-center position-relative me-1">
                 <!-- Search Icon -->
                 <img src="{{ env('ImagePath') . '/admin/assets/img/icons/search.svg' }}" alt="Search"
                     style="position: absolute; left: 12px; width: 18px; height: 18px; z-index: 10; opacity: 0.6;">
@@ -1539,7 +1539,7 @@
 
             <!-- Notifications -->
             @if($user->role !== 'staff')
-            <li class="nav-item me-3 package-alert-trigger">
+            <li class="nav-item package-alert-trigger">
                 <button type="button" class="nav-link package-alert-btn eye-btn-hader" id="packageExpiryReminderBtn"
                     title="View package expiry reminder">
                     <i class="fa-regular fa-clock" style="font-size: 20px;color:#1b2850 ;"></i>
@@ -1547,7 +1547,7 @@
                 <!-- <span class="package-alert-badge"></span> -->
             </li>
 
-            <li class="nav-item dropdown me-3 notification-wrapper">
+            <li class="nav-item dropdown notification-wrapper">
                 <a href="javascript:void(0);" class="nav-link position-relative" id="notificationToggle">
                     <i class="fa fa-bell notification-bell"></i>
                     <span id="notificationCount" class="notification-badge d-none">0</span>
@@ -1579,14 +1579,14 @@
             <!-- New Bill Dropdown -->
             @if (in_array($user->role, ['sales-manager', 'inventory-manager', 'admin']))
             {{-- New Purchase Button --}}
-            <div class="me-3">
+            <div class="me-1">
                 <a href="{{ route('purchase.add') }}"
                     class="btn btn-sm d-flex align-items-center justify-content-center"
                     style="height: 38px; background-color: #ff9f43; color: white; border-radius: 6px; border: none;">
                     <i class="fa fa-plus me-1"></i> Material In
                 </a>
             </div>
-                <div class="dropdown me-3">
+                <div class="dropdown me-1">
                     {{-- <button
                         class="btn btn-sm d-flex align-items-center justify-content-center header-new-order-button dropdown-toggle"
                         type="button" data-bs-toggle="dropdown" aria-expanded="false"
