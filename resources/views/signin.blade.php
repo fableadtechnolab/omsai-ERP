@@ -638,7 +638,9 @@
                                 </button>
                             </div>
 
-                            <div id="loginMessage" class="text-danger"></div>
+                            <div id="loginMessage" class="text-danger">@if(session()->has('error'))
+                                    {!! nl2br(e(session('error'))) !!}
+                                @endif</div>
                         </form>
                     </div>
                 </div>
@@ -784,12 +786,12 @@
                             } else if (response.status && response.token) {
                                 persistLoginContext(response);
                             } else if (response.error) {
-                                $("#loginMessage").text(response.error).css("color", "red");
+                                $("#loginMessage").html(response.error.replace(/\n/g, '<br>')).css("color", "red");
                             }
                         },
                         error: function(xhr) {
                             let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || "Login failed.";
-                            $("#loginMessage").text(msg).css("color", "red");
+                            $("#loginMessage").html(msg.replace(/\n/g, '<br>')).css("color", "red");
                         },
                         complete: function() {
                             $submitBtn.html(originalText).prop("disabled", false);
