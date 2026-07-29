@@ -5955,3 +5955,373 @@
 [2026-07-27 17:42:19] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
 [2026-07-27 17:49:40] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
 [2026-07-29 11:51:47] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 12:16:15] local.ERROR: Call to undefined method App\Models\User::getActivePlan() {"view":{"view":"C:\\xampp8.2\\htdocs\\omsai-ERP\\resources\\views\\layout\\header.blade.php","data":{"errors":"<pre class=sf-dump id=sf-dump-1949974170 data-indent-pad=\"  \"><span class=sf-dump-note>Illuminate\\Support\\ViewErrorBag</span> {<a class=sf-dump-ref>#1757</a><samp data-depth=1 class=sf-dump-expanded>
+  #<span class=sf-dump-protected title=\"Protected property\">bags</span>: []
+</samp>}
+</pre><script>Sfdump(\"sf-dump-1949974170\", {\"maxDepth\":3,\"maxStringLength\":160})</script>
+","plans":"<pre class=sf-dump id=sf-dump-222926543 data-indent-pad=\"  \"><span class=sf-dump-note>Illuminate\\Database\\Eloquent\\Collection</span> {<a class=sf-dump-ref>#1796</a><samp data-depth=1 class=sf-dump-expanded>
+  #<span class=sf-dump-protected title=\"Protected property\">items</span>: <span class=sf-dump-note>array:1</span> [<samp data-depth=2 class=sf-dump-compact>
+    <span class=sf-dump-index>0</span> => <span class=\"sf-dump-note sf-dump-ellipsization\" title=\"App\\Models\\Plan
+\"><span class=\"sf-dump-ellipsis sf-dump-ellipsis-note\">App\\Models</span><span class=\"sf-dump-ellipsis sf-dump-ellipsis-note\">\\</span><span class=\"sf-dump-ellipsis-tail\">Plan</span></span> {<a class=sf-dump-ref>#1799</a><samp data-depth=3 class=sf-dump-compact>
+      #<span class=sf-dump-protected title=\"Protected property\">connection</span>: \"<span class=sf-dump-str title=\"5 characters\">mysql</span>\"
+      #<span class=sf-dump-protected title=\"Protected property\">table</span>: \"<span class=sf-dump-str title=\"5 characters\">plans</span>\"
+      #<span class=sf-dump-protected title=\"Protected property\">primaryKey</span>: \"<span class=sf-dump-str title=\"2 characters\">id</span>\"
+      #<span class=sf-dump-protected title=\"Protected property\">keyType</span>: \"<span class=sf-dump-str title=\"3 characters\">int</span>\"
+      +<span class=sf-dump-public title=\"Public property\">incrementing</span>: <span class=sf-dump-const>true</span>
+      #<span class=sf-dump-protected title=\"Protected property\">with</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">withCount</span>: []
+      +<span class=sf-dump-public title=\"Public property\">preventsLazyLoading</span>: <span class=sf-dump-const>false</span>
+      #<span class=sf-dump-protected title=\"Protected property\">perPage</span>: <span class=sf-dump-num>15</span>
+      +<span class=sf-dump-public title=\"Public property\">exists</span>: <span class=sf-dump-const>true</span>
+      +<span class=sf-dump-public title=\"Public property\">wasRecentlyCreated</span>: <span class=sf-dump-const>false</span>
+      #<span class=sf-dump-protected title=\"Protected property\">escapeWhenCastingToString</span>: <span class=sf-dump-const>false</span>
+      #<span class=sf-dump-protected title=\"Protected property\">attributes</span>: <span class=sf-dump-note>array:16</span> [ &#8230;16]
+      #<span class=sf-dump-protected title=\"Protected property\">original</span>: <span class=sf-dump-note>array:16</span> [ &#8230;16]
+      #<span class=sf-dump-protected title=\"Protected property\">changes</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">casts</span>: <span class=sf-dump-note>array:9</span> [ &#8230;9]
+      #<span class=sf-dump-protected title=\"Protected property\">classCastCache</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">attributeCastCache</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">dateFormat</span>: <span class=sf-dump-const>null</span>
+      #<span class=sf-dump-protected title=\"Protected property\">appends</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">dispatchesEvents</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">observables</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">relations</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">touches</span>: []
+      +<span class=sf-dump-public title=\"Public property\">timestamps</span>: <span class=sf-dump-const>true</span>
+      +<span class=sf-dump-public title=\"Public property\">usesUniqueIds</span>: <span class=sf-dump-const>false</span>
+      #<span class=sf-dump-protected title=\"Protected property\">hidden</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">visible</span>: []
+      #<span class=sf-dump-protected title=\"Protected property\">fillable</span>: <span class=sf-dump-note>array:13</span> [ &#8230;13]
+      #<span class=sf-dump-protected title=\"Protected property\">guarded</span>: <span class=sf-dump-note>array:1</span> [ &#8230;1]
+    </samp>}
+  </samp>]
+  #<span class=sf-dump-protected title=\"Protected property\">escapeWhenCastingToString</span>: <span class=sf-dump-const>false</span>
+</samp>}
+</pre><script>Sfdump(\"sf-dump-222926543\", {\"maxDepth\":3,\"maxStringLength\":160})</script>
+","settings":"<pre class=sf-dump id=sf-dump-696475486 data-indent-pad=\"  \"><span class=sf-dump-note>App\\Models\\Setting</span> {<a class=sf-dump-ref>#1850</a><samp data-depth=1 class=sf-dump-expanded>
+  #<span class=sf-dump-protected title=\"Protected property\">connection</span>: \"<span class=sf-dump-str title=\"5 characters\">mysql</span>\"
+  #<span class=sf-dump-protected title=\"Protected property\">table</span>: \"<span class=sf-dump-str title=\"8 characters\">settings</span>\"
+  #<span class=sf-dump-protected title=\"Protected property\">primaryKey</span>: \"<span class=sf-dump-str title=\"2 characters\">id</span>\"
+  #<span class=sf-dump-protected title=\"Protected property\">keyType</span>: \"<span class=sf-dump-str title=\"3 characters\">int</span>\"
+  +<span class=sf-dump-public title=\"Public property\">incrementing</span>: <span class=sf-dump-const>true</span>
+  #<span class=sf-dump-protected title=\"Protected property\">with</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">withCount</span>: []
+  +<span class=sf-dump-public title=\"Public property\">preventsLazyLoading</span>: <span class=sf-dump-const>false</span>
+  #<span class=sf-dump-protected title=\"Protected property\">perPage</span>: <span class=sf-dump-num>15</span>
+  +<span class=sf-dump-public title=\"Public property\">exists</span>: <span class=sf-dump-const>true</span>
+  +<span class=sf-dump-public title=\"Public property\">wasRecentlyCreated</span>: <span class=sf-dump-const>false</span>
+  #<span class=sf-dump-protected title=\"Protected property\">escapeWhenCastingToString</span>: <span class=sf-dump-const>false</span>
+  #<span class=sf-dump-protected title=\"Protected property\">attributes</span>: <span class=sf-dump-note>array:36</span> [<samp data-depth=2 class=sf-dump-compact>
+    \"<span class=sf-dump-key>id</span>\" => <span class=sf-dump-num>1</span>
+    \"<span class=sf-dump-key>branch_id</span>\" => <span class=sf-dump-num>1</span>
+    \"<span class=sf-dump-key>name</span>\" => \"<span class=sf-dump-str title=\"15 characters\">OMSAI BROADBAND</span>\"
+    \"<span class=sf-dump-key>email</span>\" => \"<span class=sf-dump-str title=\"22 characters\">info@omsaibroadband.in</span>\"
+    \"<span class=sf-dump-key>phone</span>\" => \"<span class=sf-dump-str title=\"10 characters\">9512436800</span>\"
+    \"<span class=sf-dump-key>gst_num</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>low_stock</span>\" => <span class=sf-dump-num>11</span>
+    \"<span class=sf-dump-key>address</span>\" => \"\"\"
+      <span class=sf-dump-str title=\"176 characters\">H.O. : 204, 1st Floor Riddhi Arcade, Gandhi Road, Bardoli, Surat-394601<span class=\"sf-dump-default sf-dump-ns\">\\r\\n</span></span>
+      <span class=sf-dump-str title=\"176 characters\">| | |<span class=\"sf-dump-default sf-dump-ns\">\\r\\n</span></span>
+      <span class=sf-dump-str title=\"176 characters\">B.O. : 104, First Floor, Om Square, Sevni Char Rasta, Sevni, Surat-394320<span class=\"sf-dump-default sf-dump-ns\">\\r\\n</span></span>
+      <span class=sf-dump-str title=\"176 characters\">Helpdesk - 9512436800</span>
+      \"\"\"
+    \"<span class=sf-dump-key>state_code</span>\" => \"<span class=sf-dump-str title=\"2 characters\">24</span>\"
+    \"<span class=sf-dump-key>currency_symbol</span>\" => \"<span class=sf-dump-str>&#8377;</span>\"
+    \"<span class=sf-dump-key>currency_position</span>\" => \"<span class=sf-dump-str title=\"4 characters\">left</span>\"
+    \"<span class=sf-dump-key>logo</span>\" => \"<span class=sf-dump-str title=\"50 characters\">logos/bRU7hWmMuSLNL5SGm21ClQcr2GQTOjbBaSAiNv8p.png</span>\"
+    \"<span class=sf-dump-key>favicon</span>\" => \"<span class=sf-dump-str title=\"53 characters\">favicons/DnXrn5OvDmQ8XrXKCcBT5No3cL64mlI0dwNbfSf7.png</span>\"
+    \"<span class=sf-dump-key>alt_phone</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>bank_name</span>\" => \"<span class=sf-dump-str title=\"8 characters\">YES BANK</span>\"
+    \"<span class=sf-dump-key>branch</span>\" => \"<span class=sf-dump-str title=\"7 characters\">Bardoli</span>\"
+    \"<span class=sf-dump-key>ac_no</span>\" => \"<span class=sf-dump-str title=\"15 characters\">018861900000450</span>\"
+    \"<span class=sf-dump-key>ifsc_code</span>\" => \"<span class=sf-dump-str title=\"11 characters\">YESB0000188</span>\"
+    \"<span class=sf-dump-key>qr_code</span>\" => \"<span class=sf-dump-str title=\"53 characters\">qr_codes/6KgHsEM0v8tDZ3ZVIJAdWw9bsppVIqoGRzjHfCbs.jpg</span>\"
+    \"<span class=sf-dump-key>working_hours</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>sunday_off</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>grace_period</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>lunch_break</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>open_time</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>close_time</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>yearly_holidays</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>invoice_size</span>\" => \"<span class=sf-dump-str title=\"3 characters\">big</span>\"
+    \"<span class=sf-dump-key>send_mail</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>financial_year</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>tds_apply</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>cin_number</span>\" => \"<span class=sf-dump-str title=\"21 characters\">U72300GJ2014PTC079758</span>\"
+    \"<span class=sf-dump-key>office_longitude</span>\" => \"<span class=sf-dump-str title=\"7 characters\">73.1117</span>\"
+    \"<span class=sf-dump-key>location_check_enabled</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>office_latitude</span>\" => \"<span class=sf-dump-str title=\"7 characters\">21.1223</span>\"
+    \"<span class=sf-dump-key>created_at</span>\" => \"<span class=sf-dump-str title=\"19 characters\">2025-04-04 11:34:17</span>\"
+    \"<span class=sf-dump-key>updated_at</span>\" => \"<span class=sf-dump-str title=\"19 characters\">2026-05-21 22:07:21</span>\"
+  </samp>]
+  #<span class=sf-dump-protected title=\"Protected property\">original</span>: <span class=sf-dump-note>array:36</span> [<samp data-depth=2 class=sf-dump-compact>
+    \"<span class=sf-dump-key>id</span>\" => <span class=sf-dump-num>1</span>
+    \"<span class=sf-dump-key>branch_id</span>\" => <span class=sf-dump-num>1</span>
+    \"<span class=sf-dump-key>name</span>\" => \"<span class=sf-dump-str title=\"15 characters\">OMSAI BROADBAND</span>\"
+    \"<span class=sf-dump-key>email</span>\" => \"<span class=sf-dump-str title=\"22 characters\">info@omsaibroadband.in</span>\"
+    \"<span class=sf-dump-key>phone</span>\" => \"<span class=sf-dump-str title=\"10 characters\">9512436800</span>\"
+    \"<span class=sf-dump-key>gst_num</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>low_stock</span>\" => <span class=sf-dump-num>11</span>
+    \"<span class=sf-dump-key>address</span>\" => \"\"\"
+      <span class=sf-dump-str title=\"176 characters\">H.O. : 204, 1st Floor Riddhi Arcade, Gandhi Road, Bardoli, Surat-394601<span class=\"sf-dump-default sf-dump-ns\">\\r\\n</span></span>
+      <span class=sf-dump-str title=\"176 characters\">| | |<span class=\"sf-dump-default sf-dump-ns\">\\r\\n</span></span>
+      <span class=sf-dump-str title=\"176 characters\">B.O. : 104, First Floor, Om Square, Sevni Char Rasta, Sevni, Surat-394320<span class=\"sf-dump-default sf-dump-ns\">\\r\\n</span></span>
+      <span class=sf-dump-str title=\"176 characters\">Helpdesk - 9512436800</span>
+      \"\"\"
+    \"<span class=sf-dump-key>state_code</span>\" => \"<span class=sf-dump-str title=\"2 characters\">24</span>\"
+    \"<span class=sf-dump-key>currency_symbol</span>\" => \"<span class=sf-dump-str>&#8377;</span>\"
+    \"<span class=sf-dump-key>currency_position</span>\" => \"<span class=sf-dump-str title=\"4 characters\">left</span>\"
+    \"<span class=sf-dump-key>logo</span>\" => \"<span class=sf-dump-str title=\"50 characters\">logos/bRU7hWmMuSLNL5SGm21ClQcr2GQTOjbBaSAiNv8p.png</span>\"
+    \"<span class=sf-dump-key>favicon</span>\" => \"<span class=sf-dump-str title=\"53 characters\">favicons/DnXrn5OvDmQ8XrXKCcBT5No3cL64mlI0dwNbfSf7.png</span>\"
+    \"<span class=sf-dump-key>alt_phone</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>bank_name</span>\" => \"<span class=sf-dump-str title=\"8 characters\">YES BANK</span>\"
+    \"<span class=sf-dump-key>branch</span>\" => \"<span class=sf-dump-str title=\"7 characters\">Bardoli</span>\"
+    \"<span class=sf-dump-key>ac_no</span>\" => \"<span class=sf-dump-str title=\"15 characters\">018861900000450</span>\"
+    \"<span class=sf-dump-key>ifsc_code</span>\" => \"<span class=sf-dump-str title=\"11 characters\">YESB0000188</span>\"
+    \"<span class=sf-dump-key>qr_code</span>\" => \"<span class=sf-dump-str title=\"53 characters\">qr_codes/6KgHsEM0v8tDZ3ZVIJAdWw9bsppVIqoGRzjHfCbs.jpg</span>\"
+    \"<span class=sf-dump-key>working_hours</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>sunday_off</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>grace_period</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>lunch_break</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>open_time</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>close_time</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>yearly_holidays</span>\" => <span class=sf-dump-const>null</span>
+    \"<span class=sf-dump-key>invoice_size</span>\" => \"<span class=sf-dump-str title=\"3 characters\">big</span>\"
+    \"<span class=sf-dump-key>send_mail</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>financial_year</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>tds_apply</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>cin_number</span>\" => \"<span class=sf-dump-str title=\"21 characters\">U72300GJ2014PTC079758</span>\"
+    \"<span class=sf-dump-key>office_longitude</span>\" => \"<span class=sf-dump-str title=\"7 characters\">73.1117</span>\"
+    \"<span class=sf-dump-key>location_check_enabled</span>\" => <span class=sf-dump-num>0</span>
+    \"<span class=sf-dump-key>office_latitude</span>\" => \"<span class=sf-dump-str title=\"7 characters\">21.1223</span>\"
+    \"<span class=sf-dump-key>created_at</span>\" => \"<span class=sf-dump-str title=\"19 characters\">2025-04-04 11:34:17</span>\"
+    \"<span class=sf-dump-key>updated_at</span>\" => \"<span class=sf-dump-str title=\"19 characters\">2026-05-21 22:07:21</span>\"
+  </samp>]
+  #<span class=sf-dump-protected title=\"Protected property\">changes</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">casts</span>: <span class=sf-dump-note>array:4</span> [<samp data-depth=2 class=sf-dump-compact>
+    \"<span class=sf-dump-key>send_mail</span>\" => \"<span class=sf-dump-str title=\"7 characters\">boolean</span>\"
+    \"<span class=sf-dump-key>financial_year</span>\" => \"<span class=sf-dump-str title=\"7 characters\">boolean</span>\"
+    \"<span class=sf-dump-key>tds_apply</span>\" => \"<span class=sf-dump-str title=\"7 characters\">boolean</span>\"
+    \"<span class=sf-dump-key>location_check_enabled</span>\" => \"<span class=sf-dump-str title=\"7 characters\">boolean</span>\"
+  </samp>]
+  #<span class=sf-dump-protected title=\"Protected property\">classCastCache</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">attributeCastCache</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">dateFormat</span>: <span class=sf-dump-const>null</span>
+  #<span class=sf-dump-protected title=\"Protected property\">appends</span>: <span class=sf-dump-note>array:3</span> [<samp data-depth=2 class=sf-dump-compact>
+    <span class=sf-dump-index>0</span> => \"<span class=sf-dump-str title=\"8 characters\">logo_url</span>\"
+    <span class=sf-dump-index>1</span> => \"<span class=sf-dump-str title=\"11 characters\">favicon_url</span>\"
+    <span class=sf-dump-index>2</span> => \"<span class=sf-dump-str title=\"11 characters\">qr_code_url</span>\"
+  </samp>]
+  #<span class=sf-dump-protected title=\"Protected property\">dispatchesEvents</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">observables</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">relations</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">touches</span>: []
+  +<span class=sf-dump-public title=\"Public property\">timestamps</span>: <span class=sf-dump-const>true</span>
+  +<span class=sf-dump-public title=\"Public property\">usesUniqueIds</span>: <span class=sf-dump-const>false</span>
+  #<span class=sf-dump-protected title=\"Protected property\">hidden</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">visible</span>: []
+  #<span class=sf-dump-protected title=\"Protected property\">fillable</span>: <span class=sf-dump-note>array:33</span> [<samp data-depth=2 class=sf-dump-compact>
+    <span class=sf-dump-index>0</span> => \"<span class=sf-dump-str title=\"9 characters\">branch_id</span>\"
+    <span class=sf-dump-index>1</span> => \"<span class=sf-dump-str title=\"4 characters\">name</span>\"
+    <span class=sf-dump-index>2</span> => \"<span class=sf-dump-str title=\"5 characters\">email</span>\"
+    <span class=sf-dump-index>3</span> => \"<span class=sf-dump-str title=\"5 characters\">phone</span>\"
+    <span class=sf-dump-index>4</span> => \"<span class=sf-dump-str title=\"10 characters\">state_code</span>\"
+    <span class=sf-dump-index>5</span> => \"<span class=sf-dump-str title=\"7 characters\">gst_num</span>\"
+    <span class=sf-dump-index>6</span> => \"<span class=sf-dump-str title=\"8 characters\">pan_card</span>\"
+    <span class=sf-dump-index>7</span> => \"<span class=sf-dump-str title=\"11 characters\">upi_details</span>\"
+    <span class=sf-dump-index>8</span> => \"<span class=sf-dump-str title=\"9 characters\">low_stock</span>\"
+    <span class=sf-dump-index>9</span> => \"<span class=sf-dump-str title=\"7 characters\">address</span>\"
+    <span class=sf-dump-index>10</span> => \"<span class=sf-dump-str title=\"15 characters\">office_latitude</span>\"
+    <span class=sf-dump-index>11</span> => \"<span class=sf-dump-str title=\"16 characters\">office_longitude</span>\"
+    <span class=sf-dump-index>12</span> => \"<span class=sf-dump-str title=\"13 characters\">office_radius</span>\"
+    <span class=sf-dump-index>13</span> => \"<span class=sf-dump-str title=\"4 characters\">logo</span>\"
+    <span class=sf-dump-index>14</span> => \"<span class=sf-dump-str title=\"17 characters\">currency_position</span>\"
+    <span class=sf-dump-index>15</span> => \"<span class=sf-dump-str title=\"15 characters\">currency_symbol</span>\"
+    <span class=sf-dump-index>16</span> => \"<span class=sf-dump-str title=\"7 characters\">favicon</span>\"
+    <span class=sf-dump-index>17</span> => \"<span class=sf-dump-str title=\"13 characters\">working_hours</span>\"
+    <span class=sf-dump-index>18</span> => \"<span class=sf-dump-str title=\"10 characters\">sunday_off</span>\"
+    <span class=sf-dump-index>19</span> => \"<span class=sf-dump-str title=\"12 characters\">saturday_off</span>\"
+    <span class=sf-dump-index>20</span> => \"<span class=sf-dump-str title=\"12 characters\">grace_period</span>\"
+    <span class=sf-dump-index>21</span> => \"<span class=sf-dump-str title=\"11 characters\">lunch_break</span>\"
+    <span class=sf-dump-index>22</span> => \"<span class=sf-dump-str title=\"9 characters\">open_time</span>\"
+    <span class=sf-dump-index>23</span> => \"<span class=sf-dump-str title=\"10 characters\">close_time</span>\"
+    <span class=sf-dump-index>24</span> => \"<span class=sf-dump-str title=\"12 characters\">invoice_size</span>\"
+    <span class=sf-dump-index>25</span> => \"<span class=sf-dump-str title=\"9 characters\">send_mail</span>\"
+    <span class=sf-dump-index>26</span> => \"<span class=sf-dump-str title=\"14 characters\">financial_year</span>\"
+    <span class=sf-dump-index>27</span> => \"<span class=sf-dump-str title=\"9 characters\">tds_apply</span>\"
+    <span class=sf-dump-index>28</span> => \"<span class=sf-dump-str title=\"10 characters\">cin_number</span>\"
+    <span class=sf-dump-index>29</span> => \"<span class=sf-dump-str title=\"22 characters\">location_check_enabled</span>\"
+    <span class=sf-dump-index>30</span> => \"<span class=sf-dump-str title=\"20 characters\">overtime_after_hours</span>\"
+    <span class=sf-dump-index>31</span> => \"<span class=sf-dump-str title=\"10 characters\">created_at</span>\"
+    <span class=sf-dump-index>32</span> => \"<span class=sf-dump-str title=\"10 characters\">updated_at</span>\"
+  </samp>]
+  #<span class=sf-dump-protected title=\"Protected property\">guarded</span>: <span class=sf-dump-note>array:1</span> [<samp data-depth=2 class=sf-dump-compact>
+    <span class=sf-dump-index>0</span> => \"<span class=sf-dump-str>*</span>\"
+  </samp>]
+</samp>}
+</pre><script>Sfdump(\"sf-dump-696475486\", {\"maxDepth\":3,\"maxStringLength\":160})</script>
+"}},"userId":1,"exception":"[object] (Spatie\\LaravelIgnition\\Exceptions\\ViewException(code: 0): Call to undefined method App\\Models\\User::getActivePlan() at C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Support/Traits/ForwardsCalls.php:67)
+[stacktrace]
+#0 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Support/Traits/ForwardsCalls.php(36): Illuminate/Database/Eloquent/Model::throwBadMethodCallException('getActivePlan')
+#1 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Model.php(2335): Illuminate/Database/Eloquent/Model->forwardCallTo(Object(Illuminate/Database/Eloquent/Builder), 'getActivePlan', Array)
+#2 C:/xampp8.2/htdocs/omsai-ERP/resources/views/layout/header.blade.php(1496): Illuminate/Database/Eloquent/Model->__call('getActivePlan', Array)
+#3 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(123): require('C://xampp8.2//htd...')
+#4 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(124): Illuminate/Filesystem/Filesystem::Illuminate/Filesystem/{closure}()
+#5 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/PhpEngine.php(58): Illuminate/Filesystem/Filesystem->getRequire('C://xampp8.2//htd...', Array)
+#6 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/CompilerEngine.php(72): Illuminate/View/Engines/PhpEngine->evaluatePath('C://xampp8.2//htd...', Array)
+#7 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(207): Illuminate/View/Engines/CompilerEngine->get('C://xampp8.2//htd...', Array)
+#8 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(190): Illuminate/View/View->getContents()
+#9 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(159): Illuminate/View/View->renderContents()
+#10 C:/xampp8.2/htdocs/omsai-ERP/resources/views/layout/app.blade.php(48): Illuminate/View/View->render()
+#11 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(123): require('C://xampp8.2//htd...')
+#12 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(124): Illuminate/Filesystem/Filesystem::Illuminate/Filesystem/{closure}()
+#13 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/PhpEngine.php(58): Illuminate/Filesystem/Filesystem->getRequire('C://xampp8.2//htd...', Array)
+#14 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/CompilerEngine.php(72): Illuminate/View/Engines/PhpEngine->evaluatePath('C://xampp8.2//htd...', Array)
+#15 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(207): Illuminate/View/Engines/CompilerEngine->get('C://xampp8.2//htd...', Array)
+#16 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(190): Illuminate/View/View->getContents()
+#17 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(159): Illuminate/View/View->renderContents()
+#18 C:/xampp8.2/htdocs/omsai-ERP/resources/views/expiry_plan/planlist.blade.php(514): Illuminate/View/View->render()
+#19 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(123): require('C://xampp8.2//htd...')
+#20 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(124): Illuminate/Filesystem/Filesystem::Illuminate/Filesystem/{closure}()
+#21 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/PhpEngine.php(58): Illuminate/Filesystem/Filesystem->getRequire('C://xampp8.2//htd...', Array)
+#22 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/CompilerEngine.php(72): Illuminate/View/Engines/PhpEngine->evaluatePath('C://xampp8.2//htd...', Array)
+#23 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(207): Illuminate/View/Engines/CompilerEngine->get('C://xampp8.2//htd...', Array)
+#24 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(190): Illuminate/View/View->getContents()
+#25 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(159): Illuminate/View/View->renderContents()
+#26 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Response.php(69): Illuminate/View/View->render()
+#27 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Response.php(35): Illuminate/Http/Response->setContent(Object(Illuminate/View/View))
+#28 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(918): Illuminate/Http/Response->__construct(Object(Illuminate/View/View), 200, Array)
+#29 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(885): Illuminate/Routing/Router::toResponse(Object(Illuminate/Http/Request), Object(Illuminate/View/View))
+#30 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(805): Illuminate/Routing/Router->prepareResponse(Object(Illuminate/Http/Request), Object(Illuminate/View/View))
+#31 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(144): Illuminate/Routing/Router->Illuminate/Routing/{closure}(Object(Illuminate/Http/Request))
+#32 C:/xampp8.2/htdocs/omsai-ERP/app/Http/Middleware/AutoPermission.php(31): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#33 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): App/Http/Middleware/AutoPermission->handle(Object(Illuminate/Http/Request), Object(Closure))
+#34 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(50): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#35 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Routing/Middleware/SubstituteBindings->handle(Object(Illuminate/Http/Request), Object(Closure))
+#36 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(57): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#37 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Auth/Middleware/Authenticate->handle(Object(Illuminate/Http/Request), Object(Closure), 'web')
+#38 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.php(78): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#39 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/VerifyCsrfToken->handle(Object(Illuminate/Http/Request), Object(Closure))
+#40 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(49): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#41 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/View/Middleware/ShareErrorsFromSession->handle(Object(Illuminate/Http/Request), Object(Closure))
+#42 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(121): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#43 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(64): Illuminate/Session/Middleware/StartSession->handleStatefulRequest(Object(Illuminate/Http/Request), Object(Illuminate/Session/EncryptedStore), Object(Closure))
+#44 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Session/Middleware/StartSession->handle(Object(Illuminate/Http/Request), Object(Closure))
+#45 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(37): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#46 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse->handle(Object(Illuminate/Http/Request), Object(Closure))
+#47 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(67): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#48 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Cookie/Middleware/EncryptCookies->handle(Object(Illuminate/Http/Request), Object(Closure))
+#49 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(119): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#50 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(805): Illuminate/Pipeline/Pipeline->then(Object(Closure))
+#51 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(784): Illuminate/Routing/Router->runRouteWithinStack(Object(Illuminate/Routing/Route), Object(Illuminate/Http/Request))
+#52 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(748): Illuminate/Routing/Router->runRoute(Object(Illuminate/Http/Request), Object(Illuminate/Routing/Route))
+#53 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(737): Illuminate/Routing/Router->dispatchToRoute(Object(Illuminate/Http/Request))
+#54 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate/Routing/Router->dispatch(Object(Illuminate/Http/Request))
+#55 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(144): Illuminate/Foundation/Http/Kernel->Illuminate/Foundation/Http/{closure}(Object(Illuminate/Http/Request))
+#56 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#57 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate/Foundation/Http/Middleware/TransformsRequest->handle(Object(Illuminate/Http/Request), Object(Closure))
+#58 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull->handle(Object(Illuminate/Http/Request), Object(Closure))
+#59 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#60 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(40): Illuminate/Foundation/Http/Middleware/TransformsRequest->handle(Object(Illuminate/Http/Request), Object(Closure))
+#61 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/TrimStrings->handle(Object(Illuminate/Http/Request), Object(Closure))
+#62 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ValidatePostSize.php(27): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#63 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/ValidatePostSize->handle(Object(Illuminate/Http/Request), Object(Closure))
+#64 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(99): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#65 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance->handle(Object(Illuminate/Http/Request), Object(Closure))
+#66 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(49): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#67 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Http/Middleware/HandleCors->handle(Object(Illuminate/Http/Request), Object(Closure))
+#68 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(39): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#69 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Http/Middleware/TrustProxies->handle(Object(Illuminate/Http/Request), Object(Closure))
+#70 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(119): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#71 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate/Pipeline/Pipeline->then(Object(Closure))
+#72 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate/Foundation/Http/Kernel->sendRequestThroughRouter(Object(Illuminate/Http/Request))
+#73 C:/xampp8.2/htdocs/omsai-ERP/public/index.php(51): Illuminate/Foundation/Http/Kernel->handle(Object(Illuminate/Http/Request))
+#74 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(16): require_once('C://xampp8.2//htd...')
+#75 {main}
+
+[previous exception] [object] (BadMethodCallException(code: 0): Call to undefined method App\\Models\\User::getActivePlan() at C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Support/Traits/ForwardsCalls.php:67)
+[stacktrace]
+#0 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Support/Traits/ForwardsCalls.php(36): Illuminate/Database/Eloquent/Model::throwBadMethodCallException('getActivePlan')
+#1 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Model.php(2335): Illuminate/Database/Eloquent/Model->forwardCallTo(Object(Illuminate/Database/Eloquent/Builder), 'getActivePlan', Array)
+#2 C:/xampp8.2/htdocs/omsai-ERP/storage/framework/views/81cb9bc1213597c7cf1f80359902721c.php(1000): Illuminate/Database/Eloquent/Model->__call('getActivePlan', Array)
+#3 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(123): require('C://xampp8.2//htd...')
+#4 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(124): Illuminate/Filesystem/Filesystem::Illuminate/Filesystem/{closure}()
+#5 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/PhpEngine.php(58): Illuminate/Filesystem/Filesystem->getRequire('C://xampp8.2//htd...', Array)
+#6 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/CompilerEngine.php(72): Illuminate/View/Engines/PhpEngine->evaluatePath('C://xampp8.2//htd...', Array)
+#7 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(207): Illuminate/View/Engines/CompilerEngine->get('C://xampp8.2//htd...', Array)
+#8 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(190): Illuminate/View/View->getContents()
+#9 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(159): Illuminate/View/View->renderContents()
+#10 C:/xampp8.2/htdocs/omsai-ERP/storage/framework/views/ee8985b86b95839864d2429aafda03c2.php(48): Illuminate/View/View->render()
+#11 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(123): require('C://xampp8.2//htd...')
+#12 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(124): Illuminate/Filesystem/Filesystem::Illuminate/Filesystem/{closure}()
+#13 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/PhpEngine.php(58): Illuminate/Filesystem/Filesystem->getRequire('C://xampp8.2//htd...', Array)
+#14 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/CompilerEngine.php(72): Illuminate/View/Engines/PhpEngine->evaluatePath('C://xampp8.2//htd...', Array)
+#15 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(207): Illuminate/View/Engines/CompilerEngine->get('C://xampp8.2//htd...', Array)
+#16 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(190): Illuminate/View/View->getContents()
+#17 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(159): Illuminate/View/View->renderContents()
+#18 C:/xampp8.2/htdocs/omsai-ERP/storage/framework/views/86ecac2dad866f27d378b0f7c96c90de.php(516): Illuminate/View/View->render()
+#19 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(123): require('C://xampp8.2//htd...')
+#20 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(124): Illuminate/Filesystem/Filesystem::Illuminate/Filesystem/{closure}()
+#21 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/PhpEngine.php(58): Illuminate/Filesystem/Filesystem->getRequire('C://xampp8.2//htd...', Array)
+#22 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Engines/CompilerEngine.php(72): Illuminate/View/Engines/PhpEngine->evaluatePath('C://xampp8.2//htd...', Array)
+#23 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(207): Illuminate/View/Engines/CompilerEngine->get('C://xampp8.2//htd...', Array)
+#24 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(190): Illuminate/View/View->getContents()
+#25 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/View.php(159): Illuminate/View/View->renderContents()
+#26 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Response.php(69): Illuminate/View/View->render()
+#27 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Response.php(35): Illuminate/Http/Response->setContent(Object(Illuminate/View/View))
+#28 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(918): Illuminate/Http/Response->__construct(Object(Illuminate/View/View), 200, Array)
+#29 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(885): Illuminate/Routing/Router::toResponse(Object(Illuminate/Http/Request), Object(Illuminate/View/View))
+#30 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(805): Illuminate/Routing/Router->prepareResponse(Object(Illuminate/Http/Request), Object(Illuminate/View/View))
+#31 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(144): Illuminate/Routing/Router->Illuminate/Routing/{closure}(Object(Illuminate/Http/Request))
+#32 C:/xampp8.2/htdocs/omsai-ERP/app/Http/Middleware/AutoPermission.php(31): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#33 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): App/Http/Middleware/AutoPermission->handle(Object(Illuminate/Http/Request), Object(Closure))
+#34 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(50): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#35 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Routing/Middleware/SubstituteBindings->handle(Object(Illuminate/Http/Request), Object(Closure))
+#36 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(57): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#37 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Auth/Middleware/Authenticate->handle(Object(Illuminate/Http/Request), Object(Closure), 'web')
+#38 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.php(78): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#39 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/VerifyCsrfToken->handle(Object(Illuminate/Http/Request), Object(Closure))
+#40 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(49): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#41 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/View/Middleware/ShareErrorsFromSession->handle(Object(Illuminate/Http/Request), Object(Closure))
+#42 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(121): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#43 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(64): Illuminate/Session/Middleware/StartSession->handleStatefulRequest(Object(Illuminate/Http/Request), Object(Illuminate/Session/EncryptedStore), Object(Closure))
+#44 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Session/Middleware/StartSession->handle(Object(Illuminate/Http/Request), Object(Closure))
+#45 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(37): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#46 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse->handle(Object(Illuminate/Http/Request), Object(Closure))
+#47 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(67): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#48 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Cookie/Middleware/EncryptCookies->handle(Object(Illuminate/Http/Request), Object(Closure))
+#49 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(119): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#50 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(805): Illuminate/Pipeline/Pipeline->then(Object(Closure))
+#51 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(784): Illuminate/Routing/Router->runRouteWithinStack(Object(Illuminate/Routing/Route), Object(Illuminate/Http/Request))
+#52 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(748): Illuminate/Routing/Router->runRoute(Object(Illuminate/Http/Request), Object(Illuminate/Routing/Route))
+#53 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Routing/Router.php(737): Illuminate/Routing/Router->dispatchToRoute(Object(Illuminate/Http/Request))
+#54 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate/Routing/Router->dispatch(Object(Illuminate/Http/Request))
+#55 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(144): Illuminate/Foundation/Http/Kernel->Illuminate/Foundation/Http/{closure}(Object(Illuminate/Http/Request))
+#56 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#57 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate/Foundation/Http/Middleware/TransformsRequest->handle(Object(Illuminate/Http/Request), Object(Closure))
+#58 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull->handle(Object(Illuminate/Http/Request), Object(Closure))
+#59 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#60 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(40): Illuminate/Foundation/Http/Middleware/TransformsRequest->handle(Object(Illuminate/Http/Request), Object(Closure))
+#61 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/TrimStrings->handle(Object(Illuminate/Http/Request), Object(Closure))
+#62 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ValidatePostSize.php(27): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#63 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/ValidatePostSize->handle(Object(Illuminate/Http/Request), Object(Closure))
+#64 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(99): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#65 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance->handle(Object(Illuminate/Http/Request), Object(Closure))
+#66 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(49): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#67 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Http/Middleware/HandleCors->handle(Object(Illuminate/Http/Request), Object(Closure))
+#68 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(39): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#69 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(183): Illuminate/Http/Middleware/TrustProxies->handle(Object(Illuminate/Http/Request), Object(Closure))
+#70 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(119): Illuminate/Pipeline/Pipeline->Illuminate/Pipeline/{closure}(Object(Illuminate/Http/Request))
+#71 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate/Pipeline/Pipeline->then(Object(Closure))
+#72 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate/Foundation/Http/Kernel->sendRequestThroughRouter(Object(Illuminate/Http/Request))
+#73 C:/xampp8.2/htdocs/omsai-ERP/public/index.php(51): Illuminate/Foundation/Http/Kernel->handle(Object(Illuminate/Http/Request))
+#74 C:/xampp8.2/htdocs/omsai-ERP/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(16): require_once('C://xampp8.2//htd...')
+#75 {main}
+"} 
+[2026-07-29 12:18:52] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 12:19:41] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 12:22:30] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 12:23:55] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 12:24:16] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 12:28:42] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 12:28:54] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  

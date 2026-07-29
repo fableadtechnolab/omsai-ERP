@@ -100,6 +100,87 @@ class User extends Authenticatable
     {
         return $this->hasMany(UserPermission::class, 'user_id');
     }
+
+    public function plan()
+    {
+        return $this->belongsTo(\App\Models\Plan::class, 'plan_id');
+    }
+
+    /**
+     * Get the active plan for the user/admin.
+     */
+    public function getActivePlan()
+    {
+        if ($this->plan_id && $this->plan) {
+            return $this->plan;
+        }
+
+        if (! empty($this->branch_id)) {
+            $plan = \App\Models\Plan::where('sub_branch_id', $this->branch_id)->where('is_active', 1)->latest('id')->first();
+            if ($plan) {
+                return $plan;
+            }
+        }
+
+        return \App\Models\Plan::where('is_active', 1)->latest('id')->first();
+    }
+
+    /**
+     * Check plan expiry status using Carbon date comparison.
+     */
+    public function checkPlanExpiryStatus(): array
+    {
+        $plan = $this->getActivePlan();
+
+        if (! $plan || empty($plan->end_date)) {
+            return [
+                'status' => 'active',
+                'message' => null,
+                'plan_name' => $plan?->name ?? null,
+                'end_date' => null,
+                'days_remaining' => null,
+                'days_text' => null,
+            ];
+        }
+
+        $today = Carbon::today('Asia/Kolkata');
+        $endDate = Carbon::parse($plan->end_date, 'Asia/Kolkata')->startOfDay();
+        $warningStartDate = $endDate->copy()->subDays(30);
+        $daysRemaining = $today->lte($endDate) ? $today->diffInDays($endDate) : 0;
+        $daysText = $daysRemaining === 1 ? '1 day' : $daysRemaining . ' days';
+
+        if ($today->gt($endDate)) {
+            return [
+                'status' => 'expired',
+                'message' => 'Your subscription plan has expired. Please renew your plan to continue using the system.',
+                'plan_name' => $plan->name,
+                'end_date' => $endDate->format('d-m-Y'),
+                'days_remaining' => 0,
+                'days_text' => 'Expired',
+            ];
+        }
+
+        if ($today->gte($warningStartDate)) {
+            $formattedDate = $endDate->format('d-m-Y');
+            return [
+                'status' => 'warning',
+                'message' => "Your subscription plan will expire on {$formattedDate}. Please renew your plan to avoid interruption of service.",
+                'plan_name' => $plan->name,
+                'end_date' => $formattedDate,
+                'days_remaining' => $daysRemaining,
+                'days_text' => $daysText,
+            ];
+        }
+
+        return [
+            'status' => 'active',
+            'message' => null,
+            'plan_name' => $plan->name,
+            'end_date' => $endDate->format('d-m-Y'),
+            'days_remaining' => $daysRemaining,
+            'days_text' => $daysText,
+        ];
+    }
     protected static function boot()
     {
         parent::boot();
