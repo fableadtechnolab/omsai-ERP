@@ -723,6 +723,31 @@
                 });
             }
 
+            function handleExpiredPlanResponse(payload) {
+                if (!payload || typeof payload !== 'object') {
+                    return false;
+                }
+
+                const planExpired = payload.plan_expired || payload.expired_plan || null;
+                const message = planExpired?.message || payload.error || '';
+                const looksExpired = planExpired || /expired|renew/i.test(message);
+
+                if (!looksExpired) {
+                    return false;
+                }
+
+                showExpiredPlanModal(planExpired || {
+                    title: 'Subscription Plan Expired',
+                    message: message || 'Your subscription plan has expired. Please renew your plan to continue using the system.',
+                    planName: payload.plan_name || 'Active Plan',
+                    endDate: payload.plan_end_date || 'N/A',
+                    daysText: payload.plan_days_text || 'Expired',
+                    statusText: 'Expired'
+                });
+
+                return true;
+            }
+
             $("#loginForm").submit(function(e) {
                 const selectedSubAdminId = localStorage.getItem("selectedSubAdminId");
 
@@ -769,6 +794,8 @@
                                 $("#loginMessage")
                                     .text('⚠️ Location access is required for staff login. Please allow location and try again.')
                                     .css("color", "orange");
+                            } else if (handleExpiredPlanResponse(response)) {
+                                $("#loginMessage").text("").css("color", "red");
                             } else if (response.warning) {
                                 // Already checked-in warning — show SweetAlert confirm
                                 Swal.fire({
@@ -790,6 +817,11 @@
                             }
                         },
                         error: function(xhr) {
+                            if (handleExpiredPlanResponse(xhr.responseJSON || {})) {
+                                $("#loginMessage").text("").css("color", "red");
+                                return;
+                            }
+
                             let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || "Login failed.";
                              $("#loginMessage").text(msg).css("color", "red");
                         },
@@ -824,6 +856,11 @@
                             }
                         },
                         error: function(xhr) {
+                            if (handleExpiredPlanResponse(xhr.responseJSON || {})) {
+                                $("#loginMessage").text("").css("color", "red");
+                                return;
+                            }
+
                             let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || "Login failed.";
                             $("#loginMessage").text(msg).css("color", "red");
                         }
@@ -874,6 +911,10 @@
                                 })
                             });
                         } catch (xhr) {
+                            if (handleExpiredPlanResponse(xhr.responseJSON || {})) {
+                                throw new Error('Your subscription plan has expired. Please renew your plan to continue using the system.');
+                            }
+
                             const serverMsg = xhr.responseJSON?.error
                                 || xhr.responseJSON?.message
                                 || 'Face not recognized. Please try again.';
@@ -914,6 +955,109 @@
             });
         });
     </script>
+
+     <!-- Expired Subscription Plan Modal -->
+    <div class="modal fade" id="expiredPlanModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+            <div class="modal-content border-0" style="border-radius: 20px; padding: 28px 24px 24px; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.25);">
+                
+                {{-- Close Button (X) --}}
+                <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Close" style="position: absolute; top: 16px; right: 20px; background: none; border: none; font-size: 22px; font-weight: 700; color: #ff5252; cursor: pointer; line-height: 1;">
+                    &times;
+                </button>
+
+                <div class="modal-body p-0 text-center">
+                    {{-- Red Circle Icon with Exclamation --}}
+                    <div style="width: 58px; height: 58px; border-radius: 50%; background: #ff5252; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; margin: 0 auto 16px; box-shadow: 0 8px 20px rgba(255, 82, 82, 0.35);">
+                        !
+                    </div>
+
+                    {{-- Modal Header Title --}}
+                    <h3 id="expiredModalTitle" style="font-size: 22px; font-weight: 800; color: #1e293b; margin-bottom: 12px; font-family: 'Outfit', sans-serif;">
+                        Subscription Plan Expired
+                    </h3>
+
+                    {{-- Message --}}
+                    <p id="expiredModalMsg" style="font-size: 14px; color: #64748b; margin-bottom: 20px; line-height: 1.5;">
+                        Your subscription plan has expired. Please renew your plan to continue using the system.
+                    </p>
+
+                    {{-- Details Box --}}
+                    <div style="background: #f8fafc; border-left: 4px solid #ef4444; border-radius: 12px; padding: 14px 18px; margin-bottom: 22px; text-align: left;">
+                        <div class="d-flex justify-content-between align-items-center mb-2" style="font-size: 14px;">
+                            <span style="color: #475569; font-weight: 500;">Plan:</span>
+                            <strong id="expiredModalPlanName" style="color: #ef4444; font-weight: 700;">Starter</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2" style="font-size: 14px;">
+                            <span style="color: #475569; font-weight: 500;">Expires On:</span>
+                            <strong id="expiredModalEndDate" style="color: #ef4444; font-weight: 700;">N/A</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center" style="font-size: 14px;">
+                            <span style="color: #475569; font-weight: 500;">Days Remaining:</span>
+                            <strong id="expiredModalDaysRemaining" style="color: #ef4444; font-weight: 700;">Expired</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2" style="font-size: 14px;">
+                            <span style="color: #475569; font-weight: 500;">Status:</span>
+                            <span id="expiredModalStatus" class="badge bg-danger">Expired</span>
+                        </div>
+                    </div>
+
+                    {{-- Contact Information --}}
+                    <div style="text-align: left; background: #fff5f5; border-radius: 12px; padding: 14px 16px; border: 1px dashed #fca5a5;">
+                        <h5 style="color: #f97316; font-size: 15px; font-weight: 700; margin-bottom: 10px;">
+                            Contact us to Renew:
+                        </h5>
+                        <p style="font-size: 14px; color: #334155; margin-bottom: 8px; font-weight: 600;">
+                            <i class="fas fa-phone me-2" style="color: #f97316;"></i> +91 9824734531
+                        </p>
+                        <p style="font-size: 14px; color: #334155; margin-bottom: 0; font-weight: 600;">
+                            <i class="fas fa-envelope me-2" style="color: #f97316;"></i> info@fableadtechnolabs.com
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showExpiredPlanModal(payload) {
+            const data = (payload && typeof payload === 'object' && !Array.isArray(payload))
+                ? payload
+                : { message: payload };
+
+            $("#expiredModalTitle").text(data.title || 'Subscription Plan Expired');
+            $("#expiredModalMsg").text(data.message || 'Your subscription plan has expired. Please renew your plan to continue using the system.');
+            $("#expiredModalPlanName").text(data.planName || 'Active Plan');
+            $("#expiredModalEndDate").text(data.endDate || 'N/A');
+            $("#expiredModalDaysRemaining").text(data.daysText || 'Expired');
+            $("#expiredModalStatus").text(data.statusText || 'Expired');
+
+            var modalEl = document.getElementById('expiredPlanModal');
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                var myModal = new bootstrap.Modal(modalEl, {
+                    backdrop: 'static',
+                    keyboard: true
+                });
+                myModal.show();
+            }
+        }
+    </script>
+
+    @if (session('error') && (str_contains(session('error'), 'expired') || str_contains(session('error'), 'plan')))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                showExpiredPlanModal({
+                    title: 'Subscription Plan Expired',
+                    message: @json(session('error')),
+                    planName: @json(session('plan_name', 'Active Plan')),
+                    endDate: @json(session('plan_end_date', 'N/A')),
+                    daysText: @json(session('plan_days_text', 'Expired')),
+                    statusText: 'Expired'
+                });
+            });
+        </script>
+    @endif
 </body>
 
 </html>

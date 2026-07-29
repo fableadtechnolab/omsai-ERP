@@ -56,6 +56,12 @@ class LoginController extends Controller
             ], 403);
         }
 
+        if ($expiredResponse = $this->planExpiredResponse($user)) {
+            Auth::logout();
+
+            return $expiredResponse;
+        }
+
         $token = $user->createToken('LaravelPassportToken')->accessToken;
 
         // Get permissions
@@ -76,6 +82,7 @@ class LoginController extends Controller
         }
 
         $redirect = route('auth.dashboard');
+      
         $this->createLoginNotification($user);
 
         return response()->json([
@@ -150,6 +157,18 @@ class LoginController extends Controller
 
         $staff = $bestMatch['user'];
 
+        if ($expiredResponse = $this->planExpiredResponse($staff)) {
+            $this->logFaceAttempt(
+                $request,
+                $staff,
+                'failed',
+                $bestMatch['distance'] ?? null,
+                $bestMatch['confidence'] ?? null,
+                'Login blocked because the subscription plan has expired.'
+            );
+
+            return $expiredResponse;
+        }
 
         Auth::guard('web')->login($staff, true);
         $request->session()->regenerate();
@@ -205,6 +224,28 @@ class LoginController extends Controller
             'login_method' => $loginMethod,
             'attendance_message' => $attendanceMessage,
         ]);
+    }
+
+    private function planExpiredResponse(User $user)
+    {
+        $planStatus = $user->checkPlanExpiryStatus();
+
+        if (($planStatus['status'] ?? null) !== 'expired') {
+            return null;
+        }
+
+        return response()->json([
+            'status' => false,
+            'error' => $planStatus['message'] ?? 'Your subscription plan has expired. Please renew your plan to continue using the system.',
+            'plan_expired' => [
+                'title' => 'Subscription Plan Expired',
+                'message' => $planStatus['message'] ?? 'Your subscription plan has expired. Please renew your plan to continue using the system.',
+                'planName' => $planStatus['plan_name'] ?? 'Active Plan',
+                'endDate' => $planStatus['end_date'] ?? 'N/A',
+                'daysText' => $planStatus['days_text'] ?? 'Expired',
+                'statusText' => 'Expired',
+            ],
+        ], 403);
     }
 
     protected function formatPermissions(User $user): array

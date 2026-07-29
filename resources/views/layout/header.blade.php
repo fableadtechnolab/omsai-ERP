@@ -1493,7 +1493,32 @@
   
     <ul class="nav user-menu">
         <div class="d-flex align-items-center header-search-container tab-view">
-            
+            @php
+                $activePlan = auth()->check() ? auth()->user()->getActivePlan() : null;
+            @endphp
+            @if($activePlan)
+                @php
+                    $isExpiringSoon = false;
+                    if ($activePlan->end_date) {
+                        $daysLeft = \Carbon\Carbon::now('Asia/Kolkata')->diffInDays(\Carbon\Carbon::parse($activePlan->end_date), false);
+                        if ($daysLeft >= 0 && $daysLeft <= 15) {
+                            $isExpiringSoon = true;
+                        }
+                    }
+                @endphp
+                <a href="{{ route('expiry_plan.myplan') }}" class="text-decoration-none">
+                    <div class="d-flex align-items-center border rounded px-2 py-1 me-2 bg-white" style="border-color: #e0e0e0 !important; min-width: max-content; height: 38px;">
+                        <i class="fas fa-crown me-2" style="color: #ff9f43; font-size: 16px;"></i>
+                        <div class="d-flex flex-column me-2" style="line-height: 1.2;">
+                            <span style="font-size: 12px; font-weight: 600; color: #333;">{{ $activePlan->name ?? 'Plan' }}</span>
+                            <span style="font-size: 10px; color: #888;">Expires: {{ $activePlan->end_date ? \Carbon\Carbon::parse($activePlan->end_date)->format('d-m-Y') : 'N/A' }}</span>
+                        </div>
+                        @if($isExpiringSoon)
+                            <span class="badge" style="background-color: #ff9f43; color: white; font-size: 9px; padding: 4px 6px; font-weight: 500; border-radius: 4px;">Expiring Soon</span>
+                        @endif
+                    </div>
+                </a>
+            @endif
             @if (in_array($user->role, ['admin']))
                 <div class="me-3" id="subBranchContainer" style="display: none;">
                     <div class="d-flex align-items-center">

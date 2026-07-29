@@ -50,6 +50,7 @@ use App\Http\Controllers\api\SmtpSettingController;
 use App\Http\Controllers\api\UnitController as ApiUnitController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\admin\SalesReceiptPaymentController;
+use App\Http\Controllers\api\ExpiryPlanController;
 
 /*
 |--------------------------------------------------------------------------
@@ -101,6 +102,14 @@ Route::middleware(['auth.api'])->group(function () {
     Route::get('/product-quantity-history/{productId}', [ProductController::class, 'getQuantityHistory']);
     Route::get('/export-product', [ProductController::class, 'export_product']);
     Route::get('/export-product-pdf', [ProductController::class, 'export_product_pdf']);
+
+      // Plans CRUD
+    Route::get('/getAllPlans',[ExpiryPlanController::class, 'getAllPlans'])->name('expiry_plan.getAll');
+    Route::get('/getPlanById/{id}',[ExpiryPlanController::class, 'getPlanById'])->name('expiry_plan.getById');
+    Route::post('/createPlan',[ExpiryPlanController::class, 'createPlan'])->name('expiry_plan.create');
+    Route::post('/updatePlan',[ExpiryPlanController::class, 'updatePlan'])->name('expiry_plan.update');
+    Route::post('/deletePlan/{id}',[ExpiryPlanController::class, 'deletePlan'])->name('expiry_plan.delete');
+    Route::post('/togglePlanStatus/{id}',[ExpiryPlanController::class, 'togglePlanStatus'])->name('plans.toggleStatus');
 
     // Receipt Payment API
     Route::post('/receipt-payment/store', [SalesReceiptPaymentController::class, 'apiStore'])->name('api.receipt.store');

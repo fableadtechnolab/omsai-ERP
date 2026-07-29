@@ -17,6 +17,7 @@ use App\Http\Controllers\admin\CustomInvoiceController;
 use App\Http\Controllers\admin\DebitNoteItemController;
 use App\Http\Controllers\admin\ExpenseController;
 use App\Http\Controllers\admin\ExpenseTypeController;
+use App\Http\Controllers\admin\ExpiryPlanController;
 use App\Http\Controllers\admin\GstSalesReportController;
 use App\Http\Controllers\admin\IncomeSheetController;
 use App\Http\Controllers\admin\InventoryController;
@@ -153,7 +154,15 @@ Route::middleware(['auth:web', 'auto.permission'])->group(function () {
     // Route::get('/edit-product', [ProductController::class, 'edit_product'])->name('Product.edit');
     // Route::get('/product-detail', [ProductController::class, 'product_detail'])->name('Product.detail');
   // Route::get('/import-product', [ProductController::class, 'product_import'])->name('Product.import');
-
+//plans
+    Route::get('/expplan', [ExpiryPlanController::class,'index'])->name('expiry_plan.planlist');
+    Route::get('/expadd-plan', [ExpiryPlanController::class,'create'])->name('expiry_plan.addplan');
+    Route::post('/expadd-plan', [ExpiryPlanController::class,'store'])->name('expiry_plan.store');
+    Route::get('/expedit-plan/{plan}', [ExpiryPlanController::class,'edit'])->name('expiry_plan.edit');
+    Route::put('/expedit-plan/{plan}', [ExpiryPlanController::class,'update'])->name('expiry_plan.update');
+    Route::delete('/expdelete-plan/{plan}', [ExpiryPlanController::class,'destroy'])->name('expiry_plan.destroy');
+    Route::get('/my-plan', [ExpiryPlanController::class,'myplan'])->name('expiry_plan.myplan');
+    Route::get('/plan-details', [ExpiryPlanController::class, 'myPlanDetails'])->name('expiry_plan.details');
   // Profit Loss Report
     Route::get('/profit-loss-report', [ProductController::class, 'profitLossReportIndex'])->name('profit-loss-report.index');
     Route::get('/profit-loss-report/data', [ApiProductController::class, 'getProfitLossData'])->name('profit-loss-report.data');
