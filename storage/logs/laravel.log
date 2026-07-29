@@ -5954,3 +5954,4 @@
 [2026-07-27 17:42:08] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
 [2026-07-27 17:42:19] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
 [2026-07-27 17:49:40] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  
+[2026-07-29 11:51:47] local.WARNING: Admin login email skipped: An email must have a "From" or a "Sender" header.  

@@ -55,26 +55,6 @@ class LoginController extends Controller
                 'error'  => 'Your account is inactive, Please contact admin',
             ], 403);
         }
- // 🚫 Check if subscription plan has expired
-        $isActive = filter_var(env('PLAN_ACTIVE', true), FILTER_VALIDATE_BOOLEAN);
-        $blockAfterExpiry = filter_var(env('PLAN_BLOCK_AFTER_EXPIRY', true), FILTER_VALIDATE_BOOLEAN);
-        $endDateStr = env('PLAN_END_DATE');
- 
-        if ($isActive && $blockAfterExpiry && $endDateStr) {
-            try {
-                $endDate = Carbon::parse($endDateStr)->endOfDay();
-                if (Carbon::now()->greaterThan($endDate)) {
-                    $planName = env('PLAN_NAME', 'Subscription');
-                    $formattedDate = $endDate->format('d-m-Y');
-                    return response()->json([
-                        'status' => false,
-                        'error' => "Your \"{$planName}\" plan expired on {$formattedDate}. Access is restricted. Please contact us to renew:\nPhone: +91 9824734531\nEmail: info@fableadtechnolabs.com"
-                    ], 403);
-                }
-            } catch (\Exception $e) {
-                // proceed if date parsing fails
-            }
-        }
 
         $token = $user->createToken('LaravelPassportToken')->accessToken;
 
@@ -199,7 +179,7 @@ class LoginController extends Controller
             ], 403);
         }
 
-       
+
         $token = $user->createToken('LaravelPassportToken')->accessToken;
         $formattedPermissions = $this->formatPermissions($user);
         $redirect = route('auth.dashboard');
@@ -350,11 +330,11 @@ class LoginController extends Controller
         $dLat = deg2rad($latTo - $latFrom);
         $dLon = deg2rad($lonTo - $lonFrom);
 
-        $a = sin($dLat/2) * sin($dLat/2) +
-             cos(deg2rad($latFrom)) * cos(deg2rad($latTo)) *
-             sin($dLon/2) * sin($dLon/2);
+        $a = sin($dLat / 2) * sin($dLat / 2) +
+            cos(deg2rad($latFrom)) * cos(deg2rad($latTo)) *
+            sin($dLon / 2) * sin($dLon / 2);
 
-        $c = 2 * atan2(sqrt($a), sqrt(1-$a));
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
 
         return $earthRadius * $c;
     }
@@ -382,7 +362,7 @@ class LoginController extends Controller
             if (in_array($user->role, ['admin', 'staff'])) {
                 $roleName = ucfirst($user->role);
 
-                $loginMessage = match($user->role) {
+                $loginMessage = match ($user->role) {
                     'admin' => "Admin {$user->name} has successfully logged in",
                     'staff' => "Staff {$user->name} has successfully logged in",
                     default => "User {$user->name} has successfully logged in"
