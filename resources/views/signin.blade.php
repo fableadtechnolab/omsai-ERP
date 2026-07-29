@@ -786,12 +786,12 @@
                             } else if (response.status && response.token) {
                                 persistLoginContext(response);
                             } else if (response.error) {
-                                $("#loginMessage").html(response.error.replace(/\n/g, '<br>')).css("color", "red");
+                                $("#loginMessage").text(response.error).css("color", "red");
                             }
                         },
                         error: function(xhr) {
                             let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || "Login failed.";
-                            $("#loginMessage").html(msg.replace(/\n/g, '<br>')).css("color", "red");
+                             $("#loginMessage").text(msg).css("color", "red");
                         },
                         complete: function() {
                             $submitBtn.html(originalText).prop("disabled", false);

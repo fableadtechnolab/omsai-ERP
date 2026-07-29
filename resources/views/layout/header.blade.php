@@ -1490,26 +1490,10 @@
             <span></span>
         </span>
     </a>
- @php
-        $headerPlanName = env('PLAN_NAME', 'Starter');
-        $headerPlanEndStr = env('PLAN_END_DATE');
-        $headerPlanExpires = 'N/A';
-        if ($headerPlanEndStr) {
-            try {
-                $headerPlanExpires = \Illuminate\Support\Carbon::parse($headerPlanEndStr)->format('d-m-Y');
-            } catch (\Exception $e) {}
-        }
-    @endphp 
+  
     <ul class="nav user-menu">
         <div class="d-flex align-items-center header-search-container tab-view">
-            <!-- Subscription Plan Badge -->
-            <div class="d-none d-md-flex align-items-center me-3 px-3 bg-white border rounded shadow-sm" style="height: 38px; border-color: #e1e6f1 !important;">
-                <i class="fas fa-crown text-warning me-2 fs-5"></i>
-                <div class="d-flex flex-column text-start justify-content-center" style="line-height: 1.2;">
-                    <span class="fw-bold text-dark" style="font-size: 13px;">{{ $headerPlanName }}</span>
-                    <small class="text-muted" style="font-size: 10.5px;">Expires: {{ $headerPlanExpires }}</small>
-                </div>
-            </div>
+            
             @if (in_array($user->role, ['admin']))
                 <div class="me-3" id="subBranchContainer" style="display: none;">
                     <div class="d-flex align-items-center">
