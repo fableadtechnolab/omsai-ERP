@@ -395,10 +395,7 @@
                             <span> Settings</span> <span class="menu-arrow"></span>
                         </a>
                         <ul>
-                             {{-- @if (in_array(auth()->user()->role, ['admin', 'sub-admin']))
-                                <li><a href="{{ route('expiry_plan.planlist') }}" class="{{ request()->routeIs('expiry_plan.planlist') ? 'active' : '' }}">Plans</a></li>
-                                <li><a href="{{ route('expiry_plan.details') }}" class="{{ request()->routeIs('expiry_plan.details') ? 'active' : '' }}">Plan Details</a></li>
-                            @endif --}}
+                            
                             @if (in_array(auth()->user()->role, ['admin', 'sub-admin']))
                                 <li><a href="{{ route('expiry_plan.myplan') }}">My Plan Details</a></li>
                             @endif
