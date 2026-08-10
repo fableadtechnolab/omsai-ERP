@@ -10,9 +10,7 @@
             <h6 style="color: #777; font-weight: 400;">Overview of your active subscription plan and limits</h6>
         </div>
         <div class="d-flex gap-2">
-            <!-- <a href="{{ route('expiry_plan.planlist') }}" class="btn" style="color: #f39c12; border: 1px solid #f39c12; background-color: #fff; font-weight: 600; border-radius: 6px;">
-                <i class="fas fa-list me-1"></i> All Plans
-            </a> -->
+           
             <a href="javascript:history.back()" class="btn" style="background-color: #d27936; color: #fff; font-weight: 600; border-radius: 6px;">
                 <i class="fas fa-arrow-left me-1"></i> Back
             </a>
